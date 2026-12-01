@@ -492,11 +492,12 @@ section { padding: 100px 48px; position: relative; z-index: 2; }
   --card-pad: calc(var(--card-sub) * var(--phi2));
 }
 .pcard[data-project="shiroiblock"] .card-bg { background-position: center center; }
-/* Glitterbomb's character sits at ~66% across the source frame, not dead center
-   and not flush right. Anchoring at 85% trims the empty right edge and keeps her
-   centered in the crop window at every card ratio, instead of drifting out of
-   frame the way center (50%) or right (100%) both do as the card rescales. */
-.pcard[data-project="glitterbomb"] .card-bg {
+/* DreamWave's card shows Glitter, and she sits at ~66% across the source frame,
+   not dead center and not flush right. Anchoring at 85% trims the empty right
+   edge and keeps her centered in the crop window at every card ratio, instead of
+   drifting out of frame the way center (50%) or right (100%) both do as the card
+   rescales. */
+.pcard[data-project="dreamwave"] .card-bg {
   object-position: 85% center;
   background-position: 85% center;
   transform-origin: 85% center;
@@ -1200,12 +1201,16 @@ video::-webkit-media-controls-panel { display: none !important; }
 }
 
 /* ── CONTEXT block ── */
+/* Standfirst, not a second headline. Bebas is caps-only, so a display lead at
+   42px under a 52px display title reads as two competing titles. Setting the
+   lead in the body face gives a real three-step hierarchy: title, deck, body. */
 .case-context .ctx-lead {
-  font-family: var(--font-display);
-  font-size: clamp(28px, 3.4vw, 42px);
-  line-height: 1.08; letter-spacing: -0.005em;
-  color: var(--text); margin: 0 0 28px;
-  max-width: 780px;
+  font-family: var(--font-body);
+  font-size: clamp(20px, 2.1vw, 25px);
+  font-weight: 300;
+  line-height: 1.5; letter-spacing: 0.005em;
+  color: rgba(232,228,220,0.95); margin: 0 0 30px;
+  max-width: 720px;
 }
 .case-context .ctx-body {
   font-family: var(--font-body); font-size: 17px; font-weight: 300;
@@ -1647,6 +1652,7 @@ video::-webkit-media-controls-panel { display: none !important; }
 }
 .toc-list { display: flex; flex-direction: column; gap: 2px; }
 .toc-item {
+  position: relative;
   display: grid; grid-template-columns: 28px 1fr;
   align-items: baseline; gap: 10px;
   padding: 9px 0;
@@ -1656,9 +1662,24 @@ video::-webkit-media-controls-panel { display: none !important; }
   background: none; border: none; text-align: left;
   cursor: pointer;
   border-bottom: 1px solid transparent;
-  transition: color 0.2s, border-color 0.2s;
+  transition: color 0.2s;
 }
 .toc-item:hover { color: var(--text); }
+/* The active marker draws itself left-to-right instead of blinking on,
+   which reads as the reader's position sliding down the list. Kept to a
+   1px rule and 260ms — scroll-spy retriggers this constantly, so it has
+   to stay in the background. */
+.toc-item::after {
+  content: '';
+  position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
+  background: var(--project-accent, var(--accent));
+  transform: scaleX(0); transform-origin: left center;
+  transition: transform 0.26s cubic-bezier(0.22,1,0.36,1);
+}
+.toc-item.active::after { transform: scaleX(1); }
+@media (prefers-reduced-motion: reduce) {
+  .toc-item::after { transition: none; }
+}
 .toc-item-n {
   font-family: var(--font-mono); font-size: 9px;
   letter-spacing: 0.2em;
@@ -1671,7 +1692,6 @@ video::-webkit-media-controls-panel { display: none !important; }
 }
 .toc-item.active {
   color: var(--text);
-  border-bottom-color: var(--project-accent, var(--accent));
 }
 .toc-item.active .toc-item-n { color: var(--project-accent, var(--accent)); }
 .toc-head {
@@ -1733,6 +1753,129 @@ video::-webkit-media-controls-panel { display: none !important; }
 @keyframes csMetaEnter {
   from { opacity: 0; transform: translateY(12px); }
   to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ─────────────────────────────────────────────
+   Case-study scroll reveals
+   Content settles in as it enters the panel. Scoped to #modal so the
+   home grid keeps its own .reveal system untouched.
+   Elements are tagged by JS (attachCaseReveals) and staggered per
+   section, so a section reads as one gesture instead of a cascade
+   running the length of the page. Delay arrives as --cs-rv-d.
+   ───────────────────────────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  /* Deliberately no blur. A blurred image is exactly what a half-loaded
+     image looks like, so blurring content in makes the page read as
+     broken rather than composed. Opacity and a short rise only.
+     Kept under half a second: this fires on nearly every block in a long
+     case study, so anything slower turns reading into waiting. */
+  #modal .cs-rv {
+    opacity: 0;
+    transform: translateY(10px);
+    transition:
+      opacity   0.42s cubic-bezier(0.16,1,0.3,1) var(--cs-rv-d, 0s),
+      transform 0.42s cubic-bezier(0.16,1,0.3,1) var(--cs-rv-d, 0s);
+    /* Scoped to the pending state only, so the hint drops itself the
+       moment .in lands rather than sitting on every node forever. */
+    will-change: opacity, transform;
+  }
+  /* Media carries more weight, so it settles from a touch lower and
+     scales very slightly — enough to feel placed, not enough to read
+     as a zoom. */
+  #modal .cs-rv--media {
+    transform: translateY(12px) scale(0.992);
+    transition:
+      opacity   0.48s cubic-bezier(0.16,1,0.3,1) var(--cs-rv-d, 0s),
+      transform 0.48s cubic-bezier(0.16,1,0.3,1) var(--cs-rv-d, 0s);
+  }
+  #modal .cs-rv.in {
+    opacity: 1;
+    transform: none;
+    will-change: auto;
+  }
+
+  /* ── Core flows (showcase rows) ──
+     These are the showpiece of a case study: one full-width row per
+     screen, 96px apart, each a big 4:3 frame beside a short caption.
+     The generic 10px rise is invisible on something that large, so the
+     row gets a composed entry instead of a nudge.
+
+     The row itself never moves. Its parts arrive:
+       1. the frame wipes open horizontally
+       2. the image inside settles out of a slight overscale
+       3. label, title and caption rise behind it
+     Longer timings are earned here — a reader meets maybe four of these
+     in a whole case study, and the frame is visible from the first frame
+     of the wipe, so nothing reads as half-loaded. */
+  #modal .cs-rv-flow .sc-media {
+    /* Clipped, not faded. The frame draws itself open from the leading
+       edge, which is a reveal; a fade on an image is indistinguishable
+       from that image still arriving over the network.
+
+       Safe on the video cells too, and it is the only reason they get
+       any motion at all: the lazy player decides when to load from an
+       observer at threshold 0.25, and clip-path has no effect on
+       intersection geometry, so the wipe cannot starve it the way an
+       offset or a fade could. */
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 0.78s cubic-bezier(0.16,1,0.3,1);
+    will-change: clip-path;
+  }
+  /* Rows alternate sides, so the wipe follows the layout and the set
+     reads as deliberate rhythm rather than a repeated effect. */
+  #modal .cs-rv-flow.reverse .sc-media { clip-path: inset(0 0 0 100%); }
+  #modal .cs-rv-flow.in .sc-media {
+    clip-path: inset(0 0 0 0);
+    will-change: auto;
+  }
+  /* Counter-scale. Both frames crop — .sc-media by its own overflow,
+     .vfig-stage by the player's — so the picture drifts to rest inside
+     the frame as the wipe passes. The pairing is what makes the frame
+     feel opened rather than simply unmasked. Kept at 1.05: any more and
+     it reads as a zoom effect. */
+  #modal .cs-rv-flow .sc-media > img,
+  #modal .cs-rv-flow .sc-media > video,
+  #modal .cs-rv-flow .sc-media .vfig-video {
+    transform: scale(1.05);
+    transition: transform 1.05s cubic-bezier(0.16,1,0.3,1);
+  }
+  #modal .cs-rv-flow.in .sc-media > img,
+  #modal .cs-rv-flow.in .sc-media > video,
+  #modal .cs-rv-flow.in .sc-media .vfig-video {
+    transform: none;
+  }
+  /* Text trails the frame. The 150ms head start lets the wipe commit
+     first, so the eye lands on the image and the words catch up —
+     the order the row is meant to be read in. */
+  #modal .cs-rv-flow .sc-text > * {
+    opacity: 0;
+    transform: translateY(14px);
+    transition:
+      opacity   0.55s cubic-bezier(0.16,1,0.3,1) var(--sc-d, 0s),
+      transform 0.55s cubic-bezier(0.16,1,0.3,1) var(--sc-d, 0s);
+  }
+  #modal .cs-rv-flow .sc-text > *:nth-child(1) { --sc-d: 0.15s; }
+  #modal .cs-rv-flow .sc-text > *:nth-child(2) { --sc-d: 0.22s; }
+  #modal .cs-rv-flow .sc-text > *:nth-child(3) { --sc-d: 0.29s; }
+  #modal .cs-rv-flow .sc-text > *:nth-child(n+4) { --sc-d: 0.34s; }
+  #modal .cs-rv-flow.in .sc-text > * { opacity: 1; transform: none; }
+
+  /* ── Key decisions (accordion rows) ──
+     A numbered list of hairline rules. Vertical motion on a stack of
+     1px rules is close to unreadable, so the list assembles sideways
+     instead: each rule fades up while its title slides into place, one
+     after the next, which reads as the list being ruled in and written.
+     Shares the left-origin language of the active TOC marker. */
+  #modal .cs-rv-dec {
+    opacity: 0;
+    transition: opacity 0.5s cubic-bezier(0.16,1,0.3,1) var(--cs-rv-d, 0s);
+  }
+  #modal .cs-rv-dec .decision-trigger {
+    transform: translateX(-18px);
+    transition: transform 0.56s cubic-bezier(0.16,1,0.3,1) var(--cs-rv-d, 0s);
+  }
+  #modal .cs-rv-dec.in { opacity: 1; }
+  #modal .cs-rv-dec.in .decision-trigger { transform: none; }
 }
 
 /* Hero cover slot — big image right under the modal head, before sections */
@@ -1981,7 +2124,17 @@ video::-webkit-media-controls-panel { display: none !important; }
 }
 
 /* ── TRIAD: three-column pillar row (e.g. "how we approached this") */
-.case-triad .triad-lead { max-width: 620px; }
+.case-triad .triad-lead {
+  max-width: 620px;
+  font-size: clamp(18px, 1.8vw, 21px); font-weight: 300;
+  line-height: 1.55; color: rgba(232,228,220,0.95);
+  margin: 0 0 16px;
+}
+.case-triad .triad-body-copy {
+  max-width: 620px;
+  font-size: 17px; font-weight: 300; line-height: 1.8;
+  color: rgba(232,228,220,0.7); margin: 0 0 20px;
+}
 .triad-grid {
   margin-top: 40px;
   display: grid; grid-template-columns: repeat(3, 1fr);
@@ -1991,10 +2144,23 @@ video::-webkit-media-controls-panel { display: none !important; }
   border-bottom: 1px solid rgba(232,228,220,0.08);
 }
 .triad-cell {
+  --triad-pt: 32px;
+  --triad-px: 28px;
   background: var(--bg);
-  padding: 32px 28px 36px;
+  padding: var(--triad-pt) var(--triad-px) 36px;
   display: flex; flex-direction: column; gap: 14px;
 }
+/* Optional per-cell evidence. The media cancels the cell padding so the three
+   findings read as one band of images with text beneath, instead of three
+   padded cards floating inside the hairline grid. */
+.triad-media {
+  margin: calc(var(--triad-pt) * -1) calc(var(--triad-px) * -1) 0;
+  aspect-ratio: 4 / 3; min-height: 0; overflow: hidden;
+}
+.triad-media img, .triad-media video {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.slot.triad-media { padding: 18px 14px; letter-spacing: 0.18em; }
 .triad-n {
   font-family: var(--font-mono); font-size: 9px;
   letter-spacing: 0.28em; text-transform: uppercase;
@@ -2188,6 +2354,7 @@ video::-webkit-media-controls-panel { display: none !important; }
   }
   .modal-toc { display: none; }
   .triad-grid { grid-template-columns: 1fr; }
+  .triad-media { aspect-ratio: 16 / 9; }
   .sc-item, .sc-item.reverse { grid-template-columns: 1fr; gap: 24px; }
   .sc-item.reverse .sc-media { order: 0; }
   .sc-item.reverse .sc-text { order: 0; }
@@ -2200,7 +2367,7 @@ video::-webkit-media-controls-panel { display: none !important; }
   .modal-hero { margin-bottom: 40px; }
   .slot.hero { margin-bottom: 40px; }
   .photostrip-grid { grid-template-columns: 1fr 1fr; }
-  .triad-cell { padding: 26px 22px 28px; }
+  .triad-cell { --triad-pt: 26px; --triad-px: 22px; padding-bottom: 28px; }
   .sc-title { font-size: 24px; }
   .triad-title { font-size: 22px; }
 }
@@ -3724,14 +3891,14 @@ body.shiny .ns-close:hover { background: rgba(0,212,212,0.1); }
       </div>
     </div>
 
-    <div class="pcard reveal d2" data-project="glitterbomb" data-id="green" data-f="visual" data-mobile-bg="images/AltThumbGBY2K.jpg"
+    <div class="pcard reveal d2" data-project="dreamwave" data-id="green" data-f="visual" data-mobile-bg="images/AltThumbGBY2K.jpg"
          style="grid-column:span 3;">
       <video class="card-bg" autoplay muted loop playsinline preload="none" src="images/glitterbomb-thumb.mp4" poster="images/glitterbomb-model.png"></video>
       <div class="card-ov"></div><div class="card-glitch"></div>
       <div class="card-arr">↗&#xFE0E;</div>
       <div class="card-info">
-        <div class="card-cat">3D / Character</div>
-        <div class="card-name">GLITTERBOMB Y2K</div>
+        <div class="card-cat">Creative Tools / 3D</div>
+        <div class="card-name">DREAMWAVE STUDIO</div>
       </div>
     </div>
 
@@ -4813,30 +4980,142 @@ function drawJittered(stroke) {
       { n:"06", t:"REFLECTION", b:"This project made me realize I was approaching communication too much like a system to optimize. At the start, the focus was on recognition, accuracy, and getting something to work. But ASL doesn't fit into that mindset. It's not just inputs and outputs, it's continuous, expressive, and shaped by context in ways that are hard to reduce. It forced me to step back and rethink what I was actually designing. Not just a tool that translates, but an interaction that respects how communication already happens." }
     ]
   },
-  glitterbomb: {
-    contribution: "Created the character concept, 3D model, textures, and final renders.",
-    tag: "3D - Illustration - Character Design",
-    title: "GLITTERBOMB Y2K",
-    year: "2026", role: "3D Artist",
-    tools: "Blender - Procreate",
-    context: "3D Character Design - Rendering",
+  dreamwave: {
+    contribution: "Conceptualized, designed, and built DreamWave Studio, a free browser-based tool for turning 3D models into retro-styled images and animations. Developed the interface, rendering effects, model editing tools, and export system, along with Glitter, an original 3D character used to introduce the experience.",
+    tag: "Creative Tools - 3D - Web Application",
+    title: "DREAMWAVE STUDIO",
+    year: "2026",
+    role: "Designer / Developer",
+    tools: "Three.js, JavaScript, HTML",
+    context: "Creative Tools / 3D / Web Application",
+    status: "Functional Browser App",
     accent: "linear-gradient(90deg,#003d10,#00aa33)",
-    /* The character itself, turnable, instead of a frame of the render. The
-       whole project is a model that was built to be looked at from any angle,
-       so a fixed camera is the one thing the cover should not be. Self-
-       contained in /glitter-viewer and loaded in an iframe, so its three.js
-       and its CSS never touch this page. Five clicks on it opens clean.html. */
+    cover: {
+      subtitle: "A free browser tool for making 3D models look like they came out of an old game console."
+    },
+    /* Glitter herself, turnable, instead of a frame of a render. She is the
+       sample model the whole app opens with, so a fixed camera is the one thing
+       this cover should not be. Self-contained in /glitter-viewer and loaded in
+       an iframe, so its three.js and its CSS never touch this page. Five clicks
+       on her opens clean.html — the same model with the effects switched off. */
     hero: {
       glitter: true,
-      alt: "Glitter 2K, a 3D character you can turn"
+      alt: "Glitter, the 3D character included with DreamWave Studio, turnable"
     },
     images: [],
     sections: [
-      { n:"01", t:"CONCEPT", b:"A 3D character inspired by late 90s and early 2000s console games. Chunky geometry, oversaturated color, and the kind of attitude that era did well. Built from scratch in Blender with Procreate handling the concept and textures.", vid:"https://player.vimeo.com/video/1180005831?badge=0&autopause=0&player_id=0&app_id=58479&autoplay=1&muted=1&loop=1&controls=0&title=0&byline=0&portrait=0" },
-      { n:"02", t:"ON PAPER FIRST", b:"The character started in Procreate. Silhouette and proportions locked down before anything went into 3D. Decisions made on paper are easier than decisions made in geometry.", img:"images/glitterbomb-sketch.jpg", imgLight:true },
-      { n:"03", t:"MODELING", b:"Built in Blender to match the logic of the reference era: readable shapes and exaggerated proportions. Nothing too subtle.", img:"images/glitterbomb-model.png" },
-      { n:"04", t:"UV & TEXTURES", b:"UV unwrapped, then textured in Procreate and brought back into Blender. Color blocking, gloss, and material work all done in this pass.", img:"images/glitterbomb-uv.png", imgPosition:"center 70%" },
-      { n:"05", t:"THE RENDER", b:"The final render is styled after the visual noise of old CRT screens: the color fringing, film grain, and bleed that gave that generation of games their look. Those effects are layered in post. The green hair and pointed silhouette still cut through. The distortion was a core part of the identity.", vid:"https://player.vimeo.com/video/1180005761?badge=0&autopause=0&player_id=0&app_id=58479&autoplay=1&muted=1&loop=1&background=1&controls=0&title=0&byline=0&portrait=0" }
+
+      { context: true, n:"01", t:"WHY THIS EXISTS", tocLabel:"Overview",
+        lead: "Making a 3D model look like an old video game was harder than it should have been.",
+        body: "When I started learning 3D modeling, I wanted my projects to look like they belonged in an old PlayStation game or a worn-out VHS recording. Getting there took far more work than I expected.\n\nBlender add-ons could do parts of it, but they came with complicated settings, tutorials, and a lot of trial and error. Sometimes getting the look right took longer than making the model itself.\n\nThat frustration eventually became DreamWave Studio. A free browser app where you can drop in a 3D model, mess around with retro effects, and export the result without installing anything.",
+        why: "The goal was to make retro rendering something you could experiment with, even if you had never opened Blender or written a line of code. The effects could stay complicated behind the scenes. Using them didn't have to be."
+      },
+
+      { context: true, n:"02", t:"HOW THE SYSTEM WORKS", tocLabel:"The system",
+        lead: "Import a model, pick a preset, adjust the effects, export the result.",
+        body: "DreamWave takes a 3D model and lets users experiment with its appearance in real time. Every change shows up in the preview instead of in a render queue.\n\nThe app supports GLB, GLTF, FBX, and OBJ files, with tools for positioning, posing, backgrounds, lighting, and animation playback. Everything runs locally in the browser, so models never need to leave the user's computer.\n\nThe experience starts with a few simple actions, but leaves room for people who want to get specific about every setting.",
+        midVid: "videos/dreamwave-demo.mp4",
+        midPoster: "videos/dreamwave-demo-poster.jpg",
+        midAspect: "1080 / 586",
+        midAlt: "A full pass through the DreamWave workspace, from import to export",
+        midCaption: "The full workspace: importing a model, switching presets, adjusting effects, and exporting the result"
+      },
+
+      { showcase: true, n:"03", t:"THE CORE FLOWS", tocLabel:"Core flows",
+        lead: "Three parts carry the experience. Users can go through all of them or just drop in a model and start playing.",
+        items: [
+          { label:"Flow 01 - Import",
+            title:"Bring your own model",
+            caption:"Drag and drop a 3D file into the workspace or start with Glitter, the included sample character. No scene setup required to get started.",
+            vid: "videos/dreamwave-flow-01.mp4",
+            poster: "videos/dreamwave-flow-01-poster.jpg",
+            aspect: "1080 / 914" },
+
+          { label:"Flow 02 - Experiment",
+            title:"Make it look old",
+            caption:"Start with a preset like VHS, PS1, Game Boy, Arcade, or ASCII. Adjust the effects, change the palette, move the camera, or pose the model. Every change appears in the preview.",
+            vid: "videos/dreamwave-flow-02.mp4",
+            poster: "videos/dreamwave-flow-02-poster.jpg",
+            aspect: "1080 / 914" },
+
+          { label:"Flow 03 - Export",
+            title:"Take it with you",
+            caption:"Export a PNG, GIF, or video. Capture an animated model, create a looping GIF, or render a turntable spin. Custom looks can be saved for another session.",
+            vid: "videos/dreamwave-flow-03.mp4",
+            poster: "videos/dreamwave-flow-03-poster.jpg",
+            aspect: "1080 / 912" }
+        ]
+      },
+
+      { triad: true, n:"04", t:"RESEARCHING THE IMPERFECTIONS", tocLabel:"Research",
+        lead: "A pixelated image doesn't automatically look like a PS1 game.",
+        body: "The original hardware had limitations that affected how objects moved, how textures behaved, and how colors appeared. Understanding where those imperfections came from is what made them worth turning into controls, instead of making a modern render look vaguely vintage.",
+        items: [
+          { n:"H / 01", title:"The PS1 couldn't keep still",
+            img:"[DETAIL - a close crop of a textured surface warping and vertices snapping as the camera moves]",
+            hint:"4:3",
+            body:"The original PlayStation used limited precision when positioning vertices on screen. As objects moved, points snapped between pixel positions instead of moving perfectly smoothly. Its texture mapping also ignored perspective correction, making textures appear to bend and slide across surfaces. DreamWave recreates both behaviors intentionally, turning old hardware limitations into adjustable effects." },
+          { n:"H / 02", title:"VHS had a color problem",
+            img:"[DETAIL - a close crop of color bleeding past an edge, with tracking distortion across the frame]",
+            hint:"4:3",
+            body:"Analog video treated brightness and color differently. VHS preserved more detail in brightness than in color, leaving colored edges softer and sometimes slightly displaced from the shapes they belonged to. DreamWave uses color bleed, tracking distortion, and image jitter to recreate those familiar tape imperfections." },
+          { n:"H / 03", title:"Fewer colors, more tricks",
+            img:"[DETAIL - a close crop of a dithered gradient, with the PICO-8 and CGA palettes beside it]",
+            hint:"4:3",
+            body:"Limited color palettes meant older graphics hardware had to work with what it had. Dithering used patterns of different colored pixels to suggest shades the hardware couldn't display directly. DreamWave includes dithering controls and palettes like PICO-8 and CGA, with the option to import custom colors." }
+        ]
+      },
+
+      { moments: true, sideMedia: true, n:"05", t:"KEY DESIGN DECISIONS", tocLabel:"Design decisions",
+        lead: "The early version worked, but testing exposed a more basic problem: people opened the app and couldn't tell what it was for. Three decisions came out of that, and they shaped how DreamWave went from a personal experiment to a tool other people could use.",
+        items: [
+          { title: "Give people something to break",
+            stance: "Created Glitter as the starting point for experimentation.",
+            body: "The interface assumed users already knew what the effects meant. Every control was available immediately, but nothing explained what moving a slider would actually do.\n\nThe deeper issue was that there was nothing on screen to do it to. An empty workspace gave people no reason to touch anything, and no way to tell whether a change had worked.\n\nInstead of adding more instructions, Glitter was created as a sample character inspired by late 90s and early 2000s games. The exaggerated shapes, the flat textures, and the hard edges are all things the effects act on visibly, so the difference between one preset and the next reads at a glance.\n\nLoading her by default turned the first interaction from reading into pressing buttons. Users can start experimenting the moment the app opens, without needing to find or import a model first.",
+            vid: "videos/dreamwave-moment-01.mp4",
+            poster: "videos/dreamwave-moment-01-poster.jpg",
+            aspect: "828 / 1080",
+            caption: "The same character cycling through different effects, each one adjustable in the app" },
+
+          { title: "Make the controls feel at home",
+            stance: "Used the visual language of old desktop software to organize a complicated tool.",
+            body: "The first interface was functional, but generic. Rows of sliders gave users control over the effects, yet the number of options made the workspace feel overwhelming.\n\nRemoving controls would have made the interface look simpler, but it also meant losing the customization that made the tool useful.\n\nA different direction emerged: an interface inspired by older desktop applications, with gray panels, grouped controls, and familiar window details. The aesthetic gave the app more character, but it also helped establish a structure. Settings could be organized by purpose instead of appearing as one long collection of sliders.\n\nDreamWave was already recreating the look of older technology. It made sense for the tool itself to feel like it came from that world too.",
+            img: "[COMPARISON - the original slider interface beside the redesigned desktop-inspired UI]",
+            aspect: "4 / 3",
+            caption: "Same controls, grouped by purpose instead of stacked in one column" },
+
+          { title: "It got bigger than one model",
+            stance: "Turned a personal rendering experiment into a general-purpose creative tool.",
+            body: "The first version was built around a single model. It achieved the intended look, but wasn't designed for anyone else's workflow. Recreating those effects from scratch still required technical knowledge, even after the initial experiment had proven they could work in the browser.\n\nThe project expanded to support multiple 3D formats, animations, posing, scene controls, backgrounds, and exports. Familiar Blender-style transformation shortcuts made the workflow recognizable to people with 3D experience, while drag-and-drop and presets kept it accessible to beginners.\n\nSome people just want to see what happens when they press the VHS button.",
+            img: "[LOOP - an imported model in the workspace, showing transformation controls and animation playback]",
+            aspect: "4 / 3",
+            caption: "Someone else's model, posed and played back inside the same workspace" }
+        ]
+      },
+
+      { diagram: true, n:"06", t:"WHERE IT STANDS", tocLabel:"Where it stands",
+        lead: "DreamWave Studio has just launched as a free, functional browser application. It runs locally without accounts or server-side model processing, and can work offline once its required files are loaded. What began as an experiment for a single character is now publicly available for anyone to import, edit, style, and export their own 3D models. The project is still in its early stages, so usage data and feedback are being collected. There isn't enough information yet to make claims about adoption or how much time the tool saves.",
+        diagramLabel: "What the next phase measures",
+        diagramSub: "3 areas - 5 measures",
+        layers: [
+          { title:"First use", items:["Whether a beginner can create and export a look without guidance","Where people stop before their first export"] },
+          { title:"Usage",     items:["Which presets get picked first","Which effects get adjusted and which get ignored"] },
+          { title:"Friction",  items:["Where imported models fail or render wrong"] }
+        ],
+        caption: "The next step is understanding how people actually use DreamWave, not proving that they do."
+      },
+
+      { reflection: true, n:"07", tocLabel:"Reflection",
+        body: "DreamWave started because I wanted an easier way to make my own 3D work look like an old video game. I didn't originally set out to build an entire editing tool.",
+        prompts: [
+          { q: "What I underestimated",
+            a: "How different building an effect is from making that effect usable. A slider can work perfectly and still mean nothing to someone who doesn't know what it controls." },
+          { q: "What changed along the way",
+            a: "The project stopped being about one model. Supporting different files, workflows, and skill levels meant designing around how people would use the tool, rather than one specific result." },
+          { q: "What this taught me about design",
+            a: "Giving people more control doesn't always mean making them do more work. Sometimes it means giving them a good starting point, letting them experiment, and keeping the complicated parts out of the way until they need them." }
+        ]
+      }
     ]
   },
   modulecraft: {
@@ -6613,9 +6892,17 @@ document.querySelectorAll('.pcard').forEach(function(card) {
 
     function buildTriadHTML(s, extra) {
       var lead = s.lead ? '<p class="triad-lead ctx-lead">' + s.lead + '</p>' : '';
+      /* Prose between the lead and the grid, for a triad whose setup needs more
+         than one line without inflating the lead to display size. */
+      var body = s.body ? s.body.split('\n\n').map(function(p) {
+        return '<p class="ctx-body triad-body-copy">' + p + '</p>';
+      }).join('') : '';
       var cells = (s.items || []).map(function(item, i) {
         var num = item.n || 'P / 0' + (i + 1);
-        return '<div class="triad-cell">' +
+        var media = (item.img || item.vid)
+          ? buildMedia({ img: item.img, vid: item.vid, alt: item.alt || item.title }, 'triad-media', item.hint)
+          : '';
+        return '<div class="triad-cell">' + media +
           '<span class="triad-n">' + num + '</span>' +
           (item.title ? '<h4 class="triad-title">' + item.title + '</h4>' : '') +
           (item.body  ? '<p class="triad-body">' + item.body + '</p>' : '') +
@@ -6624,7 +6911,7 @@ document.querySelectorAll('.pcard').forEach(function(card) {
       return '<div class="case-block case-triad">' +
         (s.n ? '<div class="case-num">' + s.n + '</div>' : '') +
         (s.t ? '<h3 class="case-title">' + s.t + '</h3>' : '') +
-        lead +
+        lead + body +
         '<div class="triad-grid">' + cells + '</div>' +
         (extra || '') +
       '</div>';
@@ -7283,9 +7570,144 @@ document.querySelectorAll('.pcard').forEach(function(card) {
     cring.style.borderColor = accentColor.replace(')', ',0.4)').replace('rgb', 'rgba');
 
     /* ── Case-study entry polish ──
-       Hero + meta strip animate via CSS keyframes (see .modal-hero / .modal-meta--below-hero).
-       Section-level scroll reveals were removed — they interfered with content loading and
-       felt too "app-like" for a website. The panel slide + hero settle are enough. */
+       Hero + meta strip animate via CSS keyframes (see .modal-hero / .modal-meta--below-hero). */
+
+    /* ── Case-study scroll reveals ──
+       Content settles in as it enters the panel's viewport.
+
+       An earlier version of this hid whole <section>s and had to be pulled:
+       the lazy loaders that live inside them (video figures, Figma embeds,
+       WebGL heroes) fought with it and content could end up stranded
+       invisible. This one is deliberately narrower on all three counts:
+
+         · only leaf-ish content is tagged, never a <section> and never a
+           wrapper that owns an iframe, a canvas or a custom element
+         · offsets stay at 10-12px, small enough that nothing another
+           IntersectionObserver is measuring moves far enough to change
+           what that observer sees
+         · a failsafe timer force-reveals anything still hidden, so a
+           dropped observer callback can never cost the reader content
+
+       Tagging is per section, so each section arrives as one gesture
+       rather than one cascade running the length of the page. */
+    function attachCaseReveals() {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+      var TEXT_SEL = '.case-num, .case-title, .case-body, .ctx-lead, .ctx-body, .ctx-why,' +
+        '.ctx-subhead, .art-lead, .mom-lead, .imp-lead, .in-lead, .impact-statement,' +
+        '.artifact-item, .moment-item, .diagram-layer, .reflection-prompt';
+      var MEDIA_SEL = '.pgitem, .ps-cell, .triad-cell, .insight-cell, .impact-metric,' +
+        '.case-imgs img, .ctx-img, .ctx-mid-img, .case-img, .artifact-media, .impact-media';
+      /* Repeated sibling cells — a research triad, a photo grid, a strip of
+         clips. These sit side by side, so they all cross the fold at once
+         and the stagger is the only thing separating them; they are read
+         one at a time rather than taken in at a glance, and want a slower
+         hand-off than body copy. Counted on their own so the section
+         heading above them doesn't push the first cell late.
+
+         Only genuinely multi-column containers are listed. .artifact-item
+         and .moment-item are vertical stacks, where each row already
+         arrives at its own scroll position — adding a queue delay on top
+         of that would just make the lower ones feel late. */
+      var GRID_SEL = '.triad-cell, .pgitem, .ps-cell, .insight-cell, .impact-metric';
+      /* Left alone on purpose. The hero and meta strip have their own entry
+         keyframes; .vfig, the charts and the embeds each run their own
+         observer and are the pieces the first attempt broke. */
+      var SKIP = '.modal-hero, .modal-meta--below-hero, .vfig, .case-chart, .proto-wrap, .sketch-wrap';
+      /* Two block types get a composed entry of their own instead of the
+         generic rise, because the generic rise is invisible on them: a
+         flow row is too large for 10px to register, and a decisions list
+         is a stack of 1px rules where vertical motion barely exists.
+         Both are tagged first so the generic pass skips their insides. */
+      var CUSTOM = [
+        { sel: '.sc-item',       cls: 'cs-rv-flow', step: 0  },
+        { sel: '.decision-item', cls: 'cs-rv-dec',  step: 70 }
+      ];
+
+      var tagged = [];
+      msections.querySelectorAll('section.tocsec').forEach(function(sec) {
+        CUSTOM.forEach(function(kind) {
+          var j = 0;
+          sec.querySelectorAll(kind.sel).forEach(function(el) {
+            if (el.closest(SKIP)) return;
+            el.classList.add(kind.cls);
+            /* Flow rows sit ~96px apart, so each is already its own event
+               and a queue delay would only make the lower ones feel late.
+               Decision rows are adjacent and want the cascade — capped at
+               6 so a long list finishes assembling inside half a second. */
+            if (kind.step) el.style.setProperty('--cs-rv-d', (Math.min(j, 6) * kind.step) + 'ms');
+            j++;
+            tagged.push(el);
+          });
+        });
+
+        var i = 0, g = 0;
+        sec.querySelectorAll(TEXT_SEL + ', ' + MEDIA_SEL).forEach(function(el) {
+          if (el.closest(SKIP)) return;
+          /* A tagged ancestor already brings this element in with it —
+             animating it again would double both offset and delay. */
+          if (el.parentElement && el.parentElement.closest('.cs-rv, .cs-rv-flow, .cs-rv-dec')) return;
+          el.classList.add('cs-rv');
+          if (el.matches(MEDIA_SEL)) el.classList.add('cs-rv--media');
+          if (el.matches(GRID_SEL)) {
+            /* 120ms apart and capped at 5, so a three-cell research block
+               hands off over 240ms and even a six-up grid finishes inside
+               600ms. Slow enough to see each cell take its place, short
+               enough that the last one isn't still waiting when the reader
+               has already got there. */
+            el.style.setProperty('--cs-rv-d', (Math.min(g, 5) * 120) + 'ms');
+            g++;
+          } else {
+            /* Prose is taken in as a block, so it keeps the quick 40ms
+               hand-off and stops counting at 4. */
+            el.style.setProperty('--cs-rv-d', (Math.min(i, 4) * 40) + 'ms');
+            i++;
+          }
+          tagged.push(el);
+        });
+      });
+      if (!tagged.length) return;
+
+      var pending = tagged.slice();
+      function reveal(el) {
+        el.classList.add('in');
+        var at = pending.indexOf(el);
+        if (at !== -1) pending.splice(at, 1);
+      }
+      if (!('IntersectionObserver' in window)) { tagged.forEach(reveal); return; }
+
+      var obs = observeModal(function(entries) {
+        entries.forEach(function(entry) {
+          if (!entry.isIntersecting) return;
+          reveal(entry.target);
+          obs.unobserve(entry.target);
+        });
+        /* Pre-roll. The bottom edge is pushed a quarter-viewport PAST the
+           fold so a block starts arriving while it is still below the
+           screen and has settled by the time the reader reaches it.
+           Triggering on entry instead made content resolve under the
+           reader's eye, which reads as a slow page rather than motion. */
+      }, { root: modal, threshold: 0, rootMargin: '0px 0px 25% 0px' });
+      tagged.forEach(function(el) { obs.observe(el); });
+
+      /* Backstop, not choreography. A plain "reveal everything after N
+         seconds" would punish anyone who sits on the hero for a moment, so
+         this checks for the actual failure instead: if something the reader
+         can already see is still hidden, the observer isn't doing its job —
+         drop it and show the whole page rather than strand content.
+         Zero-height nodes are ignored; a block hidden at this breakpoint
+         isn't evidence of anything. */
+      scheduleModal(function() {
+        var stranded = pending.some(function(el) {
+          var r = el.getBoundingClientRect();
+          return r.height > 0 && r.top < modal.clientHeight;
+        });
+        if (!stranded) return;
+        obs.disconnect();
+        tagged.forEach(reveal);
+      }, 4000);
+    }
+    scheduleModal(attachCaseReveals, 80);
 
     /* Animate charts — trigger when chart scrolls into view inside modal */
     function runChartAnim(chartEl) {
@@ -7354,13 +7776,35 @@ document.querySelectorAll('.pcard').forEach(function(card) {
         }
         function loadSrc() {
           var src = video.getAttribute('data-src');
-          if (src) { video.src = src; video.removeAttribute('data-src'); }
+          if (!src) return;
+          /* preload="none" keeps the file off the wire until it is wanted,
+             but it also means nothing fetches on its own once src is set.
+             Flipping to auto here is what actually starts the download, so
+             loadeddata below has something to wait for. */
+          video.preload = 'auto';
+          video.src = src;
+          video.removeAttribute('data-src');
+        }
+        function start() {
+          var p = video.play();
+          if (p && p.catch) p.catch(function() {});
         }
         function play() {
           loadSrc();
-          var p = video.play();
-          if (p && p.catch) p.catch(function() {});
           markPaused(false);
+          /* Don't call play() before a frame exists. Doing so clears the
+             element's show-poster flag, so the poster is dropped while
+             there is still nothing to draw and the stage falls back to its
+             own flat background — which reads as the video blanking out
+             for a second or two rather than loading. Waiting for
+             loadeddata keeps the poster up until there is a real frame to
+             replace it with. If the file never arrives the poster simply
+             stays, which is the right failure too. */
+          if (video.readyState >= 2) { start(); return; }
+          video.addEventListener('loadeddata', function onData() {
+            video.removeEventListener('loadeddata', onData);
+            if (!userPaused) start();
+          });
         }
 
         if (reduceMotion) markPaused(true);
