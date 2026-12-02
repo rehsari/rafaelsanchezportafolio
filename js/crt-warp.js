@@ -432,6 +432,11 @@
     intro: true,
     mouseReact: true,
     mouseStrength: 0.5,
+    /* Not in the original, which hardcodes 0.24 at the uniform. Radius is the
+       other half of how present the magnet feels — strength alone just twists
+       the same small patch harder — so it is a prop here. 0.24 keeps the
+       component's own behaviour. */
+    mouseRadius: 0.24,
     changeOnClick: true,
     dpr: 2,
     fps: 60,
@@ -470,6 +475,7 @@
       intro: options.intro,
       mouseReact: options.mouseReact,
       mouseStrength: Math.max(0, options.mouseStrength),
+      mouseRadius: Math.max(0.01, options.mouseRadius),
       changeOnClick: options.changeOnClick,
       dpr: Math.max(0.5, options.dpr),
       fps: Math.max(1, options.fps),
@@ -686,7 +692,7 @@
       gl.uniform1f(u.uRoll, roll);
       gl.uniform1f(u.uTear, tear);
       gl.uniform1f(u.uGain, gain);
-      gl.uniform4f(u.uMagnet, state.magnet[0], 1 - state.magnet[1], state.magnet[4] * s.mouseStrength * 2, 0.24);
+      gl.uniform4f(u.uMagnet, state.magnet[0], 1 - state.magnet[1], state.magnet[4] * s.mouseStrength * 2, s.mouseRadius);
       gl.uniform1f(u.uPurity, s.mask > 0 ? 1 : 0);
       draw(null, state.width, state.height);
     }

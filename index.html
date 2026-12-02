@@ -300,6 +300,27 @@ nav {
 .hero-lockup.is-metal .lk-flat,
 .hero-lockup.is-metal .rs-designer { visibility: visible; }
 
+/* The three rows the boot screen can't paint into its handoff: the name sits
+   outside .lk-art, and the tagline and outline row are cut out of
+   lockup-shape.svg for the reasons above, so none of them is in the image the
+   loader tears away. They were surfacing out of the loader's own noisy fade,
+   which read as a hard switch rather than a reveal. Held at nothing until the
+   loader is gone, then brought up together. */
+.lk-name-wrap,
+.lk-flat,
+.rs-designer { transition: opacity .4s ease .06s; }
+html.rcs-booting .lk-name-wrap,
+html.rcs-booting .lk-flat,
+html.rcs-booting .rs-designer { opacity: 0; }
+/* The glitch clones are <use> of a node inside .lk-name-wrap, but they're its
+   siblings, so the rule above doesn't reach them. Left running, a burst during
+   the loader's fade-out would tear a name that isn't there yet. Suppressed
+   instead, which also means the loop starts fresh once the page is up. */
+html.rcs-booting .lk-glitch { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .lk-name-wrap, .lk-flat, .rs-designer { transition: none; }
+}
+
 /* Name glitch — two clones of the name, each clipped to a horizontal band and
    torn sideways. Stepped rather than tweened: a glitch that eases is just a
    wipe, so every keyframe snaps and holds for its slice (0.9% of 9s = 80ms).
@@ -9365,70 +9386,49 @@ if (heroTitle) {
   if (!hero || !host) return;
   if (hero.dataset.fx !== 'crt' || !window.CRTWarp) return;
 
-  /* Tuned against the page's own tokens rather than the demo's purple: a deep
-     oxblood phosphor, and the tube is --bg so the hero still reads as the same
-     black as everything below it. Deliberately restrained next to the
-     component's defaults — this sits behind a headline, so bloom, speed and
-     wave are all pulled down and the picture is kept to coarse blocks so it
-     never competes with the lockup.
+  /* The component's own defaults, with only the five props that set the look.
+     The phosphor is dark enough on its own to sit behind a headline, so
+     nothing else is pulled down to compensate — earlier attempts to dim it
+     with brightness and vignette just underexposed the picture and took the
+     cursor warp with it.
      changeOnClick is off: the hero is something to read, not a screen to play
      with, and a full-page roll and static burst on any stray click in the
      headline area was more interruption than it was worth. */
   var crt = window.CRTWarp(host, {
-    color: '#48000d',
-    backgroundColor: '#080808',
-    changeOnClick: false,
+    color: '#1d0005',
+    backgroundColor: '#120f17',
     mask: 'aperture',
-    maskStrength: 0.22,
-    levels: 4,
-    curvature: 0.32,
-    corners: 0,
-    persistence: 0.52,
-    speed: 0.34,
-    waveAmplitude: 0.26,
-    waveFrequency: 1.9,
-    scanlineStrength: 0.55,
-    scanlineFrequency: 180,
-    bloom: 0.6,
-    bloomRadius: 1.1,
-    rgbShift: 0.004,
-    noise: 0.12,
-    flicker: 0.18,
-    interference: 0.3,
-    mouseStrength: 0.45,
+    curvature: 0.25,
+    persistence: 0.4,
+    changeOnClick: false,
+    /* The cursor drags the beam and pulls the red, green and blue guns apart
+       as it goes, which is where the colour in this comes from. At the stock
+       0.5 that read as a faint smudge, so it is turned up and given a wider
+       reach than the built-in 0.24. */
+    mouseStrength: 1.3,
+    mouseRadius: 0.34,
     dpr: 1.75
   });
 
   if (!crt) return;
   window.heroCRT = crt;
 
-  /* The numbers doing the real work, and the only ones that have to change
-     with the viewport. At the component's defaults this picture is the
-     loudest thing on screen and the lockup vanishes into it, so the vignette
-     comes most of the way up and the plasma reads around the edges of the
-     headline rather than through it. Brightness is high only because #48000d
-     is so dark to begin with — it is roughly a quarter the luminance of a
-     full red, so most of this is spent getting the oxblood back to visible.
-     A phone needs the picture pulled down further: it is tall and narrow, so
-     the blocks stretch into full-height bars and the radial vignette never
-     reaches the middle of the screen, which is exactly where the headline
-     sits. The frame rate is halved there too; nothing on this canvas needs
-     60fps on a battery. */
+  /* Nothing on this canvas needs 60fps on a battery. */
   var narrow = matchMedia('(max-width: 760px)');
-  function fit() {
-    crt.setOptions(narrow.matches
-      ? { brightness: 0.32, vignette: 0.85, columns: 30, fps: 30 }
-      : { brightness: 0.55, vignette: 0.78, columns: 44, fps: 60 });
-  }
+  function fit() { crt.setOptions({ fps: narrow.matches ? 30 : 60 }); }
   narrow.addEventListener('change', fit);
   fit();
 
-  /* Same contract as the particle field: one still frame now so the boot
-     screen's tear has a backdrop to copy, then the loop on reveal. */
+  /* One still frame now, so the boot screen's tear has a backdrop to copy.
+     The loop — and with it the power-on intro, which only begins once tick()
+     starts advancing the clock — waits for onDone rather than onReveal. The
+     intro is a slow fade-up of the whole picture, and running it under the
+     glitch meant two unrelated things moving at once. Held to the end, it
+     reads as the screen warming up after the loader has gone. */
   crt.paintOnce();
   var booted = !document.documentElement.classList.contains('rcs-booting');
   if (booted) crt.start();
-  else window.startHeroField = function () { crt.start(); };
+  else window.startHeroCRT = function () { crt.start(); };
 })();
 </script>
 
@@ -9449,6 +9449,7 @@ if (heroTitle) {
     if (window.startHeroMetal) window.startHeroMetal();
     if (window.startBackdrop) window.startBackdrop();
     if (window.startHeroField) window.startHeroField();
+    if (window.startHeroCRT) window.startHeroCRT();
     afterBoot();
     return;
   }
@@ -9502,8 +9503,12 @@ if (heroTitle) {
     },
 
     /* The loader is gone. afterBoot() carries the side effects the old
-       loading screen used to run on its way out. */
-    onDone: function () { afterBoot(); }
+       loading screen used to run on its way out, and the CRT backdrop's
+       power-on starts here so it has the settled page to itself. */
+    onDone: function () {
+      afterBoot();
+      if (window.startHeroCRT) window.startHeroCRT();
+    }
   });
 
   /* Readiness. The bar holds at 97% ("Waiting") until all three land:
