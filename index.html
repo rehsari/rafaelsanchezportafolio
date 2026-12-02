@@ -300,25 +300,35 @@ nav {
 .hero-lockup.is-metal .lk-flat,
 .hero-lockup.is-metal .rs-designer { visibility: visible; }
 
-/* The three rows the boot screen can't paint into its handoff: the name sits
-   outside .lk-art, and the tagline and outline row are cut out of
-   lockup-shape.svg for the reasons above, so none of them is in the image the
-   loader tears away. They were surfacing out of the loader's own noisy fade,
-   which read as a hard switch rather than a reveal. Held at nothing until the
-   loader is gone, then brought up together. */
-.lk-name-wrap,
+/* Reveal order. Nothing in the lockup is held back for its own sake — the
+   board is simply too wide to arrive all at once without reading as a switch,
+   so it comes up in two beats and the name leads. The name is the shorter
+   fade and starts immediately; the headline, outline row and tagline follow
+   as one group a beat behind, which is what makes the first beat read as the
+   name rather than as the lockup flickering.
+   The metal canvas is in the second group too. It reaches opacity 1 on its
+   own the moment the shader paints, which happens under the cover, so left
+   alone it is the one row already at full strength when the loader tears —
+   a hard cut sitting in the middle of three fades. Holding it to the group
+   costs nothing: the loader's stand-in is what's on screen until then. */
+.lk-name-wrap { transition: opacity .28s ease; }
 .lk-flat,
-.rs-designer { transition: opacity .4s ease .06s; }
+.rs-designer,
+.hero-lockup .lk-metal { transition: opacity .34s ease .24s; }
+/* Outweighs .hero-lockup.is-metal .lk-metal, which is three classes to this
+   rule's three-classes-and-a-type. */
 html.rcs-booting .lk-name-wrap,
 html.rcs-booting .lk-flat,
-html.rcs-booting .rs-designer { opacity: 0; }
+html.rcs-booting .rs-designer,
+html.rcs-booting .hero-lockup .lk-metal { opacity: 0; }
 /* The glitch clones are <use> of a node inside .lk-name-wrap, but they're its
    siblings, so the rule above doesn't reach them. Left running, a burst during
    the loader's fade-out would tear a name that isn't there yet. Suppressed
    instead, which also means the loop starts fresh once the page is up. */
 html.rcs-booting .lk-glitch { animation: none; }
 @media (prefers-reduced-motion: reduce) {
-  .lk-name-wrap, .lk-flat, .rs-designer { transition: none; }
+  .lk-name-wrap, .lk-flat, .rs-designer,
+  .hero-lockup .lk-metal { transition: none; }
 }
 
 /* Name glitch — two clones of the name, each clipped to a horizontal band and
@@ -9402,21 +9412,35 @@ if (heroTitle) {
     persistence: 0.4,
     changeOnClick: false,
     /* The cursor drags the beam and pulls the red, green and blue guns apart
-       as it goes, which is where the colour in this comes from. At the stock
-       0.5 that read as a faint smudge, so it is turned up and given a wider
-       reach than the built-in 0.24. */
-    mouseStrength: 1.3,
-    mouseRadius: 0.34,
+       as it goes, which is where the colour in this comes from. It scales the
+       swirl and the gun separation together, and the separation is a
+       multiplier on the colour levels, so past roughly 1.1 the channels clip
+       and the picture breaks into hard red and blue lobes instead of a tint.
+       Held just above the stock 0.5: enough presence to read as a magnet,
+       still inside the range where it stays a tint. */
+    mouseStrength: 0.75,
     dpr: 1.75
   });
 
   if (!crt) return;
   window.heroCRT = crt;
 
-  /* Nothing on this canvas needs 60fps on a battery. */
+  /* columns is a fixed cell count across the canvas, not a cell size, so the
+     blocks grow with the hero: 80 reads as fine texture in the component's own
+     ~1000px demo box and as coarse tiles across a 1900px full-bleed one. Tied
+     to a target block width instead, so the picture keeps the same density at
+     any viewport. Quantised to steps of 8 because a change here reallocates
+     the plasma framebuffers, which is not worth doing for every pixel of a
+     drag. Nothing on this canvas needs 60fps on a battery, either. */
   var narrow = matchMedia('(max-width: 760px)');
-  function fit() { crt.setOptions({ fps: narrow.matches ? 30 : 60 }); }
+  function fit() {
+    crt.setOptions({
+      columns: Math.round(host.clientWidth / 13 / 8) * 8,
+      fps: narrow.matches ? 30 : 60
+    });
+  }
   narrow.addEventListener('change', fit);
+  addEventListener('resize', fit);
   fit();
 
   /* One still frame now, so the boot screen's tear has a backdrop to copy.
