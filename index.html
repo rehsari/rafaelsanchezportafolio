@@ -2,6 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+
+<!-- RCS Boot cover. First thing after the charset — a script ahead of the
+     charset would make the parser re-decode the document. This paints black
+     before any stylesheet or canvas exists, so the hero never flashes, and the
+     animation is a failsafe: if the loader never runs, the cover gives up at 9s
+     rather than stranding anyone on black. z-index clears the whole page; the
+     highest thing on the site is #cursor-dot at 10000. -->
+<script>document.documentElement.classList.add('rcs-booting')</script>
+<style>html.rcs-booting::before{content:"";position:fixed;inset:0;z-index:2147483645;background:#000;animation:rcs-failsafe 0s 9s forwards}@keyframes rcs-failsafe{to{visibility:hidden}}</style>
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Rafael C. Sanchez — UX / Product Designer &amp; Artist</title>
 <meta name="description" content="UX and product design portfolio of Rafael C. Sanchez. Selected work includes Resources on Snapchat, Pantri, Her-Way and Signify AR.">
@@ -156,29 +166,6 @@ nav {
 .nav-social a:hover { opacity: 1; }
 .nav-social svg { display: block; }
 
-/* LOADER */
-#loader {
-  position: fixed; inset: 0; background: var(--bg);
-  z-index: 9000; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; gap: 28px;
-  -webkit-animation: loaderCSS 0.6s 6s forwards;
-  animation: loaderCSS 0.6s 6s forwards;
-}
-@-webkit-keyframes loaderCSS {
-  to { opacity: 0; visibility: hidden; pointer-events: none; }
-}
-@keyframes loaderCSS {
-  to { opacity: 0; visibility: hidden; pointer-events: none; }
-}
-.loader-num {
-  font-family: var(--font-display); font-size: 100px;
-  color: transparent; -webkit-text-stroke: 1px var(--border);
-  letter-spacing: -0.04em; line-height: 1;
-}
-.loader-track { width: 180px; height: 1px; background: var(--border); position: relative; overflow: hidden; }
-.loader-fill { position: absolute; left: 0; top: 0; height: 100%; width: 0; background: var(--accent); transition: width 0.05s linear; }
-.loader-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.35em; color: var(--muted); text-transform: uppercase; }
-
 /* HERO */
 #hero {
   min-height: 100dvh; position: relative; overflow: hidden;
@@ -207,6 +194,26 @@ nav {
   position: absolute; inset: 0; width: 100%; height: 100%;
   pointer-events: none;
 }
+
+/* CRT WARP — React Bits <CRTWarp /> ported to vanilla in js/crt-warp.js.
+   Alternative hero backdrop to #hero-canvas. Which one runs is decided by
+   HERO_FX in the boot block near js/crt-warp.js's <script> tag; the loser is
+   hidden here rather than removed so swapping back is one word.
+   The canvas takes the pointer so the magnet tracks and clicks change the
+   channel, but it sits under .hero-inner (z-index 2), so the lockup and the
+   scroll cue stay clickable. */
+#hero-crt {
+  position: absolute; inset: 0;
+  overflow: hidden;
+  z-index: 0;
+}
+#hero-crt > canvas {
+  position: absolute; inset: 0;
+  display: block;
+  width: 100%; height: 100%;
+}
+#hero[data-fx="crt"] #hero-canvas { display: none; }
+#hero[data-fx="field"] #hero-crt  { display: none; }
 
 /* Driven by transform, not `top`: the sweep runs forever, and animating an
    offset would relayout and repaint the whole hero on every one of those
@@ -331,8 +338,8 @@ nav {
 /* SCROLL CUE — plain label with the arrow stacked directly beneath it, no
    bordered container. Positioned out of flow (absolute) so it can sit low
    in the hero without dragging the title's own centred position with it.
-   Starts hidden and settles in once the loader clears (class .in, added in
-   hideLoader()). Once settled, the arrow bobs gently on a slow loop as an
+   Starts hidden and settles in once the boot screen clears (class .in, added
+   in afterBoot()). Once settled, the arrow bobs gently on a slow loop as an
    invitation to scroll — small amplitude, slow cycle, so it reads as an
    ambient cue rather than a flashing "click me". Paused on hover/focus/
    active so the existing press feedback isn't fighting a running loop. */
@@ -3514,37 +3521,22 @@ body.shiny .ns-close:hover { background: rgba(0,212,212,0.1); }
 <div id="cursor-dot"></div>
 <div id="cursor-ring"></div>
 
-<!-- LOADER -->
-<div id="loader">
-  <div class="loader-num" id="lnum">000</div>
-  <div class="loader-track"><div class="loader-fill" id="lfill"></div></div>
-  <div class="loader-label">Loading Portfolio</div>
-</div>
-<script>
-  /* Isolated safety net — hides loader even if main script errors */
-  setTimeout(function() {
-    var l = document.getElementById('loader');
-    if (l && l.style.display !== 'none') {
-      l.style.transition = 'opacity 0.5s';
-      l.style.opacity = '0';
-      l.style.pointerEvents = 'none';
-      setTimeout(function() { l.style.display = 'none'; }, 520);
-    }
-  }, 2500);
-</script>
-
 <!-- NAV -->
-<nav id="mainnav">
+<!-- data-crt attributes throughout the first screen are read by the boot
+     screen in js/rcs-boot.js. It measures each tagged element and paints a
+     stand-in into the glitch tear, so the handoff lands on the real page
+     instead of cutting to it. They change nothing about how the page renders. -->
+<nav id="mainnav" data-crt="rule" data-crt-tear>
   <a href="#" class="nav-logo" aria-label="Rehsari Home">
-    <svg width="56" height="44" viewBox="0 0 465.7 358.47" xmlns="http://www.w3.org/2000/svg">
+    <svg width="56" height="44" viewBox="0 0 465.7 358.47" xmlns="http://www.w3.org/2000/svg" data-crt="image">
       <path fill="#fefefe" d="M253.78,105.95c-1.37-.36-2.08.29-2.42,1.53-.2.74-.38,1.48-.58,2.22-1.26,4.63-1.26,4.65,3.45,5.94,6,1.64,12.01,3.26,18.01,4.89,1.02.28,2.53.22,2.74,1.38.21,1.24-1.31,1.58-2.2,2.11-5.84,3.43-11.69,6.84-17.58,10.15-2.13,1.2-2.91,2.51-1.22,4.63.4.51.74,1.09.99,1.69,1.15,2.73,2.67,3.11,5.31,1.52,8.52-5.1,17.23-9.89,25.76-14.98,2.35-1.4,4.46-1.74,7.09-1.01,9.56,2.68,19.2,5.06,28.74,7.82,3.24.94,4.33-.3,5.03-3.13,1.17-4.74,1.25-4.82-2.35-5.81-6.52-1.8-13.07-3.52-19.59-5.3-.81-.22-1.99-.27-2.21-1.16-.31-1.23,1.02-1.56,1.79-2.01,5.75-3.36,11.49-6.74,17.33-9.93,2.68-1.46,3.31-2.94,1.58-5.67-2.67-4.23-2.72-4.43-6.08-2.5-7.58,4.33-15.29,8.47-22.66,13.15-4.38,2.78-8.46,3.9-13.43,1.84-3-1.24-6.29-1.79-9.45-2.62-6.01-1.59-12.03-3.16-18.05-4.74ZM215.46,112.41c-.16-.63-.41-1.69-.68-2.75-1.07-4.16-1.08-4.2-5.3-3.08-9.39,2.49-18.78,4.95-28.13,7.56-2.71.76-4.96.54-7.44-.94-8.43-5.05-17.04-9.79-25.46-14.85-2.73-1.64-4.39-1.28-5.63,1.56-.17.4-.38.8-.64,1.14-1.83,2.36-1.34,3.88,1.34,5.33,5.95,3.21,11.76,6.7,17.61,10.1.73.42,1.86.71,1.82,1.68-.05,1.27-1.41,1.21-2.27,1.45-5.89,1.62-11.8,3.17-17.71,4.74-5.6,1.49-5.49,1.47-4.07,6.93.72,2.79,2,3.35,4.73,2.58,9.35-2.63,18.8-4.87,28.12-7.6,3.26-.96,5.79-.5,8.61,1.19,8.42,5.05,17,9.85,25.45,14.85,2.03,1.2,3.41,1.16,4.41-1.13.26-.6.63-1.15.95-1.72,1.98-3.48,1.92-3.72-1.65-5.78-5.02-2.88-10.07-5.7-15.04-8.66-1.43-.85-3.96-1.34-3.72-3.15.21-1.52,2.74-1.35,4.27-1.78,5.99-1.67,12.02-3.21,18.02-4.85,1.21-.33,2.74-.47,2.42-2.83ZM254.42,261.11c3.07.84,4.48-1.13,5.38-4.55,5.47-20.9,11.16-41.75,16.64-62.65.78-2.98,2.25-4.99,4.95-6.45,6.04-3.28,11.97-6.76,17.94-10.17,4.65-2.67,4.51-2.61,2.08-7.29-1.47-2.83-2.94-3.11-5.63-1.48-7.18,4.36-14.46,8.56-21.82,12.61-2.79,1.53-4.38,3.45-5.2,6.59-6.03,23-12.22,45.97-18.37,68.94-1.16,4.34-1.1,4.44,4.04,4.45ZM210.84,261.11c5.17.02,5.45-.35,4.24-4.86-6.19-23.1-12.41-46.2-18.52-69.33-.64-2.42-1.82-4.01-3.98-5.22-7.33-4.13-14.57-8.4-21.86-12.59-4.46-2.57-4.33-2.46-7.11,1.96-1.7,2.7-1.24,4.1,1.54,5.6,6.54,3.52,12.87,7.42,19.37,11.01,2.48,1.37,3.8,3.22,4.52,5.98,5.53,21.02,11.23,41.98,16.78,62.99.8,3.03,1.88,5.18,5.02,4.48Z"/>
     </svg>
   </a>
   <ul class="nav-links">
-    <li><a href="#works" class="nav-filter" data-f="ux">UX / Product</a></li>
-    <li><a href="#works" class="nav-filter" data-f="visual">3D &amp; Visual Identity</a></li>
-    <li><a href="resume/Rafael-Sanchez-Resume.pdf" target="_blank" rel="noopener">Resume</a></li>
-    <li><a href="#contact">Contact</a></li>
+    <li><a href="#works" class="nav-filter" data-f="ux" data-crt>UX / Product</a></li>
+    <li><a href="#works" class="nav-filter" data-f="visual" data-crt>3D &amp; Visual Identity</a></li>
+    <li><a href="resume/Rafael-Sanchez-Resume.pdf" target="_blank" rel="noopener" data-crt>Resume</a></li>
+    <li><a href="#contact" data-crt>Contact</a></li>
   </ul>
   <button type="button" class="hamburger" id="hamburger" aria-label="Open menu" aria-expanded="false">
     <span></span><span></span><span></span>
@@ -3606,8 +3598,11 @@ body.shiny .ns-close:hover { background: rgba(0,212,212,0.1); }
 </div>
 
 <!-- HERO -->
-<section id="hero">
+<!-- data-fx picks the hero backdrop: "crt" for the CRT warp (js/crt-warp.js),
+     "field" for the original particle/grid canvas. One word, both ways. -->
+<section id="hero" data-fx="crt">
   <canvas id="hero-canvas"></canvas>
+  <div id="hero-crt"></div>
   <div class="scanline"></div>
 
   <div class="hero-inner">
@@ -3790,8 +3785,13 @@ body.shiny .ns-close:hover { background: rgba(0,212,212,0.1); }
         </svg>
         <!-- Liquid metal target. Paper Shaders puts its own canvas in here, so
              this stays empty; it is positioned to sit exactly over the artwork
-             above, padding included. -->
-        <span class="lk-metal" aria-hidden="true"></span>
+             above, padding included.
+             A WebGL canvas can't be copied into the boot screen's handoff, so
+             data-crt="metal" paints a silver stand-in from the same shape file
+             the shader is built from. This box matches that file exactly, so
+             contain-fit at the default scale lands it on the real lockup. -->
+        <span class="lk-metal" aria-hidden="true"
+              data-crt="metal" data-crt-src="images/lockup-shape.svg"></span>
     </h1>
   </div>
 
@@ -5558,83 +5558,49 @@ function drawJittered(stroke) {
 };
 
 /* ═══════════════════════════════
-   LOADER
+   AFTER BOOT
+   The boot screen in js/rcs-boot.js owns the reveal now. These are the
+   things the old loader did on its way out that have nothing to do with
+   its visuals, so they run from the boot screen's onDone instead.
 ═══════════════════════════════ */
-var lnum = document.getElementById('lnum');
-var lfill = document.getElementById('lfill');
-var loader = document.getElementById('loader');
-var lcount = 0;
-var ldone = false;
+var bootedOnce = false;
 
-function hideLoader() {
-  if (ldone) return;
-  ldone = true;
-  loader.style.transition = 'opacity 0.5s';
-  loader.style.opacity = '0';
-  loader.style.pointerEvents = 'none';
+function afterBoot() {
+  if (bootedOnce) return;
+  bootedOnce = true;
   var heroCueEl = document.getElementById('hero-scroll-cue');
   if (heroCueEl) heroCueEl.classList.add('in');
-  setTimeout(function() {
-    loader.style.display = 'none';
-    /* Any leftover project address is tidied back to the homepage */
-    resetProjectUrl();
-    /* After page reveals, background-fetch the larger videos */
-    ['images/glitterbomb-thumb.mp4'].forEach(function(src) {
-      fetch(src).then(function(res) {
-        var reader = res.body.getReader();
-        function drain() { return reader.read().then(function(c) { if (!c.done) return drain(); }); }
-        drain();
-      }).catch(function(){});
-    });
-  }, 520);
-}
-
-/* Prefetch above-fold videos during loader so they're cached before reveal */
-var priorityDone = false;
-var priorityLoaded = 0;
-var priorityTotal = 2;
-
-function prefetchPriority(src) {
-  fetch(src).then(function(res) {
-    var reader = res.body.getReader();
-    function drain() {
-      return reader.read().then(function(chunk) {
-        if (chunk.done) {
-          priorityLoaded++;
-          if (priorityLoaded >= priorityTotal) priorityDone = true;
-          return;
-        }
-        return drain();
-      });
-    }
-    return drain();
-  }).catch(function() {
-    priorityLoaded++;
-    if (priorityLoaded >= priorityTotal) priorityDone = true;
+  /* Any leftover project address is tidied back to the homepage */
+  resetProjectUrl();
+  /* Now the page is visible, background-fetch the larger videos */
+  ['images/glitterbomb-thumb.mp4'].forEach(function(src) {
+    fetch(src).then(function(res) {
+      var reader = res.body.getReader();
+      function drain() { return reader.read().then(function(c) { if (!c.done) return drain(); }); }
+      drain();
+    }).catch(function(){});
   });
 }
 
-prefetchPriority('images/shiroi-thumb.mp4');
-prefetchPriority('images/callisto-thumb.mp4');
+/* Prefetch above-fold videos during boot so they're cached before reveal.
+   Resolves either way: a failed prefetch must never hold the boot screen. */
+function prefetchPriority(src) {
+  return fetch(src).then(function(res) {
+    var reader = res.body.getReader();
+    function drain() {
+      return reader.read().then(function(chunk) {
+        if (!chunk.done) return drain();
+      });
+    }
+    return drain();
+  }).catch(function(){});
+}
 
-var ltimer = setInterval(function() {
-  lcount += Math.floor(Math.random() * 11) + 4;
-  /* Hold at 89 until above-fold videos are cached */
-  if (lcount >= 90 && !priorityDone) { lcount = 89; }
-  if (lcount >= 100) {
-    lcount = 100;
-    clearInterval(ltimer);
-    lnum.textContent = '100';
-    lfill.style.width = '100%';
-    setTimeout(hideLoader, 280);
-  } else {
-    lnum.textContent = String(lcount).padStart(3,'0');
-    lfill.style.width = lcount + '%';
-  }
-}, 38);
-
-/* Hard cap: never show loader more than 4.5s regardless of connection */
-setTimeout(hideLoader, 4500);
+/* The boot screen's readiness check waits on these. */
+window.priorityVideos = Promise.all([
+  prefetchPriority('images/shiroi-thumb.mp4'),
+  prefetchPriority('images/callisto-thumb.mp4')
+]);
 
 /* ═══════════════════════════════
    HAMBURGER MENU
@@ -5769,6 +5735,24 @@ function addTrail(x, y) {
 (function() {
   var canvas = document.getElementById('hero-canvas');
   var hero   = document.getElementById('hero');
+
+  /* The CRT warp backdrop is the other half of this switch. When it has the
+     hero, this canvas is display:none, so solving and painting it would be
+     work nobody sees. The stub keeps the boot screen's call site honest.
+     WebGL2 is probed here rather than there because by the time crt-warp.js
+     can report failure this IIFE has already decided — so the field only
+     stands down for a CRT that is actually going to come up. */
+  if (hero.dataset.fx === 'crt' && heroHasWebGL2()) {
+    window.startHeroField = function() {};
+    return;
+  }
+  hero.dataset.fx = 'field';
+
+  function heroHasWebGL2() {
+    try { return !!document.createElement('canvas').getContext('webgl2'); }
+    catch (e) { return false; }
+  }
+
   var ctx = canvas.getContext('2d');
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -5921,13 +5905,16 @@ function addTrail(x, y) {
     ctx.globalAlpha = 1;
   }
 
+  /* The composition at rest: grid and particles, no cursor warp. Used for
+     reduced motion, and for the single frame painted under the boot screen. */
+  function paintStill() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.drawImage(gridCache, 0, 0);
+    drawParticles(false);
+  }
+
   /* Reduced motion gets the composition, painted once, with no loop at all. */
   if (reduce) {
-    var paintStill = function() {
-      ctx.clearRect(0, 0, W, H);
-      ctx.drawImage(gridCache, 0, 0);
-      drawParticles(false);
-    };
     window.addEventListener('resize', paintStill);
     paintStill();
     return;
@@ -5936,8 +5923,14 @@ function addTrail(x, y) {
   var rafId = null;
   var canvasActive = true;
 
+  /* Nothing to animate behind the boot screen's cover, so the loop waits for
+     the tear. One still frame goes down in the meantime, both so the handoff
+     has something to copy and so the field is never blank. */
+  var booted = !document.documentElement.classList.contains('rcs-booting');
+  window.startHeroField = function() { booted = true; schedule(); };
+
   function schedule() {
-    if (rafId === null && canvasActive && !document.hidden) {
+    if (booted && rafId === null && canvasActive && !document.hidden) {
       rafId = requestAnimationFrame(draw);
     }
   }
@@ -5976,7 +5969,7 @@ function addTrail(x, y) {
     drawParticles(true);
     rafId = requestAnimationFrame(draw);
   }
-  schedule();
+  if (booted) schedule(); else paintStill();
 
   function setPointer(x, y) { mouseX = x - boxLeft; mouseY = y - boxTop; }
   function clearPointer()   { mouseX = -9999; mouseY = -9999; }
@@ -8208,7 +8201,13 @@ if (heroTitle) {
 
   function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
   resize();
-  window.addEventListener('resize', resize);
+  /* Setting width/height wipes the canvas, so when there's no loop running
+     (reduced motion, or the boot screen still up) the still frame is repainted
+     by hand. */
+  window.addEventListener('resize', function() {
+    resize();
+    if (rafId === null) draw();
+  });
 
   document.addEventListener('mousemove', function(e) {
     mx = e.clientX / window.innerWidth;
@@ -8244,9 +8243,29 @@ if (heroTitle) {
     var delay = 600 + Math.random() * 1800;
     setTimeout(function() { randomGlitch(); scheduleGlitch(); }, delay);
   }
-  scheduleGlitch();
+
+  /* This used to loop unconditionally. Three things now hold it back:
+     reduced motion, which gets the warmth and vignette painted once and no
+     roll or glitch at all; a hidden tab, since some setups still service rAF
+     there and none of it is visible either way; and the boot screen, which
+     covers the whole page, so the loop (and the glitch timer that drives it)
+     waits for the tear. */
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var rafId = null;
+  var booted = !document.documentElement.classList.contains('rcs-booting');
+  var glitching = false;
+
+  function schedule() {
+    if (reduce || !booted || rafId !== null || document.hidden) return;
+    if (!glitching) { glitching = true; scheduleGlitch(); }
+    rafId = requestAnimationFrame(draw);
+  }
+
+  document.addEventListener('visibilitychange', schedule);
+  window.startBackdrop = function() { booted = true; schedule(); };
 
   function draw() {
+    rafId = null;
     var w = canvas.width, h = canvas.height;
     ctx.clearRect(0, 0, w, h);
 
@@ -8293,9 +8312,11 @@ if (heroTitle) {
       }
     }
 
-    requestAnimationFrame(draw);
+    schedule();
   }
-  draw();
+  /* Either the loop takes over from here, or one still frame stands in. */
+  schedule();
+  if (rafId === null) draw();
 })();
 
 /* ═══════════════════════════════
@@ -8315,14 +8336,17 @@ if (heroTitle) {
 <!-- ═══════════════════════════════════════════════════════════════════
      NIBBLE-LM - portfolio assistant
 ════════════════════════════════════════════════════════════════════ -->
-<button id="nibble-trigger" type="button" aria-label="Open NibbleLM assistant">
+<!-- The label is wrapped in a span so the boot screen can measure and paint it.
+     The button is an inline-flex container, so the bare text node was already
+     its own anonymous flex item — this renders identically. -->
+<button id="nibble-trigger" type="button" aria-label="Open NibbleLM assistant" data-crt="box">
   <span class="nibble-dots is-md" data-state="idle" aria-hidden="true">
     <span class="ndr"><i></i><i></i><i></i><i></i></span>
     <span class="ndr"><i></i><i></i><i></i></span>
     <span class="ndr"><i></i><i></i></span>
     <span class="ndr"><i></i></span>
   </span>
-  Ask NIBBLE-LM
+  <span data-crt>Ask NIBBLE-LM</span>
 </button>
 
 <div id="nibble-backdrop"></div>
@@ -9193,6 +9217,20 @@ if (heroTitle) {
   if (!lockup || !host) return;
 
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var metalSpeed = reduce ? 0 : 0.56;
+
+  // The boot screen's onReveal calls this. Safe before the mount exists and
+  // safe to call twice, so neither order of events matters.
+  window.startHeroMetal = function () {
+    if (window.heroMetal) window.heroMetal.setSpeed(metalSpeed);
+  };
+
+  // The boot screen holds its readiness open until the lockup is real metal
+  // (or until we've given up on it). Either way this gets called exactly once.
+  function settle() {
+    var done = window.heroMetalSettled;
+    if (done) { window.heroMetalSettled = null; done(); }
+  }
 
   function load(src) {
     return new Promise(function (res, rej) {
@@ -9215,7 +9253,7 @@ if (heroTitle) {
           return load(url).finally(function () { URL.revokeObjectURL(url); });
         })
         .then(function (img) {
-          new paper.ShaderMount(
+          window.heroMetal = new paper.ShaderMount(
             host,
             paper.liquidMetalFragmentShader,
             {
@@ -9246,7 +9284,12 @@ if (heroTitle) {
             // zero, so reduced motion costs nothing per frame. The frame offset
             // holds it at a point where the metal has already flowed, instead of
             // the flat first frame.
-            reduce ? 0 : 0.56,
+            //
+            // It also mounts at 0 while the boot screen is up, so the shader
+            // isn't animating behind a cover nobody can see through. The real
+            // speed is handed back in the boot screen's onReveal. Without the
+            // boot screen (replays, a failed load) it starts straight away.
+            0,
             reduce ? 5200 : 0,
             // The shader reads each bevel with screen-space derivatives, so the
             // bevel widens as the canvas shrinks. Left at 1, the lockup on a
@@ -9271,21 +9314,218 @@ if (heroTitle) {
             var c = host.querySelector('canvas');
             if (c && c.width > 0 && c.height > 0) {
               lockup.classList.add('is-metal');
+              // If the tear has already started (or there was never a boot
+              // screen) the shader has to pick up its own speed, because
+              // onReveal has been and gone.
+              if (window.rcsRevealed ||
+                  !document.documentElement.classList.contains('rcs-booting')) {
+                window.startHeroMetal();
+              }
+              settle();
             } else if (++tries < 30) {
               requestAnimationFrame(confirmPainted);
             } else {
               console.warn('Liquid metal canvas never got a size, keeping the flat lockup.');
+              settle();
             }
           })();
         });
     }).catch(function (err) {
       console.warn('Liquid metal unavailable, keeping the flat lockup.', err);
+      settle();
     });
   }
 
-  // Wait for a genuinely idle slot so the solve never competes with first paint.
-  if (window.requestIdleCallback) requestIdleCallback(start, { timeout: 2500 });
+  // Normally this waits for a genuinely idle slot so the solve never competes
+  // with first paint. Under the boot screen there is no idle slot — its own rAF
+  // loop keeps the main thread busy, so requestIdleCallback would sit on its
+  // 2.5s timeout and the lockup would miss the tear. The boot screen is also
+  // the one moment where the solve is free, since nothing of the page is
+  // visible yet, so start it immediately instead.
+  if (window.RCSBoot) start();
+  else if (window.requestIdleCallback) requestIdleCallback(start, { timeout: 2500 });
   else addEventListener('load', function () { setTimeout(start, 300); });
+})();
+</script>
+
+<!-- CRT WARP hero backdrop. React Bits' <CRTWarp />, ported to vanilla under
+     js/. Off the critical path: the lockup and the scroll cue have painted by
+     the time this runs, and without WebGL2 the particle field keeps the hero
+     instead, so there is always a backdrop. -->
+<script src="./js/crt-warp.js"></script>
+<script>
+(function () {
+  /* The switch is data-fx on <section id="hero"> in the markup: 'crt' for the
+     warp below, 'field' for the original particle/grid canvas. The CSS and
+     both IIFEs read it, so that one word moves the hero back and forth.
+     By now it may also have been forced to 'field' by the field IIFE, which
+     claims the hero back on anything without WebGL2. */
+  var hero = document.getElementById('hero');
+  var host = document.getElementById('hero-crt');
+  if (!hero || !host) return;
+  if (hero.dataset.fx !== 'crt' || !window.CRTWarp) return;
+
+  /* Tuned against the page's own tokens rather than the demo's purple: a deep
+     oxblood phosphor, and the tube is --bg so the hero still reads as the same
+     black as everything below it. Deliberately restrained next to the
+     component's defaults — this sits behind a headline, so bloom, speed and
+     wave are all pulled down and the picture is kept to coarse blocks so it
+     never competes with the lockup.
+     changeOnClick is off: the hero is something to read, not a screen to play
+     with, and a full-page roll and static burst on any stray click in the
+     headline area was more interruption than it was worth. */
+  var crt = window.CRTWarp(host, {
+    color: '#48000d',
+    backgroundColor: '#080808',
+    changeOnClick: false,
+    mask: 'aperture',
+    maskStrength: 0.22,
+    levels: 4,
+    curvature: 0.32,
+    corners: 0,
+    persistence: 0.52,
+    speed: 0.34,
+    waveAmplitude: 0.26,
+    waveFrequency: 1.9,
+    scanlineStrength: 0.55,
+    scanlineFrequency: 180,
+    bloom: 0.6,
+    bloomRadius: 1.1,
+    rgbShift: 0.004,
+    noise: 0.12,
+    flicker: 0.18,
+    interference: 0.3,
+    mouseStrength: 0.45,
+    dpr: 1.75
+  });
+
+  if (!crt) return;
+  window.heroCRT = crt;
+
+  /* The numbers doing the real work, and the only ones that have to change
+     with the viewport. At the component's defaults this picture is the
+     loudest thing on screen and the lockup vanishes into it, so the vignette
+     comes most of the way up and the plasma reads around the edges of the
+     headline rather than through it. Brightness is high only because #48000d
+     is so dark to begin with — it is roughly a quarter the luminance of a
+     full red, so most of this is spent getting the oxblood back to visible.
+     A phone needs the picture pulled down further: it is tall and narrow, so
+     the blocks stretch into full-height bars and the radial vignette never
+     reaches the middle of the screen, which is exactly where the headline
+     sits. The frame rate is halved there too; nothing on this canvas needs
+     60fps on a battery. */
+  var narrow = matchMedia('(max-width: 760px)');
+  function fit() {
+    crt.setOptions(narrow.matches
+      ? { brightness: 0.32, vignette: 0.85, columns: 30, fps: 30 }
+      : { brightness: 0.55, vignette: 0.78, columns: 44, fps: 60 });
+  }
+  narrow.addEventListener('change', fit);
+  fit();
+
+  /* Same contract as the particle field: one still frame now so the boot
+     screen's tear has a backdrop to copy, then the loop on reveal. */
+  crt.paintOnce();
+  var booted = !document.documentElement.classList.contains('rcs-booting');
+  if (booted) crt.start();
+  else window.startHeroField = function () { crt.start(); };
+})();
+</script>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     BOOT SCREEN
+     The CRT loading screen that tears away to reveal the hero. Deliberately
+     a plain script rather than part of the page's own code: it has to exist
+     and start before anything else on the page runs, and it has to keep
+     working if any of the rest of this file throws.
+════════════════════════════════════════════════════════════════════ -->
+<script src="./js/rcs-boot.js"></script>
+<script>
+(function () {
+  if (!window.RCSBoot) {
+    /* The cover in <head> gives up on its own at 9s, but there's no reason to
+       sit on black for that long if the loader itself never arrived. */
+    document.documentElement.classList.remove('rcs-booting');
+    if (window.startHeroMetal) window.startHeroMetal();
+    if (window.startBackdrop) window.startBackdrop();
+    if (window.startHeroField) window.startHeroField();
+    afterBoot();
+    return;
+  }
+
+  /* The liquid metal module resolves this once the lockup is genuinely metal,
+     or once it has given up and kept the flat artwork. It's created here
+     because this plain script runs before that module does. */
+  var metalReady = new Promise(function (res) { window.heroMetalSettled = res; });
+
+  RCSBoot.init({
+    root: document.body,
+    /* --bg. Named explicitly because the handoff paints this colour before
+       the backdrop copy goes down, and a transparent body would leave it
+       guessing. */
+    background: '#080808',
+    fonts: ['500 20px "Barlow Condensed"', '40px "Bebas Neue"', '12px "Space Mono"'],
+    /* The hero's heavy parts — the shader solve and the two above-fold
+       videos — are worth waiting for, so readiness is wired by hand below.
+       maxWait is the backstop if any of it never resolves. */
+    autoReady: false,
+    maxWait: 5,
+
+    /* Both of the page's canvases are copied into the tear, so the handoff
+       lands on the real backdrop rather than flat black. Each has painted one
+       still frame by this point; neither is looping yet. */
+    drawBackground: function (ctx, W, H) {
+      var back = document.getElementById('bg-canvas');
+      if (back && back.width) {
+        /* Matching the opacity the element itself carries in CSS. */
+        ctx.globalAlpha = 0.85;
+        ctx.drawImage(back, 0, 0, W, H);
+        ctx.globalAlpha = 1;
+      }
+      /* Whichever hero backdrop is live — the particle field or the CRT warp.
+         The loser is display:none, so it has no box to copy into. */
+      var field = document.querySelector('#hero-crt > canvas') ||
+                  document.getElementById('hero-canvas');
+      if (field && field.width && field.offsetParent) {
+        var r = field.getBoundingClientRect();
+        ctx.drawImage(field, r.left, r.top, r.width, r.height);
+      }
+    },
+
+    /* The tear is starting, so the page is about to be visible. Everything
+       that was held at rest starts now. */
+    onReveal: function () {
+      window.rcsRevealed = true;
+      if (window.startHeroMetal) window.startHeroMetal();
+      if (window.startBackdrop) window.startBackdrop();
+      if (window.startHeroField) window.startHeroField();
+    },
+
+    /* The loader is gone. afterBoot() carries the side effects the old
+       loading screen used to run on its way out. */
+    onDone: function () { afterBoot(); }
+  });
+
+  /* Readiness. The bar holds at 97% ("Waiting") until all three land:
+     the lockup has resolved one way or the other, the two above-fold videos
+     are cached — the same condition the old loader's 89% hold waited on, via
+     the same fetches — and the webfonts the boot text is drawn in are in.
+     Failures resolve rather than reject: nothing here is allowed to strand
+     anyone on the loader. */
+  var go = (function () {
+    var called = false;
+    return function () { if (!called) { called = true; RCSBoot.ready(); } };
+  })();
+
+  Promise.all([
+    metalReady,
+    window.priorityVideos || Promise.resolve(),
+    document.fonts ? document.fonts.ready : Promise.resolve()
+  ]).then(go, go);
+
+  /* Second backstop. maxWait only advances while the loader's own loop is
+     running, so a timer covers the case where it isn't. */
+  setTimeout(go, 5000);
 })();
 </script>
 

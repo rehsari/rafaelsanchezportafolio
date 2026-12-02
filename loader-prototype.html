@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en" class="booting">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>In-canvas loader prototype</title>
+
+<!-- Paint black before first paint, with a 9s failsafe so a script error can
+     never strand someone on a black screen. Same idea as the kit's snippet. -->
+<style>
+  html.booting::before{content:"";position:fixed;inset:0;z-index:9998;background:#080808;animation:bootFailsafe 0s 9s forwards}
+  @keyframes bootFailsafe{to{visibility:hidden}}
+</style>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&family=Barlow+Condensed:wght@300;400;700;900&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --bg:#080808; --surface:#111; --text:#e8e4dc; --muted:#5a5a5a;
+  --accent:#e00000; --accent2:#c8ff00;
+  --font-display:'Bebas Neue',sans-serif;
+  --font-body:'Barlow Condensed',sans-serif;
+  --font-mono:'Space Mono',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);overflow-x:hidden}
+
+/* ── Stand-in landing page, close enough to the real hero to judge the handoff */
+#page{opacity:1}
+nav{position:fixed;top:0;left:0;right:0;height:72px;display:flex;align-items:center;
+  justify-content:space-between;padding:0 32px;z-index:50;
+  border-bottom:1px solid rgba(232,228,220,.08)}
+.nav-logo{font-family:var(--font-display);font-size:22px;letter-spacing:.02em;color:var(--text);text-decoration:none}
+.nav-links{display:flex;gap:28px;list-style:none}
+.nav-links a{font-family:var(--font-mono);font-size:9px;letter-spacing:.3em;text-transform:uppercase;
+  color:var(--muted);text-decoration:none;transition:color .2s}
+.nav-links a:hover{color:var(--text)}
+
+#hero{position:relative;min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#hero-canvas{position:absolute;inset:0;width:100%;height:100%}
+.scanline{position:absolute;inset:0;pointer-events:none;z-index:2;
+  background:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0 2px,rgba(0,0,0,.22) 2px 4px);
+  mix-blend-mode:multiply;opacity:.5}
+.hero-inner{position:relative;z-index:3;text-align:center;padding:0 24px}
+.eyebrow{font-family:var(--font-mono);font-size:9px;letter-spacing:.4em;text-transform:uppercase;
+  color:var(--accent);margin-bottom:18px}
+.lockup-name{font-family:var(--font-display);font-size:clamp(34px,5vw,64px);line-height:.9;letter-spacing:.01em}
+.lockup-chrome{font-family:var(--font-display);font-size:clamp(56px,11vw,150px);line-height:.84;
+  background:linear-gradient(176deg,#fff 6%,#9aa0a8 28%,#2e3238 46%,#cfd4da 62%,#6f767e 84%,#fff 98%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.lockup-outline{font-family:var(--font-display);font-size:clamp(56px,11vw,150px);line-height:.84;
+  color:transparent;-webkit-text-stroke:1.4px rgba(232,228,220,.82)}
+.tagline{font-family:var(--font-body);font-weight:300;font-size:clamp(15px,1.6vw,20px);
+  color:rgba(232,228,220,.6);margin-top:22px}
+.cue{margin-top:46px;font-family:var(--font-mono);font-size:9px;letter-spacing:.3em;
+  text-transform:uppercase;color:var(--muted);text-decoration:none;display:inline-block}
+
+/* The cover. One canvas, nothing else. */
+#boot{position:fixed;inset:0;z-index:9999;display:block}
+#boot.gone{display:none}
+
+/* Hero content settles in after the tear, instead of animating behind the cover. */
+.settle{opacity:0;transform:translateY(8px)}
+html.booted .settle{opacity:1;transform:none;transition:opacity .5s ease,transform .5s ease}
+html.booted .settle:nth-child(2){transition-delay:.06s}
+html.booted .settle:nth-child(3){transition-delay:.12s}
+@media (prefers-reduced-motion:reduce){.settle{opacity:1;transform:none;transition:none}}
+</style>
+</head>
+<body>
+
+<main id="page">
+  <nav>
+    <a href="#" class="nav-logo">RCS</a>
+    <ul class="nav-links">
+      <li><a href="#">UX / Product</a></li>
+      <li><a href="#">3D &amp; Visual Identity</a></li>
+      <li><a href="#">Resume</a></li>
+      <li><a href="#">Contact</a></li>
+    </ul>
+  </nav>
+
+  <section id="hero">
+    <canvas id="hero-canvas"></canvas>
+    <div class="scanline"></div>
+    <div class="hero-inner">
+      <div class="eyebrow settle">Rafael C. Sanchez</div>
+      <div class="settle">
+        <div class="lockup-chrome">PRODUCT / UX</div>
+        <div class="lockup-outline">DESIGNER &amp; ARTIST</div>
+      </div>
+      <p class="tagline settle">Testing possibilities, then building with purpose.</p>
+      <a href="#" class="cue settle">View selected work &darr;</a>
+    </div>
+  </section>
+</main>
+
+<canvas id="boot"></canvas>
+
+<!-- ── Hero particle field: the real site's, trimmed. Starts on boot:done. ── -->
+<script>
+function startHeroParticles(){
+  var canvas=document.getElementById('hero-canvas'),ctx=canvas.getContext('2d');
+  var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var W=0,H=0,dpr=Math.min(devicePixelRatio||1,2),P=[],N=90;
+  function rand(a,b){return a+Math.random()*(b-a)}
+  for(var i=0;i<N;i++){var o=rand(.08,.35);
+    P.push({x:rand(0,1),y:rand(0,1),vx:rand(-3e-4,3e-4),vy:rand(-3e-4,3e-4),size:rand(1,2.5),opacity:o,base:o})}
+  function size(){var r=canvas.getBoundingClientRect();W=r.width;H=r.height;
+    canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+  size();addEventListener('resize',size);
+  (function loop(){
+    ctx.clearRect(0,0,W,H);
+    for(var i=0;i<P.length;i++){var p=P[i];
+      if(!reduce){p.x+=p.vx;p.y+=p.vy;
+        if(p.x<0)p.x=1;if(p.x>1)p.x=0;if(p.y<0)p.y=1;if(p.y>1)p.y=0}
+      ctx.globalAlpha=p.opacity;ctx.fillStyle='#e8e4dc';
+      ctx.beginPath();ctx.arc(p.x*W,p.y*H,p.size,0,6.283);ctx.fill()}
+    ctx.globalAlpha=1;requestAnimationFrame(loop)})();
+}
+</script>
+
+<!--
+  ══════════════════════════════════════════════════════════════════
+  RCS BOOT (in-canvas)
+  ══════════════════════════════════════════════════════════════════
+  Differences from the kit, on purpose:
+
+  1. Progress is real. There is no random counter and no scripted
+     duration. The bar advances only when an actual task finishes,
+     so a warm cache is ~400ms and a cold one holds as long as it
+     genuinely takes. Timing that varies with reality is the part
+     that stops reading as a canned intro.
+
+  2. No handoff tagging. The cover tears itself apart to reveal the
+     live DOM underneath, so nothing has to be repainted into the
+     canvas and nothing can drift out of alignment with the page.
+
+  3. 2D canvas, no WebGL, no second rendering system.
+  ══════════════════════════════════════════════════════════════════
+-->
+<script>
+(function(){
+  'use strict';
+
+  var OPT = {
+    sessionKey : 'rcs-booted',
+    minHold    : 420,    // floor, so a warm cache still registers as a beat
+    tearMs     : 620,
+    phosphor   : '#e8e4dc',
+    accent     : '#e00000',
+    bg         : '#080808',
+    onDone     : function(){ startHeroParticles(); }
+  };
+
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var cvs = document.getElementById('boot');
+  var ctx = cvs.getContext('2d');
+  var buf = document.createElement('canvas'), bctx = buf.getContext('2d');
+  var W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  /* ── Real work. Each entry resolves when that thing has actually landed.
+        Add or remove freely; progress is always done/total.                */
+  var TASKS = [
+    { label:'TYPEFACES',   run:waitFonts },
+    { label:'SHIROI',      run:function(){ return preload('images/shiroi-thumb.mp4'); } },
+    { label:'CALLISTO',    run:function(){ return preload('images/callisto-thumb.mp4'); } },
+    { label:'DOCUMENT',    run:waitLoad }
+  ];
+
+  var total = TASKS.length, done = 0, pending = TASKS.map(function(t){ return t.label; });
+
+  function waitFonts(){
+    if (!document.fonts || !document.fonts.ready) return Promise.resolve();
+    // Never let a font CDN hold the page hostage.
+    return Promise.race([ document.fonts.ready, delay(1800) ]);
+  }
+  function waitLoad(){
+    if (document.readyState === 'complete') return Promise.resolve();
+    return new Promise(function(res){ addEventListener('load', res, { once:true }); });
+  }
+  function delay(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+  /* Streams the file so the browser really caches it, then resolves. A failed
+     asset resolves too: a dead thumbnail is not a reason to block the site. */
+  function preload(src){
+    return fetch(src).then(function(res){
+      var rd = res.body.getReader();
+      return (function pump(){ return rd.read().then(function(c){ return c.done ? null : pump(); }); })();
+    }).catch(function(){});
+  }
+
+  /* ── Screen ───────────────────────────────────────────────────── */
+
+  function size(){
+    W = innerWidth; H = innerHeight;
+    cvs.width = buf.width = Math.round(W * dpr);
+    cvs.height = buf.height = Math.round(H * dpr);
+    cvs.style.width = buf.style.width = W + 'px';
+    cvs.style.height = buf.style.height = H + 'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    bctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+
+  var t0 = performance.now();
+  var shown = 0;              // eased follower, so the rule glides between real jumps
+  var tearStart = 0, torn = false, finished = false;
+
+  function label(){
+    return pending.length ? pending[0] : 'READY';
+  }
+
+  function paint(now){
+    var fs = Math.max(10, Math.min(W * 0.0095, 13));
+    var cx = W / 2, cy = H / 2;
+    var target = done / total;
+    shown += (target - shown) * 0.12;
+
+    bctx.setTransform(dpr,0,0,dpr,0,0);
+    bctx.fillStyle = OPT.bg;
+    bctx.fillRect(0,0,W,H);
+
+    // Faint phosphor bloom behind the line
+    var g = bctx.createRadialGradient(cx,cy,0,cx,cy,Math.max(W,H)*0.33);
+    g.addColorStop(0,'rgba(232,228,220,0.055)');
+    g.addColorStop(1,'rgba(232,228,220,0)');
+    bctx.fillStyle = g; bctx.fillRect(0,0,W,H);
+
+    // Label: the name of the thing actually being waited on
+    var flick = reduce ? 1 : (0.88 + Math.sin(now/70)*0.05 + (Math.random()<0.03 ? -0.25 : 0));
+    bctx.font = '400 ' + fs + 'px "Space Mono", monospace';
+    bctx.textAlign = 'center'; bctx.textBaseline = 'alphabetic';
+    bctx.shadowColor = 'rgba(232,228,220,0.5)'; bctx.shadowBlur = 12;
+    bctx.fillStyle = 'rgba(232,228,220,' + flick + ')';
+    bctx.letterSpacing = '0.34em';
+    bctx.fillText(label(), cx, cy - 16);
+    bctx.shadowBlur = 0;
+
+    // Rule, filled by real completions
+    var bw = Math.min(260, W * 0.46), bx = cx - bw/2, by = cy + 6;
+    bctx.fillStyle = 'rgba(232,228,220,0.14)';
+    bctx.fillRect(bx, by, bw, 1);
+    bctx.fillStyle = OPT.phosphor;
+    bctx.fillRect(bx, by, bw * shown, 1);
+
+    // Blinking head dot, the one red thing on screen
+    if (!reduce && Math.floor(now/360) % 2 === 0) {
+      bctx.fillStyle = OPT.accent;
+      bctx.fillRect(bx + bw*shown - 1, by - 1.5, 3, 4);
+    }
+
+    // Honest readout. Not a percentage, a count of real things.
+    bctx.font = '400 ' + (fs - 2) + 'px "Space Mono", monospace';
+    bctx.letterSpacing = '0.26em';
+    bctx.fillStyle = 'rgba(232,228,220,0.33)';
+    bctx.fillText(done + ' / ' + total, cx, cy + 30);
+    bctx.letterSpacing = '0px';
+
+    // Scanlines + vignette
+    bctx.fillStyle = 'rgba(0,0,0,0.20)';
+    for (var y = 0; y < H; y += 4) bctx.fillRect(0, y, W, 2);
+    var v = bctx.createRadialGradient(cx,cy,Math.min(W,H)*0.28,cx,cy,Math.max(W,H)*0.72);
+    v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,'rgba(0,0,0,0.55)');
+    bctx.fillStyle = v; bctx.fillRect(0,0,W,H);
+  }
+
+  /* Deterministic per-band jitter, so the tear is stable across frames. */
+  function hash(i){ var x = Math.sin(i * 127.1) * 43758.5453; return x - Math.floor(x); }
+
+  function compose(p){
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,W,H);
+
+    if (p <= 0) { ctx.drawImage(buf, 0, 0, W, H); return; }
+
+    // Bands slide apart and fade out, letting the real page through the gaps.
+    var e = p * p;
+    var bh = Math.max(12, Math.round(H / 34));
+    for (var y = 0, i = 0; y < H; y += bh, i++) {
+      var r = hash(i);
+      var dx = (r * 2 - 1) * W * 0.85 * e;
+      var a  = Math.max(0, 1 - Math.max(0, (p - r * 0.3) / 0.55));
+      if (a <= 0) continue;
+      ctx.globalAlpha = a;
+      ctx.drawImage(buf, 0, y*dpr, W*dpr, bh*dpr, dx, y, W, bh);
+      // RGB fringe on a few bands, late in the tear
+      if (p > 0.35 && r > 0.72) {
+        ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha = a * 0.5;
+        ctx.drawImage(buf, 0, y*dpr, W*dpr, bh*dpr, dx + 7*e, y, W, bh);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function frame(now){
+    if (finished) return;
+
+    if (!torn) {
+      paint(now);
+      var ready = done >= total && (now - t0) >= OPT.minHold && shown > 0.985;
+      if (ready) { torn = true; tearStart = now; }
+      compose(0);
+    } else {
+      var p = reduce ? 1 : (now - tearStart) / OPT.tearMs;
+      if (p >= 1) return finish();
+      if (reduce) { cvs.style.transition = 'opacity .45s'; cvs.style.opacity = '0';
+                    setTimeout(finish, 460); finished = false; torn = true;
+                    return requestAnimationFrame(function(){}); }
+      compose(p);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function finish(){
+    if (finished) return;
+    finished = true;
+    cvs.classList.add('gone');
+    document.documentElement.classList.remove('booting');
+    document.documentElement.classList.add('booted');
+    try { sessionStorage.setItem(OPT.sessionKey, '1'); } catch(e){}
+    OPT.onDone();
+  }
+
+  function skip(){
+    document.documentElement.classList.remove('booting');
+    document.documentElement.classList.add('booted');
+    cvs.classList.add('gone');
+    finished = true;
+    OPT.onDone();
+  }
+
+  /* ── Boot ─────────────────────────────────────────────────────── */
+
+  var returning = false;
+  try { returning = sessionStorage.getItem(OPT.sessionKey) === '1'; } catch(e){}
+
+  // Already seen it this session: don't make them watch it again.
+  if (returning) { skip(); }
+  else {
+    size();
+    addEventListener('resize', size);
+
+    // Cover is live, so the pre-paint black can go.
+    paint(performance.now());
+    compose(0);
+    document.documentElement.classList.remove('booting');
+
+    TASKS.forEach(function(t){
+      Promise.resolve(t.run()).then(function(){
+        done++;
+        var k = pending.indexOf(t.label);
+        if (k > -1) pending.splice(k, 1);
+      });
+    });
+
+    requestAnimationFrame(frame);
+
+    // Independent failsafe: never hold the page past 7s, whatever happens.
+    setTimeout(function(){ if (!finished) finish(); }, 7000);
+  }
+
+  window.RCSBoot = {
+    replay: function(){ try{ sessionStorage.removeItem(OPT.sessionKey); }catch(e){} location.reload(); }
+  };
+})();
+</script>
+</body>
+</html>
