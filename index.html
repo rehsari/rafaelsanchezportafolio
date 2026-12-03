@@ -300,25 +300,18 @@ nav {
 .hero-lockup.is-metal .lk-flat,
 .hero-lockup.is-metal .rs-designer { visibility: visible; }
 
-/* The lockup fades in across the handoff — one fade, everything together, just
-   to take the edge off the hard cut the tear would otherwise leave.
-   It starts at the tear rather than after it. The handoff frame now paints the
-   whole lockup (see drawBackground in the boot script) and the tube spends its
-   last ~0.7s cross-mixing that frame into the live DOM. Held at zero through
-   that mix, the name and the two rows would dim out as the canvas gave way and
-   then fade back in from nothing — a dip the old handoff never had, because it
-   only ever painted the headline the real page was already showing. .rcs-tear
-   lands on <body> the frame the mix begins, so the fade runs inside it and the
-   board is already up by the time the canvas is gone. */
+/* The lockup fades in once the loader is done — one fade, everything together,
+   just to take the edge off the hard cut the tear would otherwise leave.
+   After the flash, not inside it. The handoff frame is white light in the shape
+   of the lockup, so it isn't the board arriving early; it's the tube firing.
+   Letting these come up underneath it would only dilute both. The light goes
+   out with the loader and the real board fades up behind it. */
 .lk-name-wrap,
 .lk-flat,
 .rs-designer { transition: opacity .4s ease .06s; }
 html.rcs-booting .lk-name-wrap,
 html.rcs-booting .lk-flat,
 html.rcs-booting .rs-designer { opacity: 0; }
-html.rcs-booting body.rcs-tear .lk-name-wrap,
-html.rcs-booting body.rcs-tear .lk-flat,
-html.rcs-booting body.rcs-tear .rs-designer { opacity: 1; }
 /* The glitch clones are <use> of a node inside .lk-name-wrap, but they're its
    siblings, so the rule above doesn't reach them. Left running, a burst during
    the loader's fade-out would tear a name that isn't there yet. Suppressed
@@ -9503,7 +9496,7 @@ if (heroTitle) {
 
     var NS = 'http://www.w3.org/2000/svg';
     var SLOW = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var layers = null, t0 = 0;
+    var layers = null, t0 = 0, last = 0;
 
     /* A detached <svg> → a white raster. Whatever the clone happens to be
        filled with only has to be opaque: the draw below keeps its alpha, which
@@ -9557,6 +9550,10 @@ if (heroTitle) {
       /* Once per handoff frame. drawLanding() calls drawBackground on the first
          frame of the handoff and no earlier, so the first call is the clock's
          zero — including when a keypress skips straight to it.
+         Any gap longer than a dropped frame or two means a handoff started over
+         rather than carried on, which is what RCSBoot.replay() does: left to
+         run on, the old clock would be seconds past the end and the whole board
+         would land on frame one.
          The name is up in 0.1s and then holds alone for another 0.1s, which is
          the whole point — it has to land inside the tear's glitch burst and
          still be the only thing there. The board follows and is up at 0.4s,
@@ -9566,8 +9563,10 @@ if (heroTitle) {
         if (!build()) return;
         var r = svg.getBoundingClientRect();
         if (!r.width) return;
-        if (!t0) t0 = Date.now();
-        var t = (Date.now() - t0)/1000;
+        var now = Date.now();
+        if (!t0 || now - last > 500) t0 = now;
+        last = now;
+        var t = (now - t0)/1000;
         var a = SLOW ? [1, 1]
                      : [Math.min(1, t/.1), Math.min(1, Math.max(0, (t - .2)/.2))];
         layers.forEach(function (l, i) {
