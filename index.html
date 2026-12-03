@@ -3764,10 +3764,7 @@ body.shiny .ns-close:hover { background: rgba(0,212,212,0.1); }
             <path d="M538,316.03h4.03l-.38,2.89c-.55,4.16-1.74,5.39-5.52,5.39h-2.08c-3.82,0-4.67-1.23-4.08-5.39l1.87-13.12c.59-4.16,1.74-5.35,5.56-5.35h2.08c3.78,0,4.63,1.19,4.03,5.35l-1.1,7.9h-7.39l-.64,4.71c-.21,1.44-.13,1.95,1.1,1.95h.55c1.19,0,1.44-.51,1.61-1.95l.34-2.38ZM539.36,306.35c.21-1.44.13-1.95-1.06-1.95h-.59c-1.19,0-1.4.51-1.61,1.95l-.55,3.74h3.31l.51-3.74Z"/>
             <path d="M544.07,317.98h4.88l-.85,6.12h-4.88l.85-6.12Z"/>
             </g>
-            <!-- PRODUCT / UX. Classed only so the boot script can find this row:
-                 it is the one the shader paints, so the handoff frame has to
-                 stand in for it rather than copy it. No styles hang off it. -->
-            <g class="lk-head">
+            <g>
             <path d="M580.08,107.59c-.69,5.16-.52,6.88,3.61,6.88h1.72c3.96,0,4.82-1.72,5.5-6.88l12.9-91.67h22.7l-13.24,94.6c-2.92,20.64-8.6,26.66-27.52,26.66h-9.98c-18.92,0-23.05-6.02-20.12-26.66l13.24-94.6h24.08l-12.9,91.67Z"/>
             <path d="M670.2,15.92h21.84l-20.64,57.27,4.99,63.12h-23.74l-1.2-21.84c-.52-8.6-.69-17.72-.52-27.35-2.41,9.63-5.16,18.75-7.91,27.35l-7.05,21.84h-22.36l22.19-63.12-4.99-57.27h23.74l1.03,17.72c.52,8.26,1.03,17.89.69,26.32,2.06-8.43,5.16-18.23,7.91-26.32l6.02-17.72Z"/>
             <path d="M533.13,8.87h21.67l-60.2,127.28h-21.5l60.03-127.28Z"/>
@@ -9485,39 +9482,49 @@ if (heroTitle) {
 
   /* ── The lockup inside the handoff frame ──────────────────────────────────
      The frame the tube tears away used to carry one piece of the lockup: a
-     silver stand-in for PRODUCT / UX, painted by data-crt="metal". So the
-     flash said the loudest thing on the page and nothing else, and it said it
-     on frame one.
+     silver stand-in for PRODUCT / UX. So the flash said the loudest thing on
+     the page and nothing else, and it said it on frame one.
      Everything the loader paints by itself lands in a single unordered pass,
      so order has to come from the page. drawBackground is the one hook that
      runs per handoff frame, which is enough: both halves of the lockup are
      rasterised out of the live SVG before the handoff, and painted here on
      their own clock. The name alone first, then the rest of the board.
+     Both go down as flat white, not as the colours the page will settle into.
+     This is a tube firing, not a preview — the letterforms are the shape the
+     light takes, and the real material arrives with the real page a moment
+     later. Rendering them in their finished colours made the frame read as
+     artwork fading up, which is a weaker thing to tear away from.
      Nothing in the nav or the hero overlaps the name, so painting underneath
      the loader's own items costs nothing.
   ────────────────────────────────────────────────────────────────────────── */
   var lockupFlash = (function () {
-    var svg  = document.querySelector('svg.lockup');
-    var head = svg && svg.querySelector('.lk-head');
-    var wrap = svg && svg.querySelector('.lk-name-wrap');
-    if (!svg || !head || !wrap || !window.XMLSerializer) return null;
+    var svg = document.querySelector('svg.lockup');
+    if (!svg || !window.XMLSerializer) return null;
 
     var NS = 'http://www.w3.org/2000/svg';
     var SLOW = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    /* metalize()'s ramp, lifted from the loader so the headline here reads as
-       the same metal the stand-in used to give it. */
-    var STEEL = [[0,'#ffffff'], [.38,'#e6e8ee'], [.5,'#8d929e'], [.56,'#2a2d34'], [.7,'#9ea3ae'], [1,'#ffffff']];
     var layers = null, t0 = 0;
 
-    /* A detached <svg> → a decoded raster. The page's stylesheet doesn't reach
-       inside a data URI, so every clone below states its own fills as
-       attributes; anything left to CSS would come back black. */
+    /* A detached <svg> → a white raster. Whatever the clone happens to be
+       filled with only has to be opaque: the draw below keeps its alpha, which
+       is the letterforms, and replaces every colour in it with white. That is
+       also why none of the clones bother restating the fills the page's
+       stylesheet would have given them. */
     function bake(el, w, h) {
       el.setAttribute('xmlns', NS);
       el.setAttribute('width', w);
       el.setAttribute('height', h);
       var out = { img: null }, im = new Image();
-      im.onload = function () { out.img = im; };
+      im.onload = function () {
+        var c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        var g = c.getContext('2d');
+        g.drawImage(im, 0, 0, w, h);
+        g.globalCompositeOperation = 'source-in';
+        g.fillStyle = '#ffffff';
+        g.fillRect(0, 0, w, h);
+        out.img = c;
+      };
       im.src = 'data:image/svg+xml;charset=utf-8,' +
                encodeURIComponent(new XMLSerializer().serializeToString(el));
       return out;
@@ -9535,29 +9542,11 @@ if (heroTitle) {
          2.4Mpx, so nothing downstream can ask for more detail than that. */
       var w = Math.round(r.width*2), h = Math.round(r.height*2);
 
-      /* Beat one: the name on its own. The base colour lives on .lk-name-wrap
-         in CSS, so it has to be read off the live node and written on. */
-      var one = svg.cloneNode(true);
+      var one = svg.cloneNode(true);          // beat one: the name, alone
       strip(one, 'defs, .lk-art, .lk-glitch');
-      one.querySelector('.lk-name-wrap').setAttribute('fill', getComputedStyle(wrap).fill);
 
-      /* Beat two: the rest of the board. The tagline and the outline row carry
-         their own fills already; the headline is the row the shader owns on the
-         real page, and a WebGL canvas can't be copied, so it gets the ramp. */
-      var two = svg.cloneNode(true);
+      var two = svg.cloneNode(true);          // beat two: the rest of the board
       strip(two, '.lk-name-wrap, .lk-glitch');
-      var bb = head.getBBox(), grad = document.createElementNS(NS, 'linearGradient');
-      grad.setAttribute('id', 'lk-flash-steel');
-      grad.setAttribute('gradientUnits', 'userSpaceOnUse');
-      grad.setAttribute('x1', 0); grad.setAttribute('x2', 0);
-      grad.setAttribute('y1', bb.y); grad.setAttribute('y2', bb.y + bb.height);
-      STEEL.forEach(function (s) {
-        var st = document.createElementNS(NS, 'stop');
-        st.setAttribute('offset', s[0]); st.setAttribute('stop-color', s[1]);
-        grad.appendChild(st);
-      });
-      two.insertBefore(grad, two.firstChild);
-      two.querySelector('.lk-head').setAttribute('fill', 'url(#lk-flash-steel)');
 
       layers = [bake(one, w, h), bake(two, w, h)];
       return true;
