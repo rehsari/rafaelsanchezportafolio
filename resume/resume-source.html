@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rafael Carbajal Sanchez — resume.profile</title>
+<style>
+  /* Source for resume/Rafael-Sanchez-Resume.pdf — keeps the code-editor UI of the
+     previous PDF. Rebuild with:
+     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+       --headless --disable-gpu --no-pdf-header-footer \
+       --print-to-pdf="resume/Rafael-Sanchez-Resume.pdf" resume/resume-source.html */
+
+  :root {
+    --bg:        #1b2128;
+    --chrome:    #161b21;
+    --band:      #242c35;
+    --accent:    #7ee787;  /* section names, braces, bullets */
+    --key:       #d2876b;  /* role:, email:, dates */
+    --str:       #eceff4;  /* "quoted" headings */
+    --body:      #cdd6e0;
+    --muted:     #7f91a3;  /* locations, tab chrome */
+    --gutter-fg: #49525c;
+
+    --fs: 9.6px;
+    --lh: 14.6px;
+    --pad-x: 30px;
+    --gutter-w: 40px;
+  }
+
+  @page { size: letter; margin: 0; }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 8.5in; height: 11in;
+    background: var(--bg);
+    font-family: Menlo, "SF Mono", "DejaVu Sans Mono", monospace;
+    font-size: var(--fs);
+    line-height: var(--lh);
+    color: var(--body);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .page { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; }
+
+  /* ---- tab bar ---- */
+  .tabbar {
+    display: flex; align-items: stretch;
+    background: var(--chrome);
+    font-size: 9.6px; color: var(--muted);
+    flex: 0 0 auto;
+  }
+  .tab { display: flex; align-items: center; gap: 7px; padding: 8px 14px; }
+  .tab.active {
+    background: var(--bg); color: var(--str);
+    border-top: 2px solid var(--accent);
+    padding-top: 6px;
+  }
+  .tab .brace { color: var(--accent); }
+  .tab .x { color: var(--gutter-fg); }
+  .tabbar .fill { flex: 1; }
+  .tabbar .utf { display: flex; align-items: center; padding: 8px 16px; }
+
+  /* ---- code area ---- */
+  .code {
+    position: relative;
+    flex: 1 1 auto;
+    padding: 16px var(--pad-x) 0 calc(var(--gutter-w) + 14px);
+  }
+
+  .gutter {
+    position: absolute; left: 0; top: 0; width: var(--gutter-w);
+    color: var(--gutter-fg); text-align: right;
+  }
+  .gutter span { position: absolute; right: 0; width: 100%; line-height: var(--lh); }
+
+  .row { position: relative; }
+
+  .title {
+    font-size: 21px; line-height: 30px; font-weight: 700;
+    color: var(--str); letter-spacing: -0.2px;
+    margin-bottom: 9px;
+  }
+  .title .cm { color: var(--accent); }
+
+  .k    { color: var(--key); }
+  .str  { color: var(--str); font-weight: 700; }
+  .meta { color: var(--key); }
+  .loc  { color: var(--muted); }
+
+  /* section band: starts after the gutter, bleeds to the right page edge */
+  .section {
+    background: var(--band);
+    color: var(--accent);
+    margin: 9px calc(var(--pad-x) * -1) 4px -8px;
+    padding: 0 8px;
+  }
+  .section.close { background: none; margin-bottom: 0; padding-left: 0; }
+
+  .indent { padding-left: 12px; }
+  .indent2 { padding-left: 25px; }
+
+  .split { display: flex; justify-content: space-between; gap: 16px; }
+  .split > span:last-child { white-space: nowrap; }
+
+  .entry { margin-top: 7px; }
+  .entry.first { margin-top: 0; }
+
+  .bullet { padding-left: 37px; text-indent: -12px; }
+  .bullet .plus { color: var(--accent); margin-right: 5px; }
+
+  /* ---- footer ---- */
+  .footer {
+    flex: 0 0 auto;
+    display: flex; justify-content: space-between;
+    background: var(--chrome); color: var(--muted);
+    padding: 7px var(--pad-x);
+    font-size: 9px;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="tabbar">
+    <div class="tab active"><span class="brace">{ }</span> resume.profile <span class="x">x</span></div>
+    <div class="tab">rafael / portfolio</div>
+    <div class="fill"></div>
+    <div class="utf">UTF-8</div>
+  </div>
+
+  <div class="code" id="code">
+    <div class="gutter" id="gutter"></div>
+
+    <div class="row title"><span class="cm">//</span> Rafael Carbajal Sanchez</div>
+
+    <div class="row indent"><span class="k">role:</span> <span class="str">"Product Designer"</span></div>
+    <div class="row indent"><span class="k">base:</span> <span class="str">"Los Angeles, CA"</span> &nbsp;|&nbsp; (424) 436-9220</div>
+    <div class="row indent"><span class="k">email:</span> ra.carbajalsa@gmail.com</div>
+    <div class="row indent"><span class="k">portfolio:</span> rafaelsanchez.design</div>
+    <div class="row indent"><span class="k">linkedin:</span> linkedin.com/in/rafael-carbajal-956485285</div>
+
+    <div class="row section">EDUCATION {</div>
+    <div class="row indent split entry first"><span class="str">"Santa Monica College"</span><span class="meta">Expected June 2027</span></div>
+    <div class="row indent split"><span><span class="k">degree:</span> Bachelor of Science in Interaction Design</span><span class="loc">Santa Monica, CA</span></div>
+    <div class="row section close">}</div>
+
+    <div class="row section">PROFESSIONAL EXPERIENCE {</div>
+
+    <div class="row indent split entry first"><span class="str">"Blocal"</span><span class="meta">Aug 2026 - Present</span></div>
+    <div class="row indent split"><span><span class="k">role:</span> UX Designer &amp; Developer (Volunteer)</span><span class="loc">Los Angeles, CA</span></div>
+    <div class="row bullet"><span class="plus">+</span>Designed and built Blocal's website, preparing it for launch.</div>
+    <div class="row bullet"><span class="plus">+</span>Coordinate design across 4 teams (website, visual identity, data, and events) so the website stays cohesive.</div>
+    <div class="row bullet"><span class="plus">+</span>Collaborate with graphic designers and data analysts on Blocal's accessible website design, while leading a series of 4 design workshops.</div>
+
+    <div class="row indent split entry"><span class="str">"Snap Inc. | Snap Design Academy"</span><span class="meta">Jun - Aug 2026</span></div>
+    <div class="row indent split"><span><span class="k">role:</span> Design Scholar (Contract)</span><span class="loc">Los Angeles, CA</span></div>
+    <div class="row bullet"><span class="plus">+</span>Led UX for Resources, a Snapchat local-support concept; aligned design requirements with engineering and marketing in a cross-functional sprint that produced a functional prototype in 3 weeks.</div>
+    <div class="row bullet"><span class="plus">+</span>Used 2 rounds of research and feedback with S.P.Y. and St. Joseph Center to scope the experience around service discovery and direct handoffs to organizations equipped to provide support.</div>
+    <div class="row bullet"><span class="plus">+</span>Designed entry points across Snap Map, Search, Spotlight, and sharing to fit existing user behaviors; created interfaces within Snapchat's visual language and presented the prototype to 300+ Snap employees.</div>
+
+    <div class="row indent split entry"><span class="str">"Plataforma Impact"</span><span class="meta">Mar 2021 - Jan 2022</span></div>
+    <div class="row indent split"><span><span class="k">role:</span> UX Intern</span><span class="loc">Mexico City, Mexico (Remote)</span></div>
+    <div class="row bullet"><span class="plus">+</span>Designed layouts and UI in Figma for 3 client business websites, working with a PM, senior designers, engineers, and data analysts.</div>
+    <div class="row bullet"><span class="plus">+</span>Implemented front-end updates for a coffee brand's site; the client reported a 33% sales increase after launch.</div>
+    <div class="row bullet"><span class="plus">+</span>Designed color and icon treatments for Cloudcup Coffee, creating a cohesive visual identity guided by the client's preferences.</div>
+
+    <div class="row section close">}</div>
+
+    <div class="row section">SELECTED PROJECTS {</div>
+
+    <div class="row indent split entry first"><span class="str">"DreamWave Studio"</span><span class="meta">2026</span></div>
+    <div class="row indent"><span class="k">role:</span> Product &amp; UI Designer</div>
+    <div class="row bullet"><span class="plus">+</span>Designed and launched a free browser-based 3D styling tool that lets users apply retro visual effects to models and export images or animations without installing software.</div>
+    <div class="row bullet"><span class="plus">+</span>Conducted usability testing with 6 participants and identified onboarding confusion; designed and modeled a sample character in Blender so users could explore the tool before importing their own models.</div>
+    <div class="row bullet"><span class="plus">+</span>Designed the interface in Figma using a retro desktop visual style, organizing rendering settings and model controls around 8 visual presets and advanced customization options.</div>
+
+    <div class="row indent split entry"><span class="str">"Callisto's Retribution"</span><span class="meta">In Progress</span></div>
+    <div class="row indent"><span class="k">role:</span> Game Designer / Developer</div>
+    <div class="row bullet"><span class="plus">+</span>Designed and developed a playable browser demo of a 2D roguelike in JavaScript, owning game design, UI, narrative, animation, and 200+ original assets.</div>
+    <div class="row bullet"><span class="plus">+</span>Built combat around a single blade-dash mechanic and 30+ randomized upgrades, giving players different ways to combine abilities across runs.</div>
+    <div class="row bullet"><span class="plus">+</span>Playtested with 6 players and reworked the controls to be more accessible for keyboard players.</div>
+
+    <div class="row section close">}</div>
+
+    <div class="row section">SKILLS {</div>
+    <div class="row indent"><span class="k">design:</span> Interaction and UI design, information architecture, user flows, wireframing, design systems</div>
+    <div class="row indent"><span class="k">research:</span> User interviews, usability testing, competitive analysis, surveys, research synthesis</div>
+    <div class="row indent"><span class="k">prototyping:</span> Figma, Framer, ProtoPie</div>
+    <div class="row indent"><span class="k">creative:</span> Adobe CC, Blender, Procreate, Unreal Engine, Autodesk</div>
+    <div class="row indent"><span class="k">code:</span> JavaScript, Python, HTML/CSS (foundational); Claude Code for AI-assisted development</div>
+    <div class="row indent"><span class="k">languages:</span> English and Spanish (fluent)</div>
+    <div class="row section close">}</div>
+  </div>
+
+  <div class="footer">
+    <span>portfolio / resume.profile</span>
+    <span>1 page &nbsp;|&nbsp; UX / Product Design</span>
+  </div>
+
+</div>
+
+<script>
+  /* The gutter numbers every *visual* line, including wrapped continuations, so
+     they are measured from the laid-out rows rather than hard-coded. Spacing
+     between entries comes from margins, which correctly produce no number. */
+  (function () {
+    var code = document.getElementById('code');
+    var gutter = document.getElementById('gutter');
+    var lh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--lh'));
+    var base = code.getBoundingClientRect().top;
+    var n = 1;
+
+    document.querySelectorAll('.code .row').forEach(function (row) {
+      var r = row.getBoundingClientRect();
+      var rowLh = parseFloat(getComputedStyle(row).lineHeight);
+      var lines = Math.max(1, Math.round(r.height / rowLh));
+      for (var i = 0; i < lines; i++) {
+        var s = document.createElement('span');
+        s.textContent = String(n++).padStart(2, '0');
+        s.style.top = (r.top - base + i * rowLh + (rowLh - lh) / 2) + 'px';
+        gutter.appendChild(s);
+      }
+    });
+  })();
+</script>
+</body>
+</html>

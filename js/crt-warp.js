@@ -21,7 +21,7 @@
 
   var MASKS = { none: 0, aperture: 1, shadow: 2, slot: 3 };
   var CELL_ASPECT = 0.56;
-  var INTRO_SECONDS = 1.6;
+  var INTRO_SECONDS = 2.6;
   var FLIP_SECONDS = 0.8;
   var TAU = Math.PI * 2;
 
@@ -334,12 +334,22 @@
     return [f(a), f(b), f(c), f(d)];
   }
 
+  /* Three staged ramps, not one: the tube warms fast, the picture arrives over
+     the whole intro, and focus trails it after a beat. The warm and focus
+     timings are fractions of INTRO_SECONDS rather than fixed seconds (they were
+     0.6s and 0.15s of 1.6s) so the shape of the power-on survives retiming it
+     — otherwise a longer intro just snaps to full brightness and then crawls. */
+  var INTRO_WARM = 0.375;   // brightness is all the way up by this much of it
+  var INTRO_FOCUS = 0.094;  // focus holds off this long before it starts
+
   function introAt(t) {
     if (t >= INTRO_SECONDS) return [1, 1, 1];
+    var warm = INTRO_SECONDS * INTRO_WARM;
+    var focus = INTRO_SECONDS * INTRO_FOCUS;
     return [
       smooth(clamp(t / INTRO_SECONDS, 0, 1)),
-      smooth(clamp(t / 0.6, 0, 1)),
-      smooth(clamp((t - 0.15) / (INTRO_SECONDS - 0.15), 0, 1))
+      smooth(clamp(t / warm, 0, 1)),
+      smooth(clamp((t - focus) / (INTRO_SECONDS - focus), 0, 1))
     ];
   }
 

@@ -9,8 +9,36 @@
      animation is a failsafe: if the loader never runs, the cover gives up at 9s
      rather than stranding anyone on black. z-index clears the whole page; the
      highest thing on the site is #cursor-dot at 10000. -->
-<script>document.documentElement.classList.add('rcs-booting')</script>
-<style>html.rcs-booting::before{content:"";position:fixed;inset:0;z-index:2147483645;background:#000;animation:rcs-failsafe 0s 9s forwards}@keyframes rcs-failsafe{to{visibility:hidden}}</style>
+<!-- The loader is a first impression, not a toll gate. js/rcs-boot.js sets this
+     flag once it has finished, so coming back to the homepage from /exploration
+     or with the back button lands straight on the page. sessionStorage decides
+     what "opened the site" means: a new tab, or a return after the browser has
+     been closed, plays it again. -->
+<script>
+  try { window.rcsSkipBoot = sessionStorage.getItem('rcs-booted') === '1'; } catch (e) {}
+  if (!window.rcsSkipBoot) document.documentElement.classList.add('rcs-booting');
+</script>
+<style>
+  /* The cover that hides the page while the loader runs, and the scrim that
+     lets it go afterwards. Both states paint the same box, so the only thing
+     changing at the handoff is opacity — which is what makes it fadeable at
+     all. Dropping .rcs-booting used to delete this outright, and that hard cut
+     was the obvious part of the transition: the lockup was already settled
+     while the nav, the backdrop and the metal all arrived at once behind it.
+     Fading through black instead lets the page assemble out of sight, so only
+     the finished thing surfaces.
+     Stays inline in <head> because it has to cover the page before any other
+     stylesheet exists. rcs-boot owns both classes, so a replay resets this on
+     its own and there is no second clock to drift. */
+  html.rcs-booting::before,
+  html.rcs-booted::before{content:"";position:fixed;inset:0;z-index:2147483645;background:#000;pointer-events:none}
+  html.rcs-booting::before{animation:rcs-failsafe 0s 9s forwards}
+  html.rcs-booted::before{animation:rcs-scrim .8s ease-out forwards}
+  @keyframes rcs-failsafe{to{visibility:hidden}}
+  /* visibility is discrete, so it would flip at the midpoint and cut the fade
+     in half. Held to the last frame, where it stops the spent layer painting. */
+  @keyframes rcs-scrim{from{opacity:1}99.9%{opacity:0;visibility:visible}to{opacity:0;visibility:hidden}}
+</style>
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Rafael C. Sanchez — UX / Product Designer &amp; Artist</title>
@@ -29,6 +57,15 @@
 
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&family=Barlow+Condensed:wght@300;400;700;900&display=swap" rel="stylesheet">
+<!-- Adobe Fonts, for the display face. Bebas Neue stays loaded above: it is
+     the fallback in --font-display-dharma and the whole of the Bebas stack if
+     the switch in :root is ever flipped back.
+
+     Typekit kits are domain-locked, so this only serves fonts on the domains
+     listed in the kit's settings. Any domain the site runs on has to be added
+     there or every title falls through to Bebas with no error anywhere. -->
+<link rel="preconnect" href="https://use.typekit.net" crossorigin>
+<link rel="stylesheet" href="https://use.typekit.net/jxu7ywv.css">
 <style>
 :root {
   --bg: #080808;
@@ -40,7 +77,24 @@
   --accent2: #c8ff00;
   --accent3: #00cfff;
   --fg: #e8e4dc;
-  --font-display: 'Bebas Neue', sans-serif;
+  /* ── Display face ──
+     Both stacks stay defined and --font-display points at one of them. That
+     last line is the whole switch: every title on the site reads the token,
+     so changing which stack it names swaps the face everywhere and changing
+     it back is the same single edit. Kept as live code rather than a copy of
+     the file in backup/, since a copy stops matching the moment anything
+     else here changes.
+
+     Dharma Gothic E is the closest of the kit's three widths to Bebas: same
+     cap height at any size (70/100px for all three), 84% of the width. The
+     matching cap height is why no font-size anywhere needed touching.
+
+     Bebas sits behind Dharma in the stack, not sans-serif, so a blocked or
+     domain-rejected kit falls back to the face the layout was built on
+     rather than to the system UI font. */
+  --font-display-bebas:  'Bebas Neue', Impact, sans-serif;
+  --font-display-dharma: 'dharma-gothic-e', 'Bebas Neue', Impact, sans-serif;
+  --font-display: var(--font-display-dharma);
   --font-body: 'Barlow Condensed', sans-serif;
   --font-mono: 'Space Mono', monospace;
   /* Total nav height incl. 1px bottom border (20px pad + 86px logo + 20px pad + 1px).
@@ -81,8 +135,13 @@ img { max-width: 100%; display: block; }
 /* GRAIN */
 #grain {
   position: fixed;
-  inset: -200%;
-  width: 400%; height: 400%;
+  /* The shift below never moves this further than 3% in any direction, so 10%
+     of slack on every side covers it. It used to be sized at 400% with a
+     -200% inset, which at 1440x900 is a 21 megapixel layer sat above the
+     whole page and repainted eight times a second to show a 1440x900 window
+     of itself. Same grain, a twelfth of the surface. */
+  inset: -10%;
+  width: 120%; height: 120%;
   pointer-events: none;
   z-index: 9999;
   opacity: 0.055;
@@ -116,15 +175,22 @@ img { max-width: 100%; display: block; }
 }
 
 /* CURSOR */
+/* All three of these are parked at the origin and moved with a transform
+   rather than with left/top. left and top are layout properties: writing them
+   puts the element back through layout, and the trail writes ten of them on
+   every single mousemove. A transform is a composite and costs none of that.
+   The translate(-50%,-50%) stays on the end of the inline transform so the
+   centring survives, which matters for the ring because .big swaps it from
+   32px to 56px and a hard-coded half-width would be wrong throughout. */
 #cursor-dot {
-  position: fixed; width: 5px; height: 5px;
+  position: fixed; left: 0; top: 0; width: 5px; height: 5px;
   background: var(--accent); border-radius: 50%;
   pointer-events: none; z-index: 10000;
   transform: translate(-50%,-50%);
   opacity: 0; transition: opacity 0.3s;
 }
 #cursor-ring {
-  position: fixed; width: 32px; height: 32px;
+  position: fixed; left: 0; top: 0; width: 32px; height: 32px;
   border: 1px solid rgba(224,0,0,0.5); border-radius: 50%;
   pointer-events: none; z-index: 9998;
   transform: translate(-50%,-50%);
@@ -135,7 +201,7 @@ img { max-width: 100%; display: block; }
   border-color: var(--accent2);
   background: rgba(200,255,0,0.03);
 }
-.trail { position: fixed; border-radius: 50%; pointer-events: none; z-index: 9997; transform: translate(-50%,-50%); }
+.trail { position: fixed; left: 0; top: 0; border-radius: 50%; pointer-events: none; z-index: 9997; transform: translate(-50%,-50%); }
 
 /* NAV */
 nav {
@@ -151,20 +217,201 @@ nav {
   display: flex; gap: 24px; list-style: none;
   font-family: var(--font-mono); font-size: 10px;
   letter-spacing: 0.15em; text-transform: uppercase;
+  position: relative;
 }
-.nav-links a { opacity: 0.5; transition: opacity 0.2s; position: relative; white-space: nowrap; }
-.nav-links a:hover { opacity: 1; }
-.nav-links a.active { opacity: 1; }
-.nav-links a::after {
-  content: ''; position: absolute; bottom: -3px; left: 0;
-  width: 0; height: 1px; background: var(--accent);
-  transition: width 0.3s;
+
+/* One caret for the whole row instead of an underline per link. Four
+   underlines inflating independently read as four unrelated hovers; a single
+   block that travels reads as a cursor being moved through a menu, which is
+   the idiom the rest of the page is already written in. Position is carried
+   by a custom property feeding translate3d, so moving it never touches
+   layout — the row cannot reflow no matter how fast the pointer scans it. */
+.nav-caret {
+  position: absolute; left: 0; top: 50%;
+  width: 5px; height: 11px; margin-top: -6px;
+  pointer-events: none; opacity: 0;
+  transform: translate3d(var(--caret-x, 0px), 0, 0);
+  transition: transform 170ms cubic-bezier(0.2, 0.9, 0.2, 1), opacity 120ms linear;
 }
-.nav-links a:hover::after, .nav-links a.active::after { width: 100%; }
+.nav-caret.is-on { opacity: 1; }
+/* First appearance of the run, and keyboard focus, have no previous position
+   to travel from — landing silently beats sliding in from the row's left
+   edge, which would imply a move that never happened. */
+.nav-caret.is-placing { transition: opacity 120ms linear; }
+
+/* The blink lives on an inner element, not on .nav-caret itself, so an
+   opacity animation isn't fighting the parent's class-driven travel and
+   visibility for the same property. The JS restarts it on every arrival.
+   Bottoming out at 0.12 rather than 0 is deliberate: a hard-off blink at
+   this size reads as a flicker to be fixed, a faint one reads as phosphor
+   that hasn't finished decaying. */
+.nav-caret > i {
+  display: block; width: 100%; height: 100%;
+  background: var(--accent);
+  box-shadow: 0 0 6px rgba(224,0,0,0.65), 0 0 14px rgba(224,0,0,0.3);
+  animation: navCaretBlink 1.06s linear infinite;
+}
+@keyframes navCaretBlink {
+  0%, 50%      { opacity: 1; }
+  50.01%, 100% { opacity: 0.12; }
+}
+
+.nav-links a {
+  position: relative; display: inline-block; white-space: nowrap;
+  opacity: 0.5;
+  /* Spelled out as transparent shadows rather than `none` so the decay below
+     has something to interpolate against — text-shadow can't animate to or
+     from `none`, and the glow would otherwise snap off at the end of the
+     transition instead of falling away. Shadow count has to match the lit
+     state's for the same reason, hence four of them here doing nothing. */
+  text-shadow:
+    0 0 0 rgba(232,228,220,0),
+    0 0 0 rgba(224,0,0,0),
+    0 0 0 rgba(224,0,0,0),
+    0 0 0 rgba(0,207,255,0);
+  /* This is the exit, not the enter. The lit state arrives instantly (below)
+     and this is what decays once the pointer has already left — phosphor
+     falling off the tube rather than a label fading out. Running the slow
+     half after the interaction keeps the nav feeling immediate while still
+     leaving something behind. */
+  transition: opacity 420ms linear, text-shadow 420ms linear;
+}
+.nav-links a:focus-visible { opacity: 1; }
+
+/* Guarded so a touch device doesn't latch the lit state on after a tap. */
+@media (hover: hover) {
+  /* Four stacked shadows rather than one: a near-opaque 1px core that
+     sharpens the glyph edge, two reds at different radii so the falloff has
+     a shoulder instead of a single flat ring, and a wide cold cyan sitting
+     under all of it. The cyan is what keeps this from reading as a plain
+     red highlight — it's barely above threshold, but the eye picks up the
+     temperature split and the label starts looking lit rather than tinted.
+     All four are low alpha on purpose; the bloom should be findable, not
+     announced. */
+  .nav-links a:hover {
+    opacity: 1;
+    text-shadow:
+      0 0 1px  rgba(232,228,220,0.45),
+      0 0 8px  rgba(224,0,0,0.50),
+      0 0 22px rgba(224,0,0,0.20),
+      0 0 38px rgba(0,207,255,0.10);
+    transition-duration: 0ms;
+  }
+
+  /* The tear. Three horizontal bands of the same label, each clipped to its
+     own slice and thrown sideways, so for a few frames the word is cut into
+     strips that don't line up — the rows disagree about where the glyphs
+     are. steps(3) rather than a tween: it resolves in three discrete jumps
+     like a signal re-syncing, not a smooth slide back.
+     Bands travel different distances and directions so no two strips move
+     together; matching offsets would read as one shifted block instead of a
+     tear. The middle band is the strongest because it cuts through the
+     x-height, where the mismatch is most legible. */
+  .nav-links a:hover .nl-gh-a,
+  .nav-glitch:hover .nl-gh-a { animation: navTearA 150ms steps(3, end) 1; }
+  .nav-links a:hover .nl-gh-b,
+  .nav-glitch:hover .nl-gh-b { animation: navTearB 150ms steps(3, end) 1; }
+  .nav-links a:hover .nl-gh-c,
+  .nav-glitch:hover .nl-gh-c { animation: navTearC 150ms steps(3, end) 1; }
+  /* The real text drops back while the strips are out, so the peak frame
+     reads as a displaced word rather than a word with copies stacked on it.
+     Without this the bands just double the glyphs and it turns to mush. */
+  .nav-links a:hover .nl-core,
+  .nav-glitch:hover > svg:not(.nl-gh) { animation: navTearCore 150ms steps(3, end) 1; }
+
+  /* Icons get the same bloom as the labels, as drop-shadow rather than
+     text-shadow — text-shadow does nothing to a stroked path. Same four-layer
+     build and same instant-on / slow-decay split, with the radii pulled in
+     because a 16px mark needs a tighter halo than a word to stay a mark.
+     It sits on the real svg, not the anchor: a filter on the anchor would
+     render the ghost strips through it too and smear the tear into a blur. */
+  .nav-glitch:hover > svg:not(.nl-gh),
+  .nav-glitch:focus-visible > svg:not(.nl-gh) {
+    filter:
+      drop-shadow(0 0 1px  rgba(232,228,220,0.45))
+      drop-shadow(0 0 6px  rgba(224,0,0,0.50))
+      drop-shadow(0 0 14px rgba(224,0,0,0.20))
+      drop-shadow(0 0 24px rgba(0,207,255,0.10));
+    transition-duration: 0ms;
+  }
+}
+
+/* Ghost strips. Absolutely positioned over the real text and clipped to a
+   band each; aria-hidden in the markup, so unlike a content: attr() pseudo
+   they stay out of the accessibility tree entirely. text-shadow is cleared
+   because the glow on the parent would otherwise be inherited three more
+   times and smear the bands together. */
+.nl-core { display: block; }
+.nl-gh {
+  position: absolute; left: 0; top: 0;
+  pointer-events: none; opacity: 0;
+  text-shadow: none; white-space: nowrap;
+}
+.nl-gh-a { color: var(--accent3); clip-path: inset(0 0 64% 0); }
+.nl-gh-b { color: var(--text);    clip-path: inset(34% 0 32% 0); }
+.nl-gh-c { color: var(--accent);  clip-path: inset(70% 0 0 0); }
+
+/* --tear scales the throw so one set of keyframes serves a 10px label and a
+   16px icon. The distances below are tuned for the labels; anything smaller
+   sets --tear down rather than getting its own animation, which keeps every
+   tear on the page resolving on the same three steps. */
+@keyframes navTearA    { 0% { opacity: 0.95; transform: translate3d(calc(var(--tear, 1) * -5px), 0, 0); } 100% { opacity: 0; transform: translate3d(0, 0, 0); } }
+@keyframes navTearB    { 0% { opacity: 1;    transform: translate3d(calc(var(--tear, 1) *  6px), 0, 0); } 100% { opacity: 0; transform: translate3d(0, 0, 0); } }
+@keyframes navTearC    { 0% { opacity: 0.95; transform: translate3d(calc(var(--tear, 1) * -3px), 0, 0); } 100% { opacity: 0; transform: translate3d(0, 0, 0); } }
+@keyframes navTearCore { 0% { opacity: 0.12; } 100% { opacity: 1; } }
+
+/* The caret still appears and still tracks the pointer here — it reports
+   which item is live, which is information, not decoration. Only the travel
+   and the split are dropped. */
+@media (prefers-reduced-motion: reduce) {
+  .nav-caret { transition: opacity 120ms linear; }
+  .nav-links a, .nav-social a, .nav-glitch > svg { transition-duration: 0ms; }
+  /* The blink is a loop with no pause control, which is exactly what this
+     query exists to stop. The caret stays solid and still reports position. */
+  .nav-caret > i { animation: none; opacity: 1; }
+  .nl-gh { animation: none !important; opacity: 0 !important; }
+  .nl-core,
+  .nav-glitch > svg:not(.nl-gh) { animation: none !important; opacity: 1 !important; }
+}
 .nav-social { display: flex; gap: 14px; align-items: center; }
-.nav-social a { opacity: 0.35; transition: opacity 0.2s; display: flex; align-items: center; }
-.nav-social a:hover { opacity: 1; }
+.nav-social a { opacity: 0.35; display: flex; align-items: center; }
+/* Matches the labels' exit rather than the old symmetric 0.2s: the lit state
+   lands instantly on hover and this is only what decays after the pointer has
+   gone. */
+.nav-social a { transition: opacity 420ms linear; }
 .nav-social svg { display: block; }
+
+/* Anchors for the ghost strips, which are absolutely positioned against
+   these. The logo has no resting opacity shift — it is already the brightest
+   thing in the bar, so hover adds the bloom and the tear and nothing else. */
+.nav-logo, .nav-social a { position: relative; }
+.nav-glitch > svg {
+  /* Zeroed drop-shadows so the bloom has something to interpolate back to;
+     filter can't animate to or from `none`, and the count has to match the
+     lit state's four, same as the labels' text-shadow. */
+  filter:
+    drop-shadow(0 0 0 rgba(232,228,220,0))
+    drop-shadow(0 0 0 rgba(224,0,0,0))
+    drop-shadow(0 0 0 rgba(224,0,0,0))
+    drop-shadow(0 0 0 rgba(0,207,255,0));
+  transition: filter 420ms linear;
+}
+@media (hover: hover) {
+  .nav-social a:hover { opacity: 1; transition-duration: 0ms; }
+}
+.nav-social a:focus-visible { opacity: 1; }
+
+/* Ghost strips, icon flavour. The clones inherit .nl-gh's clip bands from the
+   label rules above, so the icon is cut into the same three slices; only the
+   throw distance changes. 0.45 puts a 16px mark's shift at about 2px — enough
+   that the strips visibly disagree, small enough that the glyph stays a
+   recognisable mark while it happens. */
+.nav-social a .nl-gh { --tear: 0.45; }
+/* The logo's path carries fill="#fefefe" as a presentation attribute, which
+   any rule outranks — without this the strips would all be white and the
+   channel split would be invisible. Scoped to the logo so it can't fill in
+   the social marks, which are stroke-only with fill="none". */
+.nav-logo .nl-gh path { fill: currentColor; }
 
 /* HERO */
 #hero {
@@ -464,16 +711,6 @@ section { padding: 100px 48px; position: relative; z-index: 2; }
 .reveal.d2 { transition-delay: 0.2s; }
 .reveal.d3 { transition-delay: 0.3s; }
 
-/* FILTER */
-.works-filter { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 40px; }
-.fbtn {
-  font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.2em;
-  text-transform: uppercase; padding: 7px 14px;
-  border: 1px solid var(--border); background: transparent;
-  color: var(--muted); cursor: pointer; transition: all 0.2s;
-}
-.fbtn:hover, .fbtn.active { border-color: var(--accent); color: var(--text); background: rgba(224,0,0,0.05); }
-
 /* GRID — bento layout
    Each row is 300px. Cards control width with grid-column:span N (out of 12)
    and height with grid-row:span N. Default: span 4 wide × 1 row tall.
@@ -519,6 +756,14 @@ section { padding: 100px 48px; position: relative; z-index: 2; }
      face stops being readable at 45% opacity no matter what phi says. */
   --card-sub: max(8px, calc(var(--card-title) / 5.236));
   --card-pad: calc(var(--card-sub) * var(--phi2));
+
+  /* The hover description is the ONE part of the lockup that scales with
+     card width. The title deliberately doesn't (see above), but a single
+     fixed size for the sentence failed in both directions: stranded and
+     thin under a 50px title on the 895px feature cards, cramped on the
+     334px ones. Each card sizes its own sentence off its own width.
+     See .card-desc for the fit. */
+  container-type: inline-size;
 }
 .pcard[data-project="shiroiblock"] .card-bg { background-position: center center; }
 /* DreamWave's card shows Glitter, and she sits at ~66% across the source frame,
@@ -530,6 +775,18 @@ section { padding: 100px 48px; position: relative; z-index: 2; }
   object-position: 85% center;
   background-position: 85% center;
   transform-origin: 85% center;
+}
+/* Callisto's hover clips are the only square sources in the set: 1080x1080
+   gameplay in a 441x300 card, so cover keeps barely two thirds of their
+   height. Anchored at the top like everything else, that window lands on the
+   empty ceiling of the level and cuts the floor off — the character sits
+   jammed against the bottom edge, and on the upgrade screen the bottom row of
+   labels is sliced through. The action in all three clips sits low, so the
+   window has to come down with it. 70% centres the player and the platform
+   and still leaves the dash trail visible underneath. */
+.pcard[data-project="pixelgame"] .card-preview > * {
+  object-position: 50% 70%;
+  background-position: 50% 70%;
 }
 
 .pcard[data-id="ux"]      { background: #130820; }
@@ -565,7 +822,12 @@ video::-webkit-media-controls-panel { display: none !important; }
 
 .card-ov {
   position: absolute; inset: 0;
-  transition: opacity 0.4s;
+  /* scaleY from the bottom edge is what makes the wash "rise" with the lockup
+     on hover — see the hover block further down. Growing the existing gradient
+     keeps every card's own color instead of defining a second gradient per
+     data-id. */
+  transform-origin: 50% 100%;
+  transition: opacity 0.4s, transform 0.52s cubic-bezier(0.16,1,0.3,1);
 }
 .pcard[data-id="ux"]      .card-ov { background: linear-gradient(to top, rgba(80,10,160,0.58) 0%, transparent 50%); }
 .pcard[data-id="game"]    .card-ov { background: linear-gradient(to top, rgba(160,10,10,0.58) 0%, transparent 50%); }
@@ -659,6 +921,16 @@ video::-webkit-media-controls-panel { display: none !important; }
   transition: transform 0.4s cubic-bezier(0.16,1,0.3,1);
 }
 .pcard:hover .card-name { transform: translateY(0); }
+/* Bebas Neue is proportional and the hover scramble swaps in random glyphs,
+   so the line box gets re-measured on every one of its 15 frames. On the
+   longest titles a wide random string stops fitting the column, the title
+   breaks to two lines, and then snaps back when the real text returns —
+   which is the flicker you see on DREAMWAVE STUDIO and CALLISTO'S
+   RETRIBUTION. Pinning it to one line for the duration takes the
+   measurement out of play. Applied only while scrambling so the resting
+   responsive behaviour is untouched; checked that every title's widest
+   possible scramble still fits its column at every breakpoint. */
+.card-name.is-scrambling { white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) {
   .card-name { transform: none; transition: none; }
 }
@@ -685,6 +957,255 @@ video::-webkit-media-controls-panel { display: none !important; }
   33%  { top: 25%; opacity: 1; }
   66%  { top: 70%; opacity: 1; }
   100% { top: 85%; opacity: 0; }
+}
+
+/* ── CARD HOVER: DESCRIPTION REVEAL + MEDIA PREVIEW ────────────────────────
+   Two states, one gesture. On hover the lockup and the gradient rise
+   together to open room for a one-sentence description, and the thumbnail
+   crossfades through a few clips pulled from the case study, so the card
+   previews itself instead of just sitting there.
+
+   WHY THE LOCKUP IS TRANSLATED AND NOT GROWN
+   .card-desc is absolutely positioned at top:100% of .card-info, which (the
+   card being justify-content:flex-end) is the bottom edge of the card. So at
+   rest the sentence sits entirely outside the card and .pcard's
+   overflow:hidden clips it — no opacity trick needed to hide it, and no
+   height to collapse. Hover lifts the whole .card-info by
+   (desc height + card padding), which lands the sentence's last line exactly
+   on the lockup's own margin. Nothing reflows: it is one transform on one
+   element per card, so the two states cost the same to animate whether the
+   card is a span 3 or a span 8.
+
+   --desc-h is measured per card in JS rather than guessed, because the same
+   sentence wraps to a different height on a narrow card than on a feature
+   card, and again after the webfont swaps in.
+
+   Everything here is gated to fine pointers. Touch devices have no hover
+   state to reveal, so they keep the existing single-state card. */
+.card-desc { display: none; }
+
+@media (hover: hover) and (pointer: fine) {
+  .card-desc {
+    display: block;
+    position: absolute;
+    /* 100% of .card-info is BELOW that element's own bottom padding, so
+       anchoring at a flat 100% quietly parked a full --card-pad (23px) of
+       dead space between the title and the sentence, on top of whatever
+       padding-top the sentence set for itself. That stacked gap is the
+       "weird space" under the title. Pulling back by --card-pad lands the
+       sentence against the title and leaves the gap to the two typographic
+       values below, where it can actually be tuned.
+       The hover lift drops to --desc-h alone to match (see below). */
+    top: calc(100% - var(--card-pad));
+    left: var(--card-pad);
+    right: var(--card-pad);
+    /* Same family and size as .card-cat above the title, so the card still
+       speaks in one voice. The measure is capped rather than left to the card
+       width: at span 8 an uncapped line would run ~175 characters, and the
+       grid would show two-line sentences on the small cards next to one-line
+       sentences on the features. Capped, every card wraps to the same two
+       lines.
+
+       The cap is in ch, which is the whole trick now that the size varies by
+       card: ch scales with font-size, so the measure and the type grow
+       together and the line count stays at two on every card for free. 38ch
+       is 23.3em of measure against a 0.652em character advance, i.e. ~35
+       characters per line at any size. Sentences are written to 55-68
+       characters, which is two comfortable lines with room on both sides. */
+    max-width: 38ch;
+    font-family: var(--font-mono);
+    /* Deliberately LARGER than .card-cat. Matching the eyebrow exactly was the
+       first instinct and it was wrong: the eyebrow is two or three uppercase
+       words you glance at, while this is a sentence you actually read, and at
+       8px it was uncomfortable. The family, tracking and color still tie the
+       two together, so the card reads as one voice without the sentence being
+       punished for it.
+
+       Sized off the CARD, not the viewport — cqw against .pcard's
+       container-type:inline-size. A single fixed size could not serve both
+       ends of the bento: 11px looks abandoned under a 50px title on an 895px
+       feature card, and 15px crowds a 334px one. The fit is linear through
+       the two extremes, 11px at 334px wide to 15px at 895px, which puts the
+       span 4s at ~11.8px and the span 5s at ~12.6px.
+
+       The 15px ceiling is a hierarchy limit, not a fit limit: past it the
+       sentence starts competing with the title it sits under. The 11px floor
+       is legibility for mono at 82% opacity. 38ch at 15px is 349px, still
+       inside every card it can reach. */
+    font-size: clamp(11px, calc(8.6px + 0.71cqw), 15px);
+    /* .card-cat can afford 0.3em uppercase because it is two or three words.
+       A full sentence at that tracking stops being readable, so sentence case
+       and a fraction of the tracking carry the same voice at prose length. */
+    letter-spacing: 0.04em;
+    line-height: 1.6;
+    color: rgba(255,255,255,0.82);
+    text-wrap: pretty; /* keeps the last line from ending on one orphan word */
+    /* The gap between title and sentence lives inside this element so the
+       measured --desc-h already accounts for it.
+
+       In em, not --card-sub, for two reasons. It has to scale with the
+       sentence now that the sentence scales with the card, and the padding is
+       only half the gap you actually see: line-height 1.6 already puts 0.3em
+       of half-leading above the first line. 0.35em of padding on top of that
+       reads as ~0.65em, which is the tightened gap. --card-sub (8.8px) was
+       being added to that half-leading rather than replacing it, which is
+       where the too-large gap under the title came from. */
+    padding-top: 0.35em;
+    opacity: 0;
+    filter: blur(2px);
+    pointer-events: none;
+    /* Exit is quicker and undelayed — on the way out the sentence should get
+       out of the way, not perform. */
+    transition: opacity 0.2s ease-out, filter 0.2s ease-out;
+  }
+  /* Snap's card is black type on brand yellow; the sentence follows the type,
+     not the default. Heavier than the white cards' 0.82 because black only
+     separates from the yellow scrim below at close to full strength. */
+  .pcard[data-id="snapyellow"] .card-desc { color: rgba(0,0,0,0.88); }
+
+  /* ── Legibility scrim ──
+     The per-data-id .card-ov wash tops out around 0.58 alpha and is gone by
+     half height, which is enough for a short title on a still thumbnail but
+     not for an 8px sentence over moving footage. Measured against the actual
+     decoded frames, the brightest patches behind the description band reach
+     luminance 0.78 on pantri, herway and dreamwave, which left white type at
+     about 2.2:1 — unreadable. This layer sits between the wash and the lockup
+     and pulls the worst case back above 4.5:1.
+
+     It is tied to :hover, not to .is-previewing, so it also covers the half
+     second before the first frame decodes and the Design Exploration card,
+     which shows a description but runs no preview.
+
+     The color is the card's own background rather than a universal black, so
+     the sentence reads against the surface it was designed for — on Snap that
+     means the scrim is yellow and the type stays black. */
+  .pcard::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    /* Tall enough to clear the risen lockup, expressed in the same variables
+       that drive the lift so it tracks every card size automatically. */
+    height: calc(var(--desc-h, 0px) + var(--card-title) + var(--card-pad) * 3);
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(to top,
+      rgba(var(--desc-scrim, 0,0,0), 0.62) 0%,
+      rgba(var(--desc-scrim, 0,0,0), 0.42) 45%,
+      rgba(var(--desc-scrim, 0,0,0), 0) 100%);
+    opacity: 0;
+    transition: opacity 0.3s ease-out;
+  }
+  .pcard:hover::after { opacity: 1; transition-duration: 0.5s; }
+  /* Yellow needs more body than black to carry dark type over dark footage. */
+  .pcard[data-id="snapyellow"] { --desc-scrim: 255,252,0; }
+  .pcard[data-id="snapyellow"]::after {
+    background: linear-gradient(to top,
+      rgba(var(--desc-scrim), 0.82) 0%,
+      rgba(var(--desc-scrim), 0.6) 45%,
+      rgba(var(--desc-scrim), 0) 100%);
+  }
+
+  .card-info {
+    transition: transform 0.38s cubic-bezier(0.16,1,0.3,1);
+  }
+  .pcard:hover .card-info {
+    /* --desc-h alone, not --desc-h + --card-pad: .card-desc is now anchored
+       --card-pad higher (see its top:), so lifting by its own height lands its
+       last line exactly on the lockup's bottom margin. */
+    transform: translateY(calc(-1 * var(--desc-h, 0px)));
+    transition-duration: 0.52s;
+    will-change: transform;
+  }
+  .pcard:hover .card-desc {
+    opacity: 1;
+    filter: blur(0px);
+    /* Delayed just past the start of the lift so the sentence materializes
+       as it arrives rather than riding up already legible. */
+    transition: opacity 0.36s ease-out 0.12s, filter 0.36s ease-out 0.12s;
+  }
+  /* The eyebrow hands its job to the sentence, so it clears out first — and it
+     has to give up its box, not just its ink. Fading it to opacity 0 alone left
+     19px of dead space between the artwork and the title on every hovered card,
+     which read as a gap nobody put there.
+
+     Collapsing height is a layout animation, which this file otherwise avoids.
+     It is worth the exception here: the element is 13px tall, the reflow is
+     contained to .card-info, and the preview underneath is absolutely
+     positioned so it is not re-laid out. Because .pcard is a flex column with
+     justify-content:flex-end, shrinking .card-info moves its TOP down and
+     leaves its bottom edge where it was — so the title and the sentence both
+     stay exactly where they are and only the dead space closes.
+
+     --cat-h is measured in JS next to --desc-h, since height cannot animate
+     from auto. */
+  .card-cat {
+    height: var(--cat-h, auto);
+    overflow: hidden;
+    transition: opacity 0.22s ease-out 0.1s,
+                height 0.42s cubic-bezier(0.16,1,0.3,1),
+                margin-bottom 0.42s cubic-bezier(0.16,1,0.3,1);
+  }
+  .pcard:hover .card-cat {
+    opacity: 0;
+    height: 0;
+    margin-bottom: 0;
+    transition-delay: 0s;
+  }
+
+  /* The wash rises with the type. Same duration and curve as the lift, so
+     they read as one movement instead of two. */
+  .pcard:hover .card-ov { transform: scaleY(1.5); }
+
+  /* ── Preview stack ──
+     One wrapper per card holding one node per clip, built by JS on first
+     hover and reused after that. Only the hovered card has a stack playing,
+     so at most two video elements decode at any moment. */
+  .card-preview {
+    position: absolute; inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    /* Matches the hover zoom on .card-bg so the swap doesn't change scale
+       mid-crossfade, anchored to the top so the zoom doesn't eat the crop. */
+    transform: scale(1.06);
+    transform-origin: 50% 0%;
+    /* A touch dimmer than the hovered thumbnail: these clips are bright,
+       unpredictable content and the title has to stay readable over all of
+       them. */
+    filter: brightness(0.78) saturate(1);
+    transition: opacity 0.42s ease-out;
+  }
+  .pcard.is-previewing .card-preview { opacity: 1; transition-duration: 0.5s; }
+  .card-preview > * {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    /* Top-anchored, never centered and never from the bottom: these are
+       screens, garments and renders whose subject sits at the top of the
+       frame, and a centered crop decapitates all of them. */
+    object-position: 50% 0%;
+    background-size: cover;
+    background-position: 50% 0%;
+    background-repeat: no-repeat;
+    opacity: 0;
+    transition: opacity 0.6s ease-in-out;
+  }
+  .card-preview > .is-active { opacity: 1; z-index: 1; }
+  /* The outgoing clip holds at full opacity UNDERNEATH the incoming one
+     instead of fading out with it. Cross-dissolving both at once meant their
+     combined coverage dipped to roughly half through the middle of the fade,
+     and the card's own thumbnail showed through the gap as a flash. Fading
+     only the top layer keeps coverage at 100% the whole way across. */
+  .card-preview > .is-prev { opacity: 1; z-index: 0; transition: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The reveal is functional — it carries the description — so it still
+     happens, just without travel. The clip rotation is decorative motion on
+     a loop, so JS skips building it entirely. The gradient still grows — it
+     is what keeps the sentence legible — it just arrives instantly. */
+  .card-info, .card-desc, .card-cat, .card-ov, .card-preview > * { transition: none; }
+  .pcard::after { transition: none; }
+  .card-desc { filter: none; }
 }
 
 /* MODAL — slides in from the right so the enter direction is consistent with the sidebar back button (`<` points left → panel retreats right on close). */
@@ -852,6 +1373,11 @@ video::-webkit-media-controls-panel { display: none !important; }
 .photo-bento--gal .pgitem {
   position: relative; padding: 0; border: none; border-radius: 0;
   cursor: zoom-in; font: inherit; color: inherit; appearance: none;
+  /* The browser's own ring is drawn on :focus-visible, which is the thing
+     being worked around here: the lightbox hands focus back to this cell when
+     it closes, and Safari reads that as a keyboard focus. The .nav-keys rule
+     below puts a ring back for anyone actually navigating by key. */
+  outline: none;
 }
 /* video cells behave exactly like image cells */
 .photo-bento--gal .pgitem img,
@@ -864,8 +1390,8 @@ video::-webkit-media-controls-panel { display: none !important; }
   transition: opacity 0.3s ease; pointer-events: none;
 }
 .photo-bento--gal .pgitem:hover::after,
-.photo-bento--gal .pgitem:focus-visible::after { opacity: 1; }
-.photo-bento--gal .pgitem:focus-visible { outline: 2px solid var(--project-accent, var(--accent)); outline-offset: 2px; }
+html.nav-keys .photo-bento--gal .pgitem:focus::after { opacity: 1; }
+html.nav-keys .photo-bento--gal .pgitem:focus { outline: 2px solid var(--project-accent, var(--accent)); outline-offset: 2px; }
 .pgitem-zoom {
   position: absolute; right: 12px; bottom: 12px; z-index: 2;
   width: 30px; height: 30px; border-radius: 50%;
@@ -878,7 +1404,7 @@ video::-webkit-media-controls-panel { display: none !important; }
 }
 .pgitem-zoom svg { width: 13px; height: 13px; display: block; fill: currentColor; }
 .photo-bento--gal .pgitem:hover .pgitem-zoom,
-.photo-bento--gal .pgitem:focus-visible .pgitem-zoom { opacity: 1; transform: none; }
+html.nav-keys .photo-bento--gal .pgitem:focus .pgitem-zoom { opacity: 1; transform: none; }
 @media (hover: none) { .pgitem-zoom { opacity: 1; transform: none; } }
 
 /* ── Lightbox ── */
@@ -928,11 +1454,14 @@ video::-webkit-media-controls-panel { display: none !important; }
   border: none; border-radius: 50%; cursor: pointer;
   background: rgba(20,20,20,0.7); color: var(--text);
   -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  outline: none;
   transition: background 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
 }
 .lbox-btn:hover { background: rgba(40,40,40,0.9); transform: scale(1.07); }
 .lbox-btn:active { transform: scale(0.94); }
-.lbox-btn:focus-visible { outline: 2px solid var(--project-accent, var(--accent)); outline-offset: 3px; }
+/* Close takes focus the moment the viewer opens, so the ring is gated on real
+   keyboard use. Same reason as the gallery cell above. */
+html.nav-keys .lbox-btn:focus { outline: 2px solid var(--project-accent, var(--accent)); outline-offset: 3px; }
 .lbox-btn[disabled] { opacity: 0.25; pointer-events: none; }
 .lbox-close { top: 22px; right: 24px; width: 40px; height: 40px; font-size: 15px; }
 .lbox-nav { top: 50%; margin-top: -26px; width: 52px; height: 52px; }
@@ -1692,37 +2221,170 @@ video::-webkit-media-controls-panel { display: none !important; }
   cursor: pointer;
   border-bottom: 1px solid transparent;
   transition: color 0.2s;
+  /* The colour the row glows in, which is not the colour the row is.
+
+     A halo is light leaving a source, so it reads lighter and less saturated
+     than the thing throwing it — look at the nav caret, or any lit sign at
+     night. Deriving it by fading the accent toward transparent instead gives
+     the opposite: a dimmer, muddier version of an already dark colour. The
+     nav gets away with that because --accent is #e00000 and bright enough to
+     carry it. These are not. --project-accent is the dark end of each
+     project's gradient and runs to things like #bb2200 and #8c6200, roughly
+     a quarter less luminous than the nav's red, so the same recipe produced
+     a halo sitting under the threshold where the eye registers it as glow at
+     all. Lifting toward white first fixes it for every project at once
+     rather than hand-tuning alphas per accent. */
+  --toc-glow: color-mix(in srgb, #ffffff 26%, var(--project-accent, var(--accent)));
 }
 .toc-item:hover { color: var(--text); }
+/* The row's ghosts are copies of the whole row, number and label together,
+   so they have to be laid out on the same two columns or the number stacks
+   on top of the label. Nothing else on the page needs this, because nothing
+   else that tears has a layout inside it. */
+.toc-item > .gh {
+  display: grid; grid-template-columns: 28px 1fr;
+  align-items: baseline; gap: 10px;
+}
+/* The label clips its own overflow for the ellipsis, which would also clip
+   the ghost's throw. The ghosts are the one copy that can spill. */
+.gh .toc-item-t { overflow: visible; }
 /* The active marker draws itself left-to-right instead of blinking on,
    which reads as the reader's position sliding down the list. Kept to a
    1px rule and 260ms — scroll-spy retriggers this constantly, so it has
    to stay in the background. */
 .toc-item::after {
   content: '';
-  position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
+  /* 2px, not 1. A halo is proportional to the area emitting it, and this
+     line is the one thing in the row with any length to it. At 1px it was
+     throwing half the light of the nav caret, which is a solid 5x11 block
+     of the same accent — the nav looked lit and this looked tinted largely
+     because of that. Doubling the source is cheaper than doubling the
+     shadow alphas, which would just make the halo muddy. */
+  position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
   background: var(--project-accent, var(--accent));
   transform: scaleX(0); transform-origin: left center;
-  transition: transform 0.26s cubic-bezier(0.22,1,0.36,1);
+  /* Zeroed shadows rather than `none`, for the same reason the nav labels
+     carry four of them: box-shadow cannot interpolate to or from `none`, so
+     without a placeholder of the same count the bloom would snap off at the
+     end of the transition instead of decaying with the rule. */
+  box-shadow: 0 0 0 rgba(0,0,0,0), 0 0 0 rgba(0,0,0,0);
+  transition: transform 0.26s cubic-bezier(0.22,1,0.36,1),
+              box-shadow 0.26s linear;
 }
-.toc-item.active::after { transform: scaleX(1); }
+.toc-item.active::after {
+  transform: scaleX(1);
+  /* The rule carries most of the glow. It runs the full width of the row,
+     where the number is two digits of 9px type, and a halo is only ever as
+     strong as the area emitting it. Two radii, not one, so the falloff has a
+     shoulder instead of a single flat ring. */
+  box-shadow:
+    0 0 8px  color-mix(in srgb, var(--toc-glow) 62%, transparent),
+    0 0 22px color-mix(in srgb, var(--toc-glow) 26%, transparent);
+  /* And it arrives as an event rather than a fade.
+
+     The nav's bloom lands in 0ms and decays over 420, so what you notice is
+     the hit. This was easing up over 260ms linear, which is slow enough that
+     a low-alpha halo crosses the eye's change-detection threshold without
+     ever tripping it — the glow was there, but nothing happened. The peak
+     sits at 45% of the run, which is about where the rule finishes drawing
+     itself, so the line completing and the bloom cresting are one gesture
+     instead of two. Then it falls back to the resting values above, which is
+     what the transition picks up from when the row stops being active. */
+  animation: tocRuleBloom 560ms cubic-bezier(0.22,1,0.36,1) 1;
+}
+@keyframes tocRuleBloom {
+  0%   { box-shadow: 0 0 0 color-mix(in srgb, var(--toc-glow) 0%, transparent),
+                     0 0 0 color-mix(in srgb, var(--toc-glow) 0%, transparent); }
+  45%  { box-shadow: 0 0 14px color-mix(in srgb, var(--toc-glow) 95%, transparent),
+                     0 0 40px color-mix(in srgb, var(--toc-glow) 52%, transparent); }
+  100% { box-shadow: 0 0 8px  color-mix(in srgb, var(--toc-glow) 62%, transparent),
+                     0 0 22px color-mix(in srgb, var(--toc-glow) 26%, transparent); }
+}
 @media (prefers-reduced-motion: reduce) {
   .toc-item::after { transition: none; }
+  /* The resting bloom stays — it is a colour, not a movement. Only the
+     overshoot goes, since that one is purely an event. */
+  .toc-item.active::after { animation: none; }
 }
 .toc-item-n {
   font-family: var(--font-mono); font-size: 9px;
   letter-spacing: 0.2em;
   color: rgba(232,228,220,0.3);
-  transition: color 0.2s;
+  text-shadow:
+    0 0 0 rgba(232,228,220,0),
+    0 0 0 rgba(0,0,0,0),
+    0 0 0 rgba(0,0,0,0),
+    0 0 0 rgba(0,207,255,0);
+  transition: color 0.2s, text-shadow 0.26s linear;
 }
 .toc-item-t {
   line-height: 1.35;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  /* Four zeroed placeholders so the lit state below has something to
+     interpolate against, same reason the nav labels carry four. */
+  text-shadow:
+    0 0 0 rgba(232,228,220,0),
+    0 0 0 rgba(0,0,0,0),
+    0 0 0 rgba(0,0,0,0),
+    0 0 0 rgba(0,207,255,0);
+  transition: text-shadow 0.26s linear;
 }
 .toc-item.active {
   color: var(--text);
 }
-.toc-item.active .toc-item-n { color: var(--project-accent, var(--accent)); }
+/* The number is the other half of the lit pair, and the same four-layer
+   bloom the nav labels use: a near-opaque 1px core that sharpens the glyph
+   edge, two of the glow at different radii so the falloff has a shoulder
+   rather than one flat ring, and a wide cold cyan under all of it. The cyan
+   is what stops this reading as a plain tinted number — it sits barely above
+   threshold, but the eye picks up the temperature split and the digit starts
+   looking lit.
+
+   No overshoot on this one. The tear already fires here: ghCueCore drops the
+   number to 12% and brings it back in 170ms at the same moment the row goes
+   active, so the arrival is marked. Stacking a bloom pulse on top would be
+   two animations competing for the same 9px of type. */
+.toc-item.active .toc-item-n {
+  color: var(--project-accent, var(--accent));
+  text-shadow:
+    0 0 1px  rgba(232,228,220,0.45),
+    0 0 8px  color-mix(in srgb, var(--toc-glow) 60%, transparent),
+    0 0 20px color-mix(in srgb, var(--toc-glow) 28%, transparent),
+    0 0 34px rgba(0,207,255,0.12);
+}
+/* And the label, which is the thing that was actually missing.
+
+   The row had the number lit and the rule lit and the label left plain, so
+   the only parts of it throwing any light were two digits of 9px type and a
+   hairline. The nav wins this comparison because the whole word glows: a
+   fourteen-character label is an order of magnitude more emitting area than
+   `05`, and area is most of what makes a halo legible.
+
+   These are the nav's own four layers and its own four alphas, with only
+   the colour swapped, so the two states are the same effect rather than two
+   effects that resemble each other. Nothing here is turned up past the nav;
+   the row just stopped withholding most of its surface. */
+.toc-item.active .toc-item-t {
+  text-shadow:
+    0 0 1px  rgba(232,228,220,0.45),
+    0 0 8px  color-mix(in srgb, var(--toc-glow) 50%, transparent),
+    0 0 22px color-mix(in srgb, var(--toc-glow) 20%, transparent),
+    0 0 38px rgba(0,207,255,0.10);
+}
+/* The number sets its own colour twice, plainly and again when the row is
+   active, and inside a ghost either one beats the band's. The row would come
+   out half torn: the label shearing cyan and red while the number sat still
+   in grey, or in the project accent on the active row. The copies take the
+   band's colour throughout. This has to sit below both rules it is undoing,
+   since it only matches as hard as the second of them.
+
+   The bloom goes with it. A ghost is a displaced copy of the row thrown a
+   few pixels sideways; give it a halo and the two copies' halos overlap in
+   the gap between them and fill it in, which is the one thing a tear cannot
+   afford — the whole effect is that the glyphs do not line up, and a glow
+   smears the misalignment back together. The ghosts stay flat. */
+.toc-item > .gh .toc-item-n,
+.toc-item > .gh .toc-item-t { color: inherit; text-shadow: none; }
 .toc-head {
   padding-bottom: 22px;
   margin-bottom: 22px;
@@ -2484,30 +3146,128 @@ footer {
 .fcredits { width: 100%; border-top: 1px solid var(--border); margin-top: 14px; padding-top: 14px; font-family: var(--font-mono); font-size: 8px; letter-spacing: 0.15em; color: var(--muted); text-transform: uppercase; }
 .fcopy { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.2em; color: var(--muted); text-transform: uppercase; }
 
-/* GLITCH TEXT */
-.glitch { position: relative; display: inline-block; }
-.glitch::before, .glitch::after {
-  content: attr(data-t); position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+/* ── GLITCH TEXT ──
+   The hero name's tear, made reusable, so every display heading on the page
+   carries the same mark. Add `glitch` to a heading and the script near the
+   nav icon tear gives it two clones of its own text; nothing else is needed.
+
+   Two things changed from the version this replaces.
+
+   It is clones rather than ::before / ::after with content: attr(data-t).
+   That duplicated every headline into an attribute that then had to be kept
+   in step with the markup by hand, and it already wasn't: the contact
+   heading's attribute read "LET'S WORK TOGETHER" on one line while the real
+   heading carries a <br>, so the two bands laid out over text that wasn't
+   where they were. Worse, .glitch::after and .contact-title::after are the
+   same pseudo-element, and .glitch won on source order, which quietly took
+   the red rule out from under that heading. Clones have neither problem:
+   they are the heading's own markup, so they wrap where it wraps, and they
+   leave both pseudo-elements free. It is also how the two tears already on
+   the page are built — the nav's .nl-gh strips and the hero's <use> copies.
+
+   And it fires once per 9s on stepped keyframes instead of twice per 4s on a
+   tween, which is the hero's timing. A glitch that eases is a slide, and one
+   that returns every four seconds is a loop you start waiting for. */
+   There are two triggers, because the page has two kinds of text worth
+   tearing and they do not want the same one.
+
+     .glitch      loops. For display headings, where the tear is atmosphere:
+                  it fires on its own and you catch it or you don't.
+     .glitch-cue  fires once, on hover and when the element gains .active.
+                  For small interface text, where the tear is a reply — it
+                  marks the moment the thing changed, then gets out of the
+                  way. Same build, 170ms instead of 9s.
+
+   A loop on interface text would be sixteen ghosts animating forever inside
+   a scrolling panel for no reason, and the one-shot on a heading would mean
+   the heading only ever tears when you happen to point at it. */
+.glitch, .glitch-cue { position: relative; }
+.gh {
+  position: absolute; left: 0; top: 0; width: 100%;
+  pointer-events: none; opacity: 0;
+  /* An absolutely positioned child is placed against the padding box, so on
+     anything with padding the copy would sit above and left of the text it
+     is meant to cover. Taking the parent's padding and measuring the width
+     the same way it does puts the two content boxes on each other. The
+     headings have no padding and are unaffected; the sidebar rows have 9px
+     of it and would have been 9px out. */
+  padding: inherit; box-sizing: border-box;
 }
-.glitch::before {
-  color: var(--accent3); clip-path: polygon(0 0,100% 0,100% 35%,0 35%);
-  animation: g1 4s infinite;
+.gh-a { color: var(--accent3); clip-path: inset(0 0 53% 0); }
+.gh-b { color: var(--accent);  clip-path: inset(47% 0 0 0); }
+
+/* 47/53 rather than a clean 50/50, so the halves overlap by a few percent.
+   Split exactly down the middle and a hairline of untouched text shows along
+   the seam. Same numbers as the hero.
+
+   On anything the author broke into lines the band is cut per line instead.
+   The hero's name is one line, so a band at half its height runs through the
+   letterforms and the word shears. Two of these headings are two lines, and
+   one band across the block would land in the gap between them: the top line
+   would go cyan whole, the bottom red whole, and it would read as coloured
+   text rather than as torn text. The builder only adds `is-lines` when it
+   actually found a <br>, so single-line text keeps the simpler one-box clip
+   and anything with a layout of its own — the sidebar's two-column rows —
+   is left alone to keep it. */
+.gh.is-lines { clip-path: none; }
+.gh-l { display: block; }
+.gh-a.is-lines .gh-l { clip-path: inset(0 0 53% 0); }
+.gh-b.is-lines .gh-l { clip-path: inset(47% 0 0 0); }
+
+.glitch > .gh-a { animation: gtxA 9s steps(1, end) infinite; }
+.glitch > .gh-b { animation: gtxB 9s steps(1, end) infinite; }
+/* The throw is in em, so it is a fraction of the glyph rather than a number
+   of pixels, and one pair of keyframes covers every size these headings take
+   between 375px and desktop without a per-heading multiplier. A tear is a
+   proportion of the letterform; at 48px a 13px throw is a different effect
+   from the same 13px at 120px. */
+@keyframes gtxA {
+  0%, 28.7%, 100% { transform: none;                                opacity:  0; }
+  26%             { transform: translate3d(-0.112em, -0.012em, 0);   opacity:  1; }
+  26.9%           { transform: translate3d( 0.075em,  0.012em, 0);   opacity: .9; }
+  27.8%           { transform: translate3d(-0.037em,  0,       0);   opacity: .6; }
 }
-.glitch::after {
-  color: var(--accent); clip-path: polygon(0 65%,100% 65%,100% 100%,0 100%);
-  animation: g2 4s infinite;
+@keyframes gtxB {
+  0%, 29.2%, 100% { transform: none;                                opacity:  0; }
+  26.45%          { transform: translate3d( 0.125em,  0.012em, 0);   opacity:  1; }
+  27.35%          { transform: translate3d(-0.075em, -0.012em, 0);   opacity: .9; }
+  28.25%          { transform: translate3d( 0.037em,  0,       0);   opacity: .6; }
 }
-@keyframes g1 {
-  0%,88%,100%{transform:none;opacity:0;}
-  89%{transform:translateX(-3px);opacity:0.9;}
-  91%{transform:translateX(2px);opacity:0.7;}
-  93%{opacity:0;}
+/* The bands land ~0.45% of the loop apart, which at 9s is about 40ms, so the
+   top half is already out before the bottom half goes. Firing them together
+   shifts the whole heading sideways instead of shearing it. */
+
+/* ── The one-shot ──
+   Resolves in three jumps like a signal re-syncing rather than sliding back,
+   which is the nav icons' timing and the only timing a 150ms tear can have
+   without looking like a smear.
+
+   Throws are much larger in em here than the headings' are, because these
+   run at 10px: 0.112em of a 10px glyph is a pixel, and a one-pixel shift is
+   a rendering artefact, not a tear. Proportion is the wrong model at text
+   sizes this small, so these are tuned to land at the 5-6px the nav labels
+   use and left there.
+
+   The real text drops back while the ghosts are out, so the peak frame reads
+   as displaced text rather than text with copies stacked on it. Without it
+   the bands just double the glyphs and a 10px row turns to mush. :not(.gh)
+   picks the row's own children and not the ghosts' copies of them. */
+@keyframes ghCueA    { 0% { opacity: .95; transform: translate3d(-0.5em, 0, 0); } 100% { opacity: 0; transform: none; } }
+@keyframes ghCueB    { 0% { opacity: .95; transform: translate3d( 0.6em, 0, 0); } 100% { opacity: 0; transform: none; } }
+@keyframes ghCueCore { 0% { opacity: .12; } 100% { opacity: 1; } }
+
+.glitch-cue.active > .gh-a { animation: ghCueA 170ms steps(3, end) 1; }
+.glitch-cue.active > .gh-b { animation: ghCueB 170ms steps(3, end) 1; }
+.glitch-cue.active > :not(.gh) { animation: ghCueCore 170ms steps(3, end) 1; }
+@media (hover: hover) {
+  .glitch-cue:hover > .gh-a { animation: ghCueA 170ms steps(3, end) 1; }
+  .glitch-cue:hover > .gh-b { animation: ghCueB 170ms steps(3, end) 1; }
+  .glitch-cue:hover > :not(.gh) { animation: ghCueCore 170ms steps(3, end) 1; }
 }
-@keyframes g2 {
-  0%,91%,100%{transform:none;opacity:0;}
-  92%{transform:translateX(3px);opacity:0.9;}
-  94%{transform:translateX(-2px);opacity:0.7;}
-  96%{opacity:0;}
+
+@media (prefers-reduced-motion: reduce) {
+  .gh { animation: none !important; opacity: 0 !important; }
+  .glitch-cue > :not(.gh) { animation: none !important; opacity: 1 !important; }
 }
 
 /* RESPONSIVE */
@@ -3555,8 +4315,8 @@ body.shiny .ns-close:hover { background: rgba(0,212,212,0.1); }
     </svg>
   </a>
   <ul class="nav-links">
-    <li><a href="#works" class="nav-filter" data-f="ux" data-crt>UX / Product</a></li>
-    <li><a href="#works" class="nav-filter" data-f="visual" data-crt>3D &amp; Visual Identity</a></li>
+    <li><a href="#works" data-crt>Selected Work</a></li>
+    <li><a href="/exploration" data-crt>Exploration</a></li>
     <li><a href="resume/Rafael-Sanchez-Resume.pdf" target="_blank" rel="noopener" data-crt>Resume</a></li>
     <li><a href="#contact" data-crt>Contact</a></li>
   </ul>
@@ -3564,11 +4324,13 @@ body.shiny .ns-close:hover { background: rgba(0,212,212,0.1); }
     <span></span><span></span><span></span>
   </button>
   <div class="nav-social">
-    <a href="https://www.behance.net/rafaelcarbajal3" target="_blank" rel="noopener noreferrer" aria-label="Behance">
+    <!-- GitHub — Feather Icons (MIT, © Cole Bemis). Verbatim path from the
+         upstream repo, with stroke-width dropped from Feather's default 2 to
+         the 1.5 the rest of this set uses. The LinkedIn and Instagram marks
+         below are also unmodified Feather; Mail is Lucide's newer envelope. -->
+    <a href="https://github.com/" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="2" y="2" width="20" height="20" rx="4"/>
-        <path d="M9 8h3.5a2 2 0 0 1 0 4H9V8z"/>
-        <path d="M9 12h4a2.25 2.25 0 0 1 0 4.5H9V12z"/>
+        <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/>
       </svg>
     </a>
     <a href="https://www.linkedin.com/in/rafael-carbajal-956485285" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
@@ -3602,13 +4364,13 @@ body.shiny .ns-close:hover { background: rgba(0,212,212,0.1); }
       <line x1="17" y1="3" x2="3" y2="17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
     </svg>
   </button>
-  <a href="#works" class="nav-filter mob-link" data-f="ux">UX / Product</a>
-  <a href="#works" class="nav-filter mob-link" data-f="visual">3D &amp; Visual Identity</a>
+  <a href="#works" class="mob-link">Selected Work</a>
+  <a href="/exploration" class="mob-link">Exploration</a>
   <a href="resume/Rafael-Sanchez-Resume.pdf" class="mob-link" target="_blank" rel="noopener">Resume</a>
   <a href="#contact" class="mob-link">Contact</a>
   <div class="mobile-menu-social">
-    <a href="https://www.behance.net/rafaelcarbajal3" target="_blank" rel="noopener noreferrer" aria-label="Behance">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="4"/><path d="M9 8h3.5a2 2 0 0 1 0 4H9V8z"/><path d="M9 12h4a2.25 2.25 0 0 1 0 4.5H9V12z"/></svg>
+    <a href="https://github.com/" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
     </a>
     <a href="https://www.linkedin.com/in/rafael-carbajal-956485285" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
@@ -3828,27 +4590,21 @@ body.shiny .ns-close:hover { background: rgba(0,212,212,0.1); }
 
 <!-- WORKS -->
 <section id="works" style="padding-top:80px;">
-  <div class="section-label">Selected Works</div>
-  <h2 class="section-title reveal">PROJECTS</h2>
-
-  <div class="works-filter reveal">
-    <button class="fbtn active" data-f="all">All</button>
-    <button class="fbtn" data-f="ux">UX / Product</button>
-    <button class="fbtn" data-f="visual">3D &amp; Visual Identity</button>
-  </div>
+  <div class="section-label">Projects</div>
+  <h2 class="section-title reveal">SELECTED WORK</h2>
 
   <!-- ═ PROJECT GRID ══════════════════════════════════════════════════
        To add a project: copy any .pcard block, add it at the end before
        </div></section>, and pick a span so the row sums to 12.
        Span reference: 3=narrow  4=standard  5=wide  6=half  7=feature  8=large
-       data-id sets card color theme - data-f sets which filters show it
+       data-id sets the card colour theme.
   ══════════════════════════════════════════════════════════════════════ -->
   <div class="projects-grid">
 
     <!-- ROW 1–2: feature left + two stacked right -->
     <!-- Snapchat Resources — biggest project to date. Case study is
          intentionally minimal (under wraps); see PROJECTS.resources below. -->
-    <div class="pcard feature reveal" data-project="resources" data-id="snapyellow" data-f="ux"
+    <div class="pcard feature reveal" data-project="resources" data-id="snapyellow"
          style="grid-column:span 8; grid-row:span 2;">
       <div class="card-bg" style="background-image:url(images/SnapR_Thumbnail.png); background-size:contain; background-position:center 38%; background-repeat:no-repeat;"></div>
       <div class="card-ov"></div><div class="card-glitch"></div>
@@ -3857,10 +4613,11 @@ body.shiny .ns-close:hover { background: rgba(0,212,212,0.1); }
       <div class="card-info">
         <div class="card-cat">Product / UX</div>
         <div class="card-name">RESOURCES ON SNAPCHAT</div>
+        <div class="card-desc">Find help on Snapchat by describing the problem, not the program.</div>
       </div>
     </div>
 
-    <div class="pcard reveal d1" data-project="pantri" data-id="pantri" data-f="ux"
+    <div class="pcard reveal d1" data-project="pantri" data-id="pantri"
          style="grid-column:span 4;">
       <div class="card-bg" style="background-image:url(images/pantri-thumb.jpg);"></div>
       <div class="card-ov"></div><div class="card-glitch"></div>
@@ -3868,10 +4625,11 @@ body.shiny .ns-close:hover { background: rgba(0,212,212,0.1); }
       <div class="card-info">
         <div class="card-cat">Product Design</div>
         <div class="card-name">PANTRI</div>
+        <div class="card-desc">Scan a receipt and it works out what you have and what to cook.</div>
       </div>
     </div>
 
-    <div class="pcard reveal d2" data-project="pixelgame" data-id="game" data-f="ux visual" data-mobile-bg="images/callisto-mobile.jpg"
+    <div class="pcard reveal d2" data-project="pixelgame" data-id="game" data-mobile-bg="images/callisto-mobile.jpg"
          style="grid-column:span 4;">
       <div class="card-bg" style="overflow:hidden;">
         <video autoplay muted loop playsinline preload="none" poster="images/callisto-result1.jpg"
@@ -3884,11 +4642,12 @@ body.shiny .ns-close:hover { background: rgba(0,212,212,0.1); }
       <div class="card-info">
         <div class="card-cat">UX / Game Design</div>
         <div class="card-name">CALLISTO'S RETRIBUTION</div>
+        <div class="card-desc">A browser game of short, brutal runs hiding a much bigger story.</div>
       </div>
     </div>
 
     <!-- ROW 3: (5+4+3=12) ordered by impressiveness -->
-    <div class="pcard reveal" data-project="nibble" data-id="cyan" data-f="ux"
+    <div class="pcard reveal" data-project="nibble" data-id="cyan"
          style="grid-column:span 5;">
       <video class="card-bg" autoplay muted loop playsinline preload="none"
              src="images/nibble-home.mp4" poster="images/nibble-home-poster.jpg"
@@ -3898,10 +4657,11 @@ body.shiny .ns-close:hover { background: rgba(0,212,212,0.1); }
       <div class="card-info">
         <div class="card-cat">AI / Systems</div>
         <div class="card-name">NIBBLE AI ASSISTANT</div>
+        <div class="card-desc">An assistant that knows every project and which to open.</div>
       </div>
     </div>
 
-    <div class="pcard reveal d1" data-project="herway" data-id="ux" data-f="ux" data-mobile-bg="images/herway-mobile.jpg"
+    <div class="pcard reveal d1" data-project="herway" data-id="ux" data-mobile-bg="images/herway-mobile.jpg"
          style="grid-column:span 4;">
       <div class="card-bg" style="background-image:url(images/herway-thumb.jpg); background-position: left center;"></div>
       <div class="card-ov"></div><div class="card-glitch"></div>
@@ -3909,10 +4669,11 @@ body.shiny .ns-close:hover { background: rgba(0,212,212,0.1); }
       <div class="card-info">
         <div class="card-cat">UX / Interaction</div>
         <div class="card-name">HER-WAY</div>
+        <div class="card-desc">A transit app where safety comes from riders, not an alert button.</div>
       </div>
     </div>
 
-    <div class="pcard reveal d2" data-project="dreamwave" data-id="green" data-f="visual" data-mobile-bg="images/AltThumbGBY2K.jpg"
+    <div class="pcard reveal d2" data-project="dreamwave" data-id="green" data-mobile-bg="images/AltThumbGBY2K.jpg"
          style="grid-column:span 3;">
       <video class="card-bg" autoplay muted loop playsinline preload="none" src="images/glitterbomb-thumb.mp4" poster="images/glitterbomb-model.png"></video>
       <div class="card-ov"></div><div class="card-glitch"></div>
@@ -3920,6 +4681,7 @@ body.shiny .ns-close:hover { background: rgba(0,212,212,0.1); }
       <div class="card-info">
         <div class="card-cat">Creative Tools / 3D</div>
         <div class="card-name">DREAMWAVE STUDIO</div>
+        <div class="card-desc">Make 3D models look like they came off an old game console.</div>
       </div>
     </div>
 
@@ -3928,7 +4690,7 @@ body.shiny .ns-close:hover { background: rgba(0,212,212,0.1); }
          card here and drop its `hidden: true` flag to bring one back.
          Row math if all of these return: (7+5=12) then (5+4+3=12).
 
-    <div class="pcard reveal" data-project="velisar" data-id="visual" data-f="ux"
+    <div class="pcard reveal" data-project="velisar" data-id="visual"
          data-mobile-bg="images/VelisarAlt.png"
          style="grid-column:span 7;">
       <div class="card-bg">
@@ -3945,7 +4707,7 @@ body.shiny .ns-close:hover { background: rgba(0,212,212,0.1); }
       </div>
     </div>
 
-    <div class="pcard reveal d1" data-project="flipsketch" data-id="sketch" data-f="ux"
+    <div class="pcard reveal d1" data-project="flipsketch" data-id="sketch"
          data-mobile-bg="images/FlipAlt.png"
          style="grid-column:span 5;">
       <video class="card-bg" autoplay muted loop playsinline preload="none" src="images/flipsketch-thumb.mp4" poster="images/flipsketch-poster.jpg"></video>
@@ -3960,18 +4722,24 @@ body.shiny .ns-close:hover { background: rgba(0,212,212,0.1); }
     -->
 
     <!-- ROW 4-5: Design Exploration feature + Shiroi Black & ModuleCraft stacked -->
-    <div class="pcard feature reveal" data-project="throughlens" data-id="photo" data-f="visual"
+    <!-- The one card that leaves the page instead of opening a modal. data-href
+         is read by the .pcard click handler, which escapes before it looks the
+         id up in PROJECTS. data-project is kept because the colour theme, the
+         background rotation below and Nibble's ordering all key off it. -->
+    <div class="pcard feature reveal" data-project="throughlens" data-id="photo"
+         data-href="/exploration"
          style="grid-column:span 8; grid-row:span 2;">
       <div class="card-bg" style="background-image:url(images/gw-hicollage.jpg); background-position: center 22%;"></div>
       <div class="card-ov"></div><div class="card-glitch"></div>
       <div class="card-arr">↗&#xFE0E;</div>
       <div class="card-info">
-        <div class="card-cat">Photography</div>
+        <div class="card-cat">Archive</div>
         <div class="card-name">DESIGN EXPLORATION</div>
+        <div class="card-desc">Photography, collage and side quests, not case studies.</div>
       </div>
     </div>
 
-    <div class="pcard reveal d1" data-project="shiroiblock" data-id="visual" data-f="visual" data-mobile-bg="images/shiroi-mobile.jpg" data-mobile-bg-pos="55% center"
+    <div class="pcard reveal d1" data-project="shiroiblock" data-id="visual" data-mobile-bg="images/shiroi-mobile.jpg" data-mobile-bg-pos="55% center"
          style="grid-column:span 4;">
       <video class="card-bg" autoplay muted loop playsinline preload="none" src="images/shiroi-thumb.mp4" poster="images/shiroi-thumb-poster.jpg"></video>
       <div class="card-ov"></div><div class="card-glitch"></div>
@@ -3979,10 +4747,11 @@ body.shiny .ns-close:hover { background: rgba(0,212,212,0.1); }
       <div class="card-info">
         <div class="card-cat">Visual Identity</div>
         <div class="card-name">SHIROI BLACK</div>
+        <div class="card-desc">A fashion identity where hand-drawn gothic meets studio photography.</div>
       </div>
     </div>
 
-    <div class="pcard reveal d2" data-project="modulecraft" data-id="lblue" data-f="ux visual" data-mobile-bg="images/modulecraft-mobile.jpg"
+    <div class="pcard reveal d2" data-project="modulecraft" data-id="lblue" data-mobile-bg="images/modulecraft-mobile.jpg"
          style="grid-column:span 4;">
       <div class="card-bg" style="background-image:url(images/modulecraft-thumb.jpg);"></div>
       <div class="card-ov"></div><div class="card-glitch"></div>
@@ -3990,13 +4759,14 @@ body.shiny .ns-close:hover { background: rgba(0,212,212,0.1); }
       <div class="card-info">
         <div class="card-cat">Product Design</div>
         <div class="card-name">MODULECRAFT</div>
+        <div class="card-desc">A cardboard chair that holds an adult. No glue, screws, or tools.</div>
       </div>
     </div>
 
     <!-- BENCHED — see the note above. ModuleCraft moved up into the slot Juno Merced
          held, at span 4 instead of its old span 5.
 
-    <div class="pcard reveal d2" data-project="junomerced" data-id="illus" data-f="visual"
+    <div class="pcard reveal d2" data-project="junomerced" data-id="illus"
          style="grid-column:span 4;">
       <div class="card-bg" style="background-image:url(images/img_05.jpg); background-position: center 15%;"></div>
       <div class="card-ov"></div><div class="card-glitch"></div>
@@ -4007,7 +4777,7 @@ body.shiny .ns-close:hover { background: rgba(0,212,212,0.1); }
       </div>
     </div>
 
-    <div class="pcard reveal d1" data-project="cloudcup" data-id="yellow" data-f="ux visual"
+    <div class="pcard reveal d1" data-project="cloudcup" data-id="yellow"
          style="grid-column:span 4;">
       <div class="card-bg" style="background-image:url(images/cloudcup-thumb.jpg); background-size:cover; background-position:center;"></div>
       <div class="card-ov"></div><div class="card-glitch"></div>
@@ -4018,7 +4788,7 @@ body.shiny .ns-close:hover { background: rgba(0,212,212,0.1); }
       </div>
     </div>
 
-    <div class="pcard reveal d2" data-project="signify" data-id="teal" data-f="ux"
+    <div class="pcard reveal d2" data-project="signify" data-id="teal"
          style="grid-column:span 3;">
       <div class="card-bg" style="background-image:url(images/signify-thumb.jpg);"></div>
       <div class="card-ov"></div><div class="card-glitch"></div>
@@ -4099,11 +4869,11 @@ body.shiny .ns-close:hover { background: rgba(0,212,212,0.1); }
 <section id="contact">
   <div class="contact-bg">CONTACT</div>
   <div class="section-label centered" style="justify-content:center;">Get in touch</div>
-  <h2 class="contact-title glitch reveal" data-t="LET'S WORK TOGETHER">LET'S WORK<br>TOGETHER</h2>
+  <h2 class="contact-title glitch reveal">LET'S WORK<br>TOGETHER</h2>
   <p class="contact-sub reveal">Open to collaborations and creative opportunities.</p>
   <a href="#" class="contact-email reveal" data-mailto data-mailto-text></a>
   <div class="contact-socials reveal">
-    <a href="https://www.behance.net/rafaelcarbajal3" class="csoc" target="_blank" rel="noopener noreferrer">Behance</a>
+    <a href="https://github.com/" class="csoc" target="_blank" rel="noopener noreferrer">GitHub</a>
     <a href="https://www.linkedin.com/in/rafael-carbajal-956485285" class="csoc" target="_blank" rel="noopener noreferrer">LinkedIn</a>
     <a href="https://www.instagram.com/ren_azarias?igsh=NTc4MTIwNjQ2YQ%3D%3D&utm_source=qr" class="csoc" target="_blank" rel="noopener noreferrer">Instagram</a>
   </div>
@@ -4195,7 +4965,69 @@ body.shiny .ns-close:hover { background: rgba(0,212,212,0.1); }
   </div>
 </div>
 
+<!-- Archive data for /exploration. Read here only by the Design Exploration
+     card's crossfade, which rotates through the items flagged `card: true`. -->
+<script src="js/exploration-data.js"></script>
+
 <script type="text/javascript">
+/* ═══════════════════════════════
+   INPUT MODALITY
+   Which focus rings the stylesheet is allowed to draw.
+
+   :focus-visible is the obvious tool and it is the wrong one for the two
+   places that move focus in code. Safari counts a programmatic focus() as a
+   keyboard focus, so the ring meant for keyboard users was showing up after
+   an ordinary mouse click: on the lightbox close button the moment it opened,
+   and on the gallery cell the lightbox hands focus back to when it closes.
+   Chrome hides it because it carries the last real interaction forward.
+
+   So the modality is tracked here, and those rings are gated on
+   html.nav-keys. Nobody navigating by key loses anything; the mouse stops
+   being mistaken for a keyboard. Everything else on the page is still on
+   :focus-visible, because nothing else has its focus set for it.
+═══════════════════════════════ */
+(function() {
+  var root = document.documentElement;
+  document.addEventListener('keydown', function(e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'Tab' || e.key === 'Escape' || e.key === 'Enter' ||
+        e.key === ' ' || e.key.indexOf('Arrow') === 0) {
+      root.classList.add('nav-keys');
+    }
+  }, true);
+  document.addEventListener('pointerdown', function() {
+    root.classList.remove('nav-keys');
+  }, true);
+})();
+</script>
+
+<script type="text/javascript">
+/* ═══════════════════════════════
+   FILE:// LINK FALLBACK
+   Served over http(s) the site uses clean root-relative addresses — /exploration,
+   /#works — and Vercel rewrites them onto the right file. Opened straight off the
+   disk there is no site root, so those same addresses resolve against the
+   filesystem root and dead-end. Rewriting them to real relative paths in that one
+   case keeps the pretty URLs in production and a working page locally.
+═══════════════════════════════ */
+if (location.protocol === 'file:') (function() {
+  function rel(href) {
+    if (!href || href.charAt(0) !== '/') return href;
+    var hash = '', i = href.indexOf('#');
+    if (i > -1) { hash = href.slice(i); href = href.slice(0, i); }
+    var p = href.slice(1);
+    if (!p) p = 'index.html';
+    else if (p.indexOf('.') === -1) p += '.html';
+    return p + hash;
+  }
+  document.querySelectorAll('a[href^="/"]').forEach(function(a) {
+    a.setAttribute('href', rel(a.getAttribute('href')));
+  });
+  document.querySelectorAll('[data-href^="/"]').forEach(function(el) {
+    el.setAttribute('data-href', rel(el.getAttribute('data-href')));
+  });
+})();
+
 /* ═══════════════════════════════
    PROJECT DATA
    To add a project:
@@ -5181,67 +6013,6 @@ function drawJittered(stroke) {
       { reflection: true, body: "This project made it clear how different it is to design something that has to physically work. Ideas that seem simple on paper quickly become more complex once they have to hold weight, stay stable, and be comfortable. Prototyping became an important tool because it was the only way to understand what actually worked and what didn't. Working with constraints also changed how decisions were made. Limiting the design to interlocking cardboard meant every choice had to contribute to structure and stability. There was less room for guesswork, and more focus on testing and adjusting. It also showed how important it is to design around real priorities. Feedback made it clear that comfort and durability mattered most, so those had to guide the direction, even when it meant making compromises. More than anything, this project was about turning an idea into something that can actually be used, not just something that works conceptually." }
     ]
   },
-  throughlens: {
-    contribution: "Created the photography, graphic compositions, and visual experiments shown in this collection.",
-    tag: "Graphic Design - Photography",
-    title: "DESIGN EXPLORATION",
-    duration: "2023–2026", role: "Designer / Photographer",
-    tools: "Photoshop, Illustrator, InDesign, Lightroom",
-    context: "Personal Work",
-    accent: "linear-gradient(90deg,#003566,#0077cc)",
-    pdf: "",
-    cover: {
-      subtitle: "A project doesn't need to become a full case study to be worth showing. Here are a few other pieces of work I'm proud of."
-    },
-    images: [],
-    sections: [
-
-      /* All three grids follow the same shape: one tall hero at span 7 / 2 rows,
-         then the rest in short 1-row cells. Short cells crop far less than tall
-         narrow ones, which is why this reads better than a row of 2-row columns.
-
-         card:true opts an item into the homepage thumbnail's crossfade rotation
-         (see the "DESIGN EXPLORATION CARD" script). It's a curation gate, not
-         automatic — only flag shots that read well as a wide, dimmed background
-         with type over them. Always pair it with an explicit cardPos ("top" or
-         "center", same convention as the other .pcard background-position
-         tweaks) so the crop is a deliberate choice per image, not a guess —
-         defaults to "top" only if cardPos is left off. */
-
-      { gallery: true, n:"01", t:"PHOTOGRAPHY", tocLabel:"Photography",
-        b: "A project doesn't need to become a full case study to be worth showing. Here are a few other pieces of work I'm proud of.",
-        items: [
-          { src:"images/photo_snowy.jpg",    span:7, rows:2, title:"", desc:"", card:true, cardPos:"center" },
-          { src:"images/photo_lake.jpg",     span:5, rows:1, title:"", desc:"", card:true, cardPos:"center" },
-          { src:"images/photo_forest.jpg",   span:5, rows:1, title:"", desc:"", card:true, cardPos:"center" },
-          { src:"images/photo_street.jpg",   span:4, rows:1, title:"", desc:"", card:true, cardPos:"center" },
-          { src:"images/photo_shop.jpg",     span:4, rows:1, title:"", desc:"", card:true, cardPos:"center" },
-          { src:"images/photo_triangle.jpg", span:4, rows:1, title:"", desc:"", card:true, cardPos:"center" }
-        ]
-      },
-
-      { gallery: true, n:"02", t:"GRAPHIC WORK", tocLabel:"Graphic work",
-        items: [
-          { src:"images/gw-hicollage.jpg",   span:7, rows:2, title:"", desc:"", card:true, cardPos:"top" },
-          { src:"images/gw-hicollage2.jpg",  span:5, rows:1, title:"", desc:"", card:true, cardPos:"bottom" },
-          { src:"images/gw-digicollage.jpg", span:5, rows:1, title:"", desc:"" },
-          { src:"images/gw-gemini.jpg",  span:4, rows:1, title:"", desc:"" },
-          { src:"images/gw-siega.jpg",   span:4, rows:1, title:"", desc:"", card:true, cardPos:"center" },
-          { src:"images/gw-cartoon.jpg", span:4, rows:1, title:"", desc:"", card:true, cardPos:"top" }
-        ]
-      },
-
-      { gallery: true, n:"03", t:"SIDE QUESTS", tocLabel:"Side quests",
-        items: [
-          { src:"images/sq-mando.jpg",  span:7, rows:2, title:"", desc:"", card:true, cardPos:"top" },
-          { src:"images/sq-prime.jpg",  span:5, rows:1, title:"", desc:"", card:true, cardPos:"center" },
-          { vid:"videos/sq-crape.mp4", poster:"videos/sq-crape-poster.jpg",
-                                        span:5, rows:1, title:"", desc:"" }
-        ]
-      }
-
-    ]
-  },
   pantri: {
     contribution: "Led UX and interface design across onboarding, meal planning, shopping, pantry tracking, and cooking. Connected these flows into an experience that adapts when purchases change or meals are skipped, with a focus on reducing manual tracking and keeping users in control.",
     tag: "Product Design - AI Experience - Smart Packaging",
@@ -5680,8 +6451,7 @@ window.addEventListener('resize', updateBodyCursor);
 
 if (!isTouchDevice) document.addEventListener('mousemove', function(e) {
   mx = e.clientX; my = e.clientY;
-  cdot.style.left = mx + 'px';
-  cdot.style.top = my + 'px';
+  cdot.style.transform = 'translate3d(' + mx + 'px,' + my + 'px,0) translate(-50%,-50%)';
   if (!cready) {
     cready = true;
     updateBodyCursor();
@@ -5690,6 +6460,7 @@ if (!isTouchDevice) document.addEventListener('mousemove', function(e) {
   cring.style.opacity = '1';
   addTrail(mx, my);
   showCursor();
+  startCursor();
   clearTimeout(cursorHideTimer);
   cursorHideTimer = setTimeout(hideCursor, 300);
 });
@@ -5710,16 +6481,37 @@ function showCursor() {
 
 var cursorHideTimer;
 
+/* The ring eases toward the pointer, so it needs a frame loop. It does not
+   need one forever. This ran unconditionally for the life of the page,
+   writing left and top on every frame whether the mouse had moved or not,
+   which is a layout per frame on a page that is otherwise sitting still, and
+   on this page the CRT warp canvas is drawing on those same frames. Now the
+   loop starts on a move and parks itself once the ring has caught up, to
+   within half a pixel: below that nobody can see it arrive. */
+var cursorRunning = false;
+function placeRing() {
+  cring.style.transform = 'translate3d(' + rx + 'px,' + ry + 'px,0) translate(-50%,-50%)';
+}
 function animCursor() {
-  rx += (mx - rx) * 0.11;
-  ry += (my - ry) * 0.11;
-  cring.style.left = rx + 'px';
-  cring.style.top = ry + 'px';
+  var dx = mx - rx, dy = my - ry;
+  if (dx * dx + dy * dy < 0.25) {
+    rx = mx; ry = my;
+    placeRing();
+    cursorRunning = false;
+    return;
+  }
+  rx += dx * 0.11;
+  ry += dy * 0.11;
+  placeRing();
   requestAnimationFrame(animCursor);
 }
-animCursor();
+function startCursor() {
+  if (cursorRunning) return;
+  cursorRunning = true;
+  requestAnimationFrame(animCursor);
+}
 
-document.querySelectorAll('a,button,.pcard,.fbtn').forEach(function(el) {
+document.querySelectorAll('a,button,.pcard').forEach(function(el) {
   el.addEventListener('mouseenter', function() { cring.classList.add('big'); });
   el.addEventListener('mouseleave', function() { cring.classList.remove('big'); });
 });
@@ -5732,7 +6524,7 @@ var trailEls = [];
 if (!isTouchDevice) for (var i = 0; i < 10; i++) {
   var t = document.createElement('div');
   t.className = 'trail';
-  t.style.cssText = 'position:fixed;width:3px;height:3px;background:#e00000;border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);opacity:0;';
+  t.style.cssText = 'position:fixed;left:0;top:0;width:3px;height:3px;background:#e00000;border-radius:50%;pointer-events:none;z-index:9998;will-change:transform;opacity:0;';
   document.body.appendChild(t);
   trailEls.push(t);
 }
@@ -5743,8 +6535,7 @@ function addTrail(x, y) {
   trailEls.forEach(function(el, i) {
     var p = trailPos[i];
     if (!p) return;
-    el.style.left = p.x + 'px';
-    el.style.top = p.y + 'px';
+    el.style.transform = 'translate3d(' + p.x + 'px,' + p.y + 'px,0) translate(-50%,-50%)';
     el.style.opacity = String((i / 10) * 0.35);
   });
 }
@@ -6037,40 +6828,181 @@ if (heroCue) {
   });
 }
 
-/* Nav category links also trigger filter */
-document.querySelectorAll('.nav-filter').forEach(function(a) {
+/* ── Nav caret ──
+   The hover indicator is one element shared by the row, so the hovered item
+   has to tell it where to stand. Measured with offsetLeft against the <ul>
+   rather than getBoundingClientRect: the value is a static layout offset that
+   survives scrolling and never needs recomputing, and the only thing written
+   back is a custom property, so nothing here can trigger a reflow mid-hover.
+   The caret is an <li> because a <ul> may only parent list items — being
+   absolutely positioned takes it out of the flex flow, so it adds no gap. */
+(function () {
+  var list = document.querySelector('.nav-links');
+  if (!list) return;
+
+  var caret = document.createElement('li');
+  caret.className = 'nav-caret';
+  caret.setAttribute('aria-hidden', 'true');
+  var blink = document.createElement('i');
+  caret.appendChild(blink);
+  list.appendChild(caret);
+
+  var links = list.querySelectorAll('a');
+
+  /* Rebuild each label as one real span plus three ghost strips. Built here
+     rather than written into the markup so the four copies can't drift apart
+     during an edit, and so the nav degrades to plain links if this never
+     runs. The ghosts are aria-hidden, which a pseudo-element could not be —
+     that is the whole reason they are elements at all. */
+  links.forEach(function (a) {
+    var label = a.textContent.trim();
+    a.textContent = '';
+    var core = document.createElement('span');
+    core.className = 'nl-core';
+    core.textContent = label;
+    a.appendChild(core);
+    ['a', 'b', 'c'].forEach(function (band) {
+      var g = document.createElement('span');
+      g.className = 'nl-gh nl-gh-' + band;
+      g.setAttribute('aria-hidden', 'true');
+      g.textContent = label;
+      a.appendChild(g);
+    });
+  });
+
+  var placed = false;
+
+  function moveTo(a, travel) {
+    var x = a.offsetLeft - 11;  /* caret width + the gap it holds off the label */
+    if (!travel || !placed) {
+      caret.classList.add('is-placing');
+      caret.style.setProperty('--caret-x', x + 'px');
+      void caret.offsetWidth;   /* commit the jump before the transition returns */
+      caret.classList.remove('is-placing');
+    } else {
+      caret.style.setProperty('--caret-x', x + 'px');
+    }
+    /* Phase reset on every arrival, including moves between items. Carrying
+       the cycle across a move meant the caret could land mid-dim and read as
+       half-broken on arrival; restarting means it is always lit the moment it
+       reaches an item, which is the frame that matters. */
+    blink.style.animation = 'none';
+    void blink.offsetWidth;
+    blink.style.animation = '';
+    caret.classList.add('is-on');
+    placed = true;
+  }
+
+  function park() {
+    caret.classList.remove('is-on');
+    placed = false;
+  }
+
+  links.forEach(function (a) {
+    a.addEventListener('pointerenter', function () { moveTo(a, true); });
+    /* Focus is keyboard-driven, so the caret lands rather than travels —
+       tabbing wants position reported immediately, not animated. */
+    a.addEventListener('focus', function () { moveTo(a, false); });
+    a.addEventListener('blur', park);
+  });
+  list.addEventListener('pointerleave', park);
+})();
+
+/* ── Nav icon tear ──
+   Same split the labels get, applied to the marks on either end of the bar:
+   three clones of the icon, each clipped to a band and thrown sideways. No
+   caret for these — the caret reports a position within a row of options,
+   and the logo and the social links aren't options in that row. */
+(function () {
+  var marks = document.querySelectorAll('#mainnav .nav-logo, #mainnav .nav-social a');
+
+  marks.forEach(function (a) {
+    var svg = a.querySelector('svg');
+    if (!svg) return;
+    a.classList.add('nav-glitch');
+
+    ['a', 'b', 'c'].forEach(function (band) {
+      var ghost = svg.cloneNode(true);
+      /* An svg's .className is an SVGAnimatedString and read-only, so the
+         class has to go on as an attribute. */
+      ghost.setAttribute('class', 'nl-gh nl-gh-' + band);
+      ghost.setAttribute('aria-hidden', 'true');
+      /* The boot screen measures [data-crt] to paint its stand-ins; cloned
+         copies would have it measuring the logo four times. */
+      ghost.removeAttribute('data-crt');
+      a.appendChild(ghost);
+    });
+  });
+})();
+
+/* ── Text tear ──
+   Same build again, for text rather than marks. Anything carrying .glitch or
+   .glitch-cue gets two copies of its own markup laid over it, clipped to the
+   top and bottom half; the CSS decides whether they loop or fire once.
+
+   Copies rather than a repeat of the string, because a copy lays out the way
+   the original lays out. "WHO<br>I AM" is two lines and the sidebar's rows
+   are a number and a label on two grid columns; a flat string would be
+   neither, and the bands would be clipping a different shape to the one they
+   sit on.
+
+   aria-hidden, so each one is still announced once. The copies are stripped
+   of ids too: nothing tearing today has one, but an id inside a heading is a
+   single edit away and duplicates are a quiet bug.
+
+   Called again whenever markup appears that was not here at boot — the case
+   study sidebar is rebuilt per project — so it skips anything already done. */
+function buildGlitch(root) {
+  (root || document).querySelectorAll('.glitch, .glitch-cue').forEach(function (el, i) {
+    if (el.dataset.gh) return;
+    el.dataset.gh = '1';
+
+    /* Read once, up front. Appending the first copy would otherwise put it
+       inside what the second one copies. */
+    var src = el.innerHTML;
+    /* Authored line breaks become block spans so the CSS can band each line
+       on its own. Only when there are some: wrapping a row that already has
+       a grid inside it would collapse the grid into one cell, and a single
+       line does not need the extra box. A line the browser wraps by itself
+       still sits in one span and takes one band across both of its rows. */
+    var hasLines = /<br\s*\/?>/i.test(src);
+    if (hasLines) {
+      src = src.split(/<br\s*\/?>/i).map(function (l) {
+        return '<span class="gh-l">' + l + '</span>';
+      }).join('');
+    }
+
+    ['a', 'b'].forEach(function (band) {
+      var ghost = document.createElement('span');
+      ghost.className = 'gh gh-' + band + (hasLines ? ' is-lines' : '');
+      ghost.setAttribute('aria-hidden', 'true');
+      ghost.innerHTML = src;
+      ghost.querySelectorAll('[id]').forEach(function (n) { n.removeAttribute('id'); });
+      /* Staggers the looping headings so no two tear on the same frame. The
+         delay is negative, which starts each one part-way into the loop
+         rather than holding it back, so nothing waits on the others before
+         its first burst.
+
+         Loops only. A negative delay longer than the duration on a
+         single-iteration animation means it has already finished at the
+         moment it starts, so putting this on a .glitch-cue row would have
+         left it stuck on its last frame and the tear would never show. */
+      if (el.classList.contains('glitch')) ghost.style.animationDelay = (-2.4 * i) + 's';
+      el.appendChild(ghost);
+    });
+  });
+}
+buildGlitch();
+
+/* The nav's "Selected Work" link scrolls to the grid rather than jumping, and
+   offsets for the fixed nav so the section label isn't hidden under the bar. */
+document.querySelectorAll('.nav-links a[href="#works"], .mobile-menu a[href="#works"]').forEach(function(a) {
   a.addEventListener('click', function(e) {
     e.preventDefault();
-    var f = a.getAttribute('data-f');
-    document.querySelectorAll('.fbtn').forEach(function(b) { b.classList.remove('active'); });
-    var matchBtn = document.querySelector('.fbtn[data-f="' + f + '"]');
-    if (matchBtn) matchBtn.classList.add('active');
-    document.querySelectorAll('.pcard').forEach(function(card) {
-      var filters = card.getAttribute('data-f').split(' ');
-      var show = filters.indexOf(f) !== -1;
-      card.style.opacity = show ? '1' : '0.12';
-      card.style.pointerEvents = show ? 'auto' : 'none';
-    });
     var el = document.getElementById('works');
     var navH = document.getElementById('mainnav').offsetHeight;
-    window.scrollTo({ top: el.offsetTop - navH, behavior: 'smooth' });
-  });
-});
-
-/* ═══════════════════════════════
-   FILTER
-═══════════════════════════════ */
-document.querySelectorAll('.fbtn').forEach(function(btn) {
-  btn.addEventListener('click', function() {
-    document.querySelectorAll('.fbtn').forEach(function(b) { b.classList.remove('active'); });
-    btn.classList.add('active');
-    var f = btn.getAttribute('data-f');
-    document.querySelectorAll('.pcard').forEach(function(card) {
-      var filters = card.getAttribute('data-f').split(' ');
-      var show = f === 'all' || filters.indexOf(f) !== -1;
-      card.style.opacity = show ? '1' : '0.12';
-      card.style.pointerEvents = show ? 'auto' : 'none';
-    });
+    var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: el.offsetTop - navH, behavior: reduced ? 'auto' : 'smooth' });
   });
 });
 
@@ -6097,18 +7029,19 @@ if (isTouchDevice) {
 /* ═══════════════════════════════
    DESIGN EXPLORATION CARD — CROSSFADE
    Rotates the homepage thumbnail through a curated set of shots pulled
-   live from the throughlens case study data (items flagged card:true).
-   Flip that flag on any future gallery item and it joins the rotation —
-   no HTML changes needed here, so this scales as new work gets added.
+   live from js/exploration-data.js (items flagged card:true).
+   Flip that flag on any future archive item and it joins the rotation,
+   so this scales as new work gets added without touching any HTML.
 ═══════════════════════════════ */
 (function() {
   var card = document.querySelector('.pcard[data-project="throughlens"]');
   var front = card && card.querySelector('.card-bg');
   if (!front) return;
+  if (!window.EXPLORATION) return;
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   var pool = [];
-  (PROJECTS.throughlens.sections || []).forEach(function(sec) {
+  (window.EXPLORATION.sets || []).forEach(function(sec) {
     (sec.items || []).forEach(function(it) {
       /* Default anchor is the top of the frame, not the center — keeps
          heads, logos and skylines intact instead of splitting the crop
@@ -6170,6 +7103,366 @@ if (isTouchDevice) {
   }
 
   setInterval(tick, 4200);
+})();
+
+/* ═══════════════════════════════
+   CARD HOVER PREVIEW
+   Two jobs, both pointer-only:
+
+   1. Measure --desc-h so the CSS can lift the lockup by exactly the height
+      of its own description. The sentence wraps differently on a span 3 than
+      on a span 8, and differently again once Space Mono swaps in, so this is
+      measured and re-measured, never hardcoded.
+
+   2. Rotate a short playlist of clips under the hovered card.
+
+   ── WHICH MEDIA QUALIFIES (the threshold, for future projects) ──
+   A clip earns a place in a card playlist only if all of these hold:
+
+     ASPECT   width / height <= 1.10. Square or taller. A wide asset is a
+              banner, a deck slide or a full desktop capture; cropping one
+              into a card throws away the half that carried the point.
+              RELAXED TIER: where the strict gate leaves a project with
+              fewer than two items, <= 1.25 is allowed. Shiroi Black's
+              lettering clip (1.23) and DreamWave's editor (1.18) come in
+              this way, and at those ratios the crop is actually gentler
+              than a square's, because the cards themselves are landscape.
+              Nothing above 1.25 is used anywhere.
+     SUBJECT  filename does not read as layout rather than product:
+              overview / banner / header / hero / strip / collage /
+              presentation / world / scope / demo.
+     WEIGHT   <= 2400 KB. Nothing here loads until first hover, but one
+              hover should not cost more than a scroll.
+     RESOLUTION  short edge >= 700px, or it goes soft on a feature card.
+
+   NOTE ON MEASURING: `mdls` prints kMDItemPixelHeight before
+   kMDItemPixelWidth. Read the ratio off videoWidth/videoHeight in the
+   browser before trusting it, or the gate inverts.
+
+   Then the mix:
+     - Video first. Images fill in, at most one per three-item playlist, and
+       only where the still earns it (Her-Way's transit photo is the only
+       frame in that project showing the place instead of the interface).
+     - ESCAPE HATCH: a project with fewer than two qualifying videos falls
+       back to images and ignores the mix rule — ModuleCraft has no footage
+       at all. A project with fewer than two qualifying items of any kind
+       gets no playlist and keeps its single thumbnail.
+     - Design Exploration is deliberately absent: its thumbnail already
+       crossfades through curated shots on its own timer (see above), and
+       stacking a second rotation on top of that would fight it.
+
+   ── TIMING ──
+   2500ms per clip with a 600ms crossfade. Long enough to read one moment,
+   short enough that a typical two-second hover only ever sees part of the
+   set, which is the point: the card should raise a question, not answer it.
+═══════════════════════════════ */
+
+/* ── TOP TRIM ──────────────────────────────────────────────────
+   Rows to drop off the top of a clip, keyed by filename. Every
+   DreamWave capture begins with a light grey band — the host page
+   showing above the app, caught by the recorder — running the
+   full width of the first rows.
+
+   It only shows up on the CARD, which crops from the top edge
+   down, so the band lands right on the card's top edge as a grey
+   line. The case study doesn't need this: it shows each clip
+   whole, with the band too small to read at that size, and
+   touching it there changed framing that was already right.
+
+   Each number is measured off that clip's own first frame: the
+   count of rows before the dark viewport starts, so the band goes
+   and no part of the interface goes with it. Re-measure if a clip
+   is re-exported. These are the only captures with the band in
+   them — Callisto's are clean, its card needed framing instead. */
+var MEDIA_TOP_TRIM = {
+  'dreamwave-demo.mp4':      6,
+  'dreamwave-flow-01.mp4':   8,
+  'dreamwave-flow-02.mp4':   8,
+  'dreamwave-flow-03.mp4':  10,
+  'dreamwave-moment-01.mp4': 12
+};
+function mediaTopTrim(src) {
+  return MEDIA_TOP_TRIM[String(src || '').split('/').pop()] || 0;
+}
+
+(function() {
+  var PREVIEWS = {
+    /* 3 videos, 1080x1080 — the tab, the org page, the testimonials. */
+    resources:   ['videos/snap-entry-points.mp4', 'videos/snap-resources-tab.mp4', 'videos/snap-testimonials.mp4'],
+    /* Receipt scan first: it is the part of Pantri nobody expects. */
+    pantri:      ['videos/pantri-checkout.mp4', 'videos/pantri-cooking.mp4', 'videos/pantri-freshness.mp4'],
+    pixelgame:   ['videos/callisto-moment-dash.mp4', 'videos/callisto-moment-build.mp4', 'videos/callisto-moment-floor.mp4'],
+    nibble:      ['videos/nibble-flow-01.mp4', 'videos/nibble-flow-02.mp4', 'videos/nibble-flow-03.mp4'],
+    /* The one still in a video playlist — see the mix note above. */
+    herway:      ['videos/herway-moment-01.mp4', 'images/herway-moment-02.jpg', 'videos/herway-moment-05.mp4'],
+    /* Relaxed tier. Every other DreamWave clip is 1.8 wide or wider, so the
+       editor leads and the finished render answers it. */
+    dreamwave:   ['videos/dreamwave-flow-02.mp4', 'videos/dreamwave-moment-01.mp4'],
+    /* Relaxed tier for the lettering clip; the folded render is the only
+       qualifying still in the project. */
+    shiroiblock: ['images/shiroi-thumb.mp4', 'images/shiroi-folded.png'],
+    /* Escape hatch: no footage at all. Chair in use, then how it was made. */
+    modulecraft: ['images/modulecraft-outdoor.jpg', 'images/modulecraft-lasercut.jpg', 'images/modulecraft-pieces.jpg']
+  };
+
+  var HOLD_MS = 2500;
+  var FADE_MS = 600;
+
+  if (!window.matchMedia) return;
+  if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.pcard'));
+  if (!cards.length) return;
+
+  /* ── 1. Lockup lift height, and the eyebrow height it collapses by ── */
+  function measure(card) {
+    var desc = card.querySelector('.card-desc');
+    if (desc) card.style.setProperty('--desc-h', desc.offsetHeight + 'px');
+
+    var cat = card.querySelector('.card-cat');
+    /* Skip a hovered card: its eyebrow is mid-collapse and would measure 0,
+       which would freeze it closed for good. */
+    if (cat && !card.matches(':hover')) {
+      /* Drop the variable first so height falls back to auto — otherwise this
+         just reads back the value set on the previous pass and never picks up
+         the webfont's real metrics. */
+      card.style.removeProperty('--cat-h');
+      card.style.setProperty('--cat-h', cat.offsetHeight + 'px');
+    }
+  }
+  cards.forEach(measure);
+  /* Space Mono changes the wrap, so the first measurement is provisional. */
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function() { cards.forEach(measure); });
+  }
+  if ('ResizeObserver' in window) {
+    var ro = new ResizeObserver(function(entries) {
+      entries.forEach(function(entry) {
+        var card = entry.target.closest('.pcard');
+        /* Only .card-desc is observed, and it does not resize on hover, so
+           this fires on viewport changes — where the eyebrow's clamped size
+           has moved too and needs re-reading. */
+        if (card) measure(card);
+      });
+    });
+    cards.forEach(function(card) {
+      var desc = card.querySelector('.card-desc');
+      if (desc) ro.observe(desc);
+    });
+  }
+
+  /* ── 2. Clip rotation ──
+     Looping video is decorative motion, so reduced-motion and metered or
+     slow connections get the lockup reveal and nothing else. */
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var conn = navigator.connection;
+  if (conn && (conn.saveData || /(^|-)2g$/.test(conn.effectiveType || ''))) return;
+
+  function isVideo(src) { return /\.mp4$/i.test(src); }
+
+  /* Lift a clip so its dead top rows clear the card.
+
+     object-fit: cover scales the source by whichever of the two ratios is
+     larger, and that same factor turns a count of source rows into rendered
+     pixels. A negative length in object-position then offsets the image's top
+     edge from the box's, which hides exactly that much.
+
+     That alone is only safe when the clip overflows the card vertically, and
+     it doesn't always: the cards are different widths, so a clip can end up
+     cropped side to side and fitted top to bottom, with no spare height at
+     all. Lifting it then just opens a gap along the bottom edge. Where that
+     would happen, scale the picture up from the top by the shortfall — under
+     1% — so there is something to lift into. Both are read off the element,
+     so this stays right at every breakpoint and card size. */
+  function applyTrim(v) {
+    var rows = +v.dataset.trim;
+    if (!rows || !v.videoWidth || !v.videoHeight) return;
+    var w = v.clientWidth, h = v.clientHeight;
+    if (!w || !h) return;
+    var cover = Math.max(w / v.videoWidth, h / v.videoHeight);
+    var fill  = cover * (v.videoHeight - rows);
+    var grow  = fill < h ? h / fill : 1;
+    v.style.objectPosition  = '50% ' + (-(rows * cover)).toFixed(2) + 'px';
+    v.style.transform       = grow > 1 ? 'scale(' + grow.toFixed(5) + ')' : '';
+    v.style.transformOrigin = '50% 0%';
+  }
+
+  addEventListener('resize', function() {
+    Array.prototype.forEach.call(
+      document.querySelectorAll('.card-preview video[data-trim]'), applyTrim);
+  });
+
+  function buildStack(card, list) {
+    var wrap = document.createElement('div');
+    wrap.className = 'card-preview';
+    var nodes = list.map(function(src) {
+      if (!isVideo(src)) {
+        var img = document.createElement('div');
+        img.style.backgroundImage = 'url("' + src + '")';
+        wrap.appendChild(img);
+        return img;
+      }
+      var v = document.createElement('video');
+      v.muted = true;
+      v.defaultMuted = true;
+      v.loop = true;
+      v.playsInline = true;
+      v.setAttribute('muted', '');
+      v.setAttribute('playsinline', '');
+      /* The poster gives the crossfade something to land on while the clip
+         is still buffering, so a first hover never dissolves into black. */
+      v.poster = src.replace(/\.mp4$/i, '-poster.jpg');
+      v.preload = 'none';
+      /* Lift the picture by exactly the height those dead rows occupy once
+         the clip has been scaled to cover the card, so the band sits just
+         above the top edge and nothing else moves. A negative length in
+         object-position is the whole trick: it offsets the image's top edge
+         from the box's, which is precisely what's wanted and leaves the
+         layout, the fit and the hover zoom alone.
+
+         The offset is in rendered pixels, so it depends on the card's size
+         and has to be recomputed when that changes. */
+      var trim = mediaTopTrim(src);
+      if (trim) {
+        v.dataset.trim = trim;
+        v.addEventListener('loadedmetadata', function() { applyTrim(v); });
+      }
+      v.src = src;
+      wrap.appendChild(v);
+      return v;
+    });
+    /* Before the gradient so the wash still sits over the clip, after the
+       thumbnail so it covers it. */
+    card.insertBefore(wrap, card.querySelector('.card-ov'));
+    return nodes;
+  }
+
+  /* Pull the next clip while the current one plays — the crossfade only
+     looks like a dissolve if both sides already have pixels. */
+  function warm(node) {
+    if (node.tagName === 'VIDEO') {
+      if (node.preload !== 'auto') { node.preload = 'auto'; node.load(); }
+    } else if (!node.dataset.warm) {
+      node.dataset.warm = '1';
+      var url = /url\("(.+)"\)/.exec(node.style.backgroundImage);
+      if (url) { var pre = new Image(); pre.src = url[1]; }
+    }
+  }
+
+  var states = new WeakMap();
+
+  function step(card, state, force) {
+    var prev = state.index;
+    var next = (state.index + 1) % state.nodes.length;
+    var node = state.nodes[next];
+
+    /* Never hand the card to a clip that has nothing to paint yet. An
+       unbuffered <video> renders its poster, so the rotation would cut from
+       live footage to a still frame and sit there for as long as the file
+       takes to arrive — which is the thumbnail flash. warm() only reaches one
+       step ahead, and on the heavier captures that head start isn't enough.
+       So stay on the clip that is already playing, and swap the moment there
+       is a real frame to swap to. The timeout is a floor, not a target: if
+       the file is genuinely that slow the poster is the honest fallback, and
+       the rotation shouldn't stall on it forever. */
+    if (!force && node.tagName === 'VIDEO' && node.readyState < 2) {
+      warm(node);
+      clearTimeout(state.timer);
+      clearTimeout(state.wait);
+      var resume = function(timedOut) {
+        clearTimeout(state.wait);
+        node.removeEventListener('loadeddata', onData);
+        if (state.hovering) step(card, state, timedOut === true);
+      };
+      var onData = function() { resume(false); };
+      node.addEventListener('loadeddata', onData);
+      state.wait = setTimeout(function() { resume(true); }, 1500);
+      return;
+    }
+
+    state.index = next;
+    if (prev >= 0) {
+      /* Hand the outgoing clip to the layer below and let it sit there at full
+         opacity until the incoming one has finished covering it. */
+      var outgoing = state.nodes[prev];
+      outgoing.classList.remove('is-active');
+      outgoing.classList.add('is-prev');
+      setTimeout(function() {
+        /* Guard: on a fast rotation this node may already be on top again. */
+        if (!outgoing.classList.contains('is-active')) outgoing.classList.remove('is-prev');
+      }, FADE_MS);
+    }
+    node.classList.remove('is-prev');
+    node.classList.add('is-active');
+
+    if (node.tagName === 'VIDEO') {
+      node.currentTime = 0;
+      var playing = node.play();
+      if (playing && playing.catch) playing.catch(function() {});
+    }
+    /* Stop decoding whatever just faded out. */
+    if (prev >= 0 && state.nodes[prev].tagName === 'VIDEO') {
+      var out = state.nodes[prev];
+      setTimeout(function() {
+        if (!out.classList.contains('is-active')) out.pause();
+      }, FADE_MS);
+    }
+    warm(state.nodes[(state.index + 1) % state.nodes.length]);
+
+    clearTimeout(state.timer);
+    state.timer = setTimeout(function() { step(card, state); }, HOLD_MS);
+  }
+
+  function enter(card) {
+    var state = states.get(card);
+    if (!state) {
+      var list = PREVIEWS[card.getAttribute('data-project')];
+      if (!list || list.length < 2) return;
+      state = { nodes: buildStack(card, list), index: -1, timer: null, teardown: null };
+      states.set(card, state);
+    }
+    clearTimeout(state.teardown);
+    state.hovering = true;
+    state.index = -1;
+    step(card, state);
+
+    /* Hold the fade-in until there is a real frame to show. Until then the
+       card's own thumbnail stays visible, so a cold hover reads as a slower
+       dissolve rather than a flash of nothing. */
+    var first = state.nodes[0];
+    if (first.tagName === 'VIDEO' && first.readyState < 2) {
+      var show = function() { if (state.hovering) card.classList.add('is-previewing'); };
+      first.addEventListener('loadeddata', show, { once: true });
+      setTimeout(show, 700);
+    } else {
+      card.classList.add('is-previewing');
+    }
+  }
+
+  function leave(card) {
+    var state = states.get(card);
+    if (!state) return;
+    state.hovering = false;
+    clearTimeout(state.timer);
+    clearTimeout(state.wait);
+    card.classList.remove('is-previewing');
+    /* Let the stack finish fading before tearing it down, otherwise the last
+       clip visibly cuts out mid-fade. */
+    state.teardown = setTimeout(function() {
+      state.nodes.forEach(function(node) {
+        node.classList.remove('is-active');
+        node.classList.remove('is-prev');
+        if (node.tagName === 'VIDEO') { node.pause(); node.currentTime = 0; }
+      });
+      state.index = -1;
+    }, 520);
+  }
+
+  cards.forEach(function(card) {
+    if (!PREVIEWS[card.getAttribute('data-project')]) return;
+    card.addEventListener('pointerenter', function() { enter(card); });
+    card.addEventListener('pointerleave', function() { leave(card); });
+  });
 })();
 
 function setVideoSpeed(v) {
@@ -6245,15 +7538,26 @@ if ('IntersectionObserver' in window) {
 function scramble(el) {
   var orig = el.getAttribute('data-orig') || el.textContent;
   el.setAttribute('data-orig', orig);
+  /* A fast re-hover would otherwise start a second interval on top of the
+     first: both write frames to the same node, and whichever finishes first
+     drops .is-scrambling while the other is still running — exactly when the
+     wrap bug comes back. One run per element. */
+  if (el._scrambleIv) clearInterval(el._scrambleIv);
+  el.classList.add('is-scrambling');
   var frame = 0, total = 14;
-  var iv = setInterval(function() {
+  el._scrambleIv = setInterval(function() {
     el.textContent = orig.split('').map(function(ch, i) {
       if (ch === ' ' || ch === '—' || ch === '/') return ch;
       if (i < (frame / total) * orig.length) return orig[i];
       return CHARS[Math.floor(Math.random() * CHARS.length)];
     }).join('');
     frame++;
-    if (frame > total) { clearInterval(iv); el.textContent = orig; }
+    if (frame > total) {
+      clearInterval(el._scrambleIv);
+      el._scrambleIv = null;
+      el.textContent = orig;
+      el.classList.remove('is-scrambling');
+    }
   }, 28);
 }
 document.querySelectorAll('.pcard').forEach(function(card) {
@@ -6353,6 +7657,9 @@ document.querySelectorAll('.pcard').forEach(function(card) {
   card.addEventListener('click', function() {
     // Coming-soon cards are placeholders — no modal yet
     if (card.getAttribute('data-coming-soon')) return;
+    // Cards that own a page of their own rather than a modal.
+    var href = card.getAttribute('data-href');
+    if (href) { window.location.href = href; return; }
     // Placeholder cards without a real modal yet — fall through to the
     // next sibling card so the click doesn't feel dead.
     if (card.getAttribute('data-next-project')) {
@@ -7434,11 +8741,18 @@ document.querySelectorAll('.pcard').forEach(function(card) {
     var tocSecs = msections.querySelectorAll('section.tocsec[data-toc-label]');
     if (tocList) {
       tocList.innerHTML = Array.prototype.map.call(tocSecs, function(sec) {
-        return '<button type="button" class="toc-item" data-target="' + sec.id + '">' +
+        return '<button type="button" class="toc-item glitch-cue" data-target="' + sec.id + '">' +
           '<span class="toc-item-n">' + (sec.getAttribute('data-toc-n') || '') + '</span>' +
           '<span class="toc-item-t">' + sec.getAttribute('data-toc-label') + '</span>' +
         '</button>';
       }).join('');
+      /* The rows carry the page's tear: once on hover, and once more at the
+         moment scroll-spy moves .active onto a different row. That second one
+         is the point — the sidebar's job is to report where you are, and this
+         marks the frame where the answer changed. The 1px rule underneath
+         still draws itself in over 260ms and says the same thing more slowly,
+         which is the part that survives reduced motion. */
+      buildGlitch(tocList);
       tocList.querySelectorAll('.toc-item').forEach(function(btn) {
         btn.addEventListener('click', function() {
           var el = document.getElementById(btn.getAttribute('data-target'));
@@ -7841,6 +9155,25 @@ document.querySelectorAll('.pcard').forEach(function(card) {
           }
         });
 
+        /* Starting the fetch at the same moment the figure arrives is why the
+           poster used to sit there: these files run 1-3 MB, so the download
+           is the wait, and the player is doing the right thing by holding the
+           poster until a frame exists. The fix is to start earlier, not to
+           drop the poster sooner.
+           This observer only loads — it never plays — and it stops watching
+           after it fires, so the pause-offscreen behaviour below is untouched.
+           One screen of margin is deliberate: wide enough that the file is
+           usually decoded by the time the figure is reached, tight enough
+           that a case study doesn't pull every clip at once. */
+        var warmObs = observeModal(function(entries) {
+          entries.forEach(function(entry) {
+            if (!entry.isIntersecting) return;
+            loadSrc();
+            warmObs.unobserve(entry.target);
+          });
+        }, { root: modal, rootMargin: '900px 0px' });
+        warmObs.observe(fig);
+
         var vidObs = observeModal(function(entries) {
           entries.forEach(function(entry) {
             if (entry.isIntersecting) {
@@ -8179,10 +9512,10 @@ window.addEventListener('popstate', function(event) {
 ═══════════════════════════════ */
 var urlRoutingEnabled = location.protocol === 'http:' || location.protocol === 'https:';
 
-/* Two case studies are filed under the working names they were built with.
-   Those read as noise in an address bar, so their links use the name the work
-   is actually presented under. */
-var PROJECT_SLUGS = { pixelgame: 'callisto', throughlens: 'exploration' };
+/* One case study is filed under the working name it was built with. That reads
+   as noise in an address bar, so its link uses the name the work is actually
+   presented under. */
+var PROJECT_SLUGS = { pixelgame: 'callisto' };
 
 /* An empty string tells pushState to keep the current address. */
 function projectPath(id) { return urlRoutingEnabled ? '/' + (PROJECT_SLUGS[id] || id) : ''; }
@@ -9456,9 +10789,13 @@ if (heroTitle) {
 <script src="./js/rcs-boot.js"></script>
 <script>
 (function () {
-  if (!window.RCSBoot) {
+  /* Two ways the page runs without a loading screen: it has already played this
+     session, or the loader never arrived. Both land here, and both want the same
+     thing — nothing held back, everything that onReveal and onDone would have
+     started running now instead. */
+  if (window.rcsSkipBoot || !window.RCSBoot) {
     /* The cover in <head> gives up on its own at 9s, but there's no reason to
-       sit on black for that long if the loader itself never arrived. */
+       sit on black for that long. */
     document.documentElement.classList.remove('rcs-booting');
     if (window.startHeroMetal) window.startHeroMetal();
     if (window.startBackdrop) window.startBackdrop();
@@ -9589,7 +10926,12 @@ if (heroTitle) {
        the backdrop copy goes down, and a transparent body would leave it
        guessing. */
     background: '#080808',
-    fonts: ['500 20px "Barlow Condensed"', '40px "Bebas Neue"', '12px "Space Mono"'],
+    /* The display face is listed as Dharma and Bebas both. Whichever one
+       --font-display currently names is the one the titles need before the
+       curtain lifts, and waiting on the other costs nothing once it is
+       cached — but waiting on neither means the handoff lands on a fallback
+       and every heading reflows a beat later. */
+    fonts: ['500 20px "Barlow Condensed"', '40px "dharma-gothic-e"', '40px "Bebas Neue"', '12px "Space Mono"'],
     /* The hero's heavy parts — the shader solve and the two above-fold
        videos — are worth waiting for, so readiness is wired by hand below.
        maxWait is the backstop if any of it never resolves. */
