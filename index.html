@@ -3384,918 +3384,19 @@ footer {
 /* ── Hide hamburger when menu is open (mob-close handles it) ── */
 .hamburger.open { opacity: 0; pointer-events: none; transition: opacity 0.15s ease; }
 
-/* ═══════════════════════════════════════════════════════════════════════
-   NIBBLE-LM - portfolio assistant - CRT terminal build
-═══════════════════════════════════════════════════════════════════════ */
+/* NIBBLE-LM's stylesheet used to sit here, as the last thing in this sheet.
+   It moved to css/nibble.css when the archive page started carrying the
+   assistant too.
 
-/* ──────────────────────────────────────────────────────────────────────
-   NIBBLE'S BODY — inverted-pyramid dot loader
-   4-3-2-1 = 10 dots. Four states via [data-state]:
-     idle       organic sine-wave breath (per-dot phase)
-     thinking   fast cascade — used as typing indicator
-     loading    perimeter walk — clockwise ring around the pyramid
-     speaking   lub-dub heartbeat — all dots in sync
-   Size via .is-sm | .is-md | .is-lg | .is-xl (or override --nd/--ng)
-   Transitions between states use JS opacity dip (nibble-dots-swap class)
-   so the change reads like a light re-lighting instead of a hard cut.
-   Reduced-motion: dots hold at half-lit accent.
-────────────────────────────────────────────────────────────────────── */
-.nibble-dots {
-  --nd: 5px;
-  --ng: 2px;
-  /* Rest sits close under the lit peak so the whole triangle stays legible
-     at rest and the breath passes over it as a soft swell rather than
-     lighting dots that were invisible a moment earlier. */
-  --nc-dim: rgba(224,0,0,0.6);
-  --nc-lit: var(--accent);
-  /* The bloom. Offset 0, blur 14px, no spread: a halo, not a drop shadow. */
-  --nc-glow: 0 0 14px rgba(224,0,0,0.5);
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--ng);
-  flex-shrink: 0;
-  line-height: 0;
-  opacity: 1;
-  transition: opacity 0.16s ease;
-}
-.nibble-dots.is-sm { --nd: 3px; --ng: 1px; }
-.nibble-dots.is-md { --nd: 5px; --ng: 2px; }
-.nibble-dots.is-lg { --nd: 8px; --ng: 3px; }
-.nibble-dots.is-xl { --nd: 12px; --ng: 4px; }
-.nibble-dots .ndr { display: flex; gap: var(--ng); line-height: 0; }
-.nibble-dots .ndr i {
-  display: block;
-  width: var(--nd);
-  height: var(--nd);
-  background: var(--nc-dim);
-  border-radius: 50%;
-  transition: background 0.2s ease, box-shadow 0.2s ease;
-}
-
-/* Reversed pyramid — used inside the conversation body. Point up, base down.
-   nth-child selectors still target DOM order, so all delay logic below
-   still works correctly with visually inverted rows. */
-.nibble-dots.is-flipped { flex-direction: column-reverse; }
-
-/* IDLE — diagonal wave with detuned per-dot durations. Every dot shares
-   the same keyframe but each has a slightly different cycle length and
-   phase offset, so the wave slowly drifts out of sync and re-syncs like
-   a living thing breathing. Base ~2.8s; ±0.35s spread. Delays roughly
-   cascade top→bottom-right for readable direction, but not perfect. */
-.nibble-dots[data-state="idle"] .ndr i {
-  animation: nd-wave 2.8s ease-in-out infinite;
-}
-.nibble-dots[data-state="idle"] .ndr:nth-child(1) i:nth-child(1) { animation-delay: 0.00s; animation-duration: 2.85s; }
-.nibble-dots[data-state="idle"] .ndr:nth-child(1) i:nth-child(2) { animation-delay: 0.19s; animation-duration: 3.05s; }
-.nibble-dots[data-state="idle"] .ndr:nth-child(1) i:nth-child(3) { animation-delay: 0.28s; animation-duration: 2.65s; }
-.nibble-dots[data-state="idle"] .ndr:nth-child(1) i:nth-child(4) { animation-delay: 0.51s; animation-duration: 2.95s; }
-.nibble-dots[data-state="idle"] .ndr:nth-child(2) i:nth-child(1) { animation-delay: 0.13s; animation-duration: 2.75s; }
-.nibble-dots[data-state="idle"] .ndr:nth-child(2) i:nth-child(2) { animation-delay: 0.34s; animation-duration: 3.15s; }
-.nibble-dots[data-state="idle"] .ndr:nth-child(2) i:nth-child(3) { animation-delay: 0.44s; animation-duration: 2.7s;  }
-.nibble-dots[data-state="idle"] .ndr:nth-child(3) i:nth-child(1) { animation-delay: 0.23s; animation-duration: 2.9s;  }
-.nibble-dots[data-state="idle"] .ndr:nth-child(3) i:nth-child(2) { animation-delay: 0.39s; animation-duration: 2.55s; }
-.nibble-dots[data-state="idle"] .ndr:nth-child(4) i:nth-child(1) { animation-delay: 0.32s; animation-duration: 3.1s;  }
-@keyframes nd-wave {
-  0%, 100% { background: var(--nc-dim); box-shadow: none; }
-  50%      { background: var(--nc-lit); box-shadow: var(--nc-glow); }
-}
-
-/* THINKING — fast cascade for the in-line typing indicator */
-.nibble-dots[data-state="thinking"] .ndr i { animation: nd-think 0.9s ease-in-out infinite; }
-.nibble-dots[data-state="thinking"] .ndr:nth-child(4) i { animation-delay: 0s; }
-.nibble-dots[data-state="thinking"] .ndr:nth-child(3) i { animation-delay: 0.08s; }
-.nibble-dots[data-state="thinking"] .ndr:nth-child(2) i { animation-delay: 0.16s; }
-.nibble-dots[data-state="thinking"] .ndr:nth-child(1) i { animation-delay: 0.24s; }
-@keyframes nd-think {
-  0%, 100% { background: var(--nc-dim); }
-  50%      { background: var(--nc-lit); box-shadow: var(--nc-glow); }
-}
-
-/* LOADING — perimeter walk, clockwise. 9 perimeter dots, interior dot
-   (row 2 middle) stays dim. Cycle 1.35s, 0.15s step between neighbours.
-   Order: top row L→R, right side down, bottom point, left side up. */
-.nibble-dots[data-state="loading"] .ndr i { animation: nd-walk 1.35s ease-in-out infinite; }
-.nibble-dots[data-state="loading"] .ndr:nth-child(1) i:nth-child(1) { animation-delay: 0.00s; }
-.nibble-dots[data-state="loading"] .ndr:nth-child(1) i:nth-child(2) { animation-delay: 0.15s; }
-.nibble-dots[data-state="loading"] .ndr:nth-child(1) i:nth-child(3) { animation-delay: 0.30s; }
-.nibble-dots[data-state="loading"] .ndr:nth-child(1) i:nth-child(4) { animation-delay: 0.45s; }
-.nibble-dots[data-state="loading"] .ndr:nth-child(2) i:nth-child(3) { animation-delay: 0.60s; }
-.nibble-dots[data-state="loading"] .ndr:nth-child(3) i:nth-child(2) { animation-delay: 0.75s; }
-.nibble-dots[data-state="loading"] .ndr:nth-child(4) i:nth-child(1) { animation-delay: 0.90s; }
-.nibble-dots[data-state="loading"] .ndr:nth-child(3) i:nth-child(1) { animation-delay: 1.05s; }
-.nibble-dots[data-state="loading"] .ndr:nth-child(2) i:nth-child(1) { animation-delay: 1.20s; }
-/* row 2 middle dot — interior, no animation */
-.nibble-dots[data-state="loading"] .ndr:nth-child(2) i:nth-child(2) { animation: none; background: var(--nc-dim); }
-@keyframes nd-walk {
-  0%, 100%  { background: var(--nc-dim); box-shadow: none; }
-  10%, 20%  { background: var(--nc-lit); box-shadow: var(--nc-glow); }
-}
-
-/* TYPING — no CSS auto-loop. Dots hold dim; JS pulses them ONCE per
-   word as the response is being written. The rhythm of the pulses is
-   the rhythm of the words, so when the typing pauses (comma, period)
-   the pulse pauses with it. Semantic tie to what's being spoken. */
-.nibble-dots[data-state="typing"] .ndr i {
-  animation: none !important;
-  background: var(--nc-dim);
-  transition: background 0.14s ease, box-shadow 0.14s ease;
-}
-.nibble-dots[data-state="typing"] .ndr i.spk {
-  background: var(--nc-lit);
-  box-shadow: var(--nc-glow);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .nibble-dots .ndr i {
-    animation: none !important;
-    background: var(--nc-lit);
-    opacity: 0.5;
-  }
-}
-
-/* Trigger — hard rectangle, mono uppercase, pyramid body */
-#nibble-trigger {
-  position: fixed;
-  right: 24px;
-  bottom: 24px;
-  z-index: 9500;
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px 22px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 0;
-  color: var(--text);
-  font-family: var(--font-mono);
-  font-size: 13px;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.55);
-}
-#nibble-trigger .nibble-dots.is-md { --nd: 5px; --ng: 2px; }
-#nibble-trigger:hover {
-  border-color: var(--accent);
-  background: rgba(224,0,0,0.05);
-  color: var(--text);
-}
-#nibble-trigger:hover .nibble-dots { --nc-lit: var(--accent); }
-body.nibble-open #nibble-trigger { opacity: 0; pointer-events: none; }
-
-/* Panel — hard geometry, scanline overlay, red left seam */
-#nibble-panel {
-  position: fixed;
-  top: 0;
-  right: 0;
-  width: 420px;
-  max-width: 100vw;
-  height: 100vh;
-  background: var(--bg);
-  border-left: 1px solid var(--border);
-  z-index: 9500;
-  transform: translateX(100%);
-  transition: transform 0.36s cubic-bezier(0.22, 0.61, 0.36, 1);
-  display: flex;
-  flex-direction: column;
-  color: var(--text);
-  font-family: var(--font-body);
-  overflow: hidden;
-  isolation: isolate;
-}
-body.nibble-open #nibble-panel { transform: translateX(0); }
-/* Red seam on left edge — reads as a status bar */
-#nibble-panel::before {
-  content: '';
-  position: absolute;
-  left: 0; top: 0; bottom: 0;
-  width: 1px;
-  background: linear-gradient(180deg,
-    transparent 0%,
-    rgba(224,0,0,0) 8%,
-    var(--accent) 50%,
-    rgba(224,0,0,0) 92%,
-    transparent 100%);
-  z-index: 5;
-  pointer-events: none;
-}
-/* CRT scanlines scoped inside the panel */
-#nibble-panel::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(
-    0deg,
-    rgba(0,0,0,0.22) 0px,
-    rgba(0,0,0,0.22) 1px,
-    transparent 1px,
-    transparent 3px
-  );
-  mix-blend-mode: multiply;
-  opacity: 0.5;
-  pointer-events: none;
-  z-index: 2;
-}
-/* Sweeping horizontal scanline — mirrors hero */
-.nibble-sweep {
-  position: absolute;
-  left: 0; right: 0; top: 0;
-  height: 1px;
-  background: linear-gradient(90deg,
-    transparent,
-    rgba(224,0,0,0.35),
-    transparent);
-  animation: nibble-sweep 6s linear infinite;
-  z-index: 3;
-  pointer-events: none;
-}
-@keyframes nibble-sweep {
-  0%   { transform: translateY(0);     opacity: 0; }
-  10%  { opacity: 1; }
-  90%  { opacity: 1; }
-  100% { transform: translateY(100vh); opacity: 0; }
-}
-
-/* Backdrop */
-#nibble-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.55);
-  z-index: 9499;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.28s ease;
-}
-body.nibble-open #nibble-backdrop { opacity: 1; pointer-events: auto; }
-
-/* Header — mono label with red tick, status line, square close */
-.nibble-header {
-  position: relative;
-  z-index: 4;
-  box-sizing: border-box;
-  min-height: var(--nav-h);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 16px 22px;
-  border-bottom: 1px solid var(--border);
-  flex-shrink: 0;
-  background: var(--surface);
-}
-.nibble-header-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.nibble-title-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
-}
-
-/* Info tooltip — small (i), hover reveals AI disclaimer */
-.nibble-info {
-  position: relative;
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: 1px solid rgba(232,228,220,0.32);
-  border-radius: 50%;
-  color: rgba(232,228,220,0.55);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  line-height: 1;
-  cursor: help;
-  transition: border-color 0.18s ease, color 0.18s ease;
-  flex-shrink: 0;
-}
-.nibble-info:hover,
-.nibble-info:focus-visible {
-  border-color: var(--accent);
-  color: var(--accent);
-  outline: none;
-}
-.nibble-info-tip {
-  position: absolute;
-  top: calc(100% + 10px);
-  left: -6px;
-  width: 240px;
-  padding: 10px 12px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-left: 2px solid var(--accent);
-  color: rgba(232,228,220,0.75);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.04em;
-  line-height: 1.55;
-  text-transform: none;
-  text-align: left;
-  z-index: 20;
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(-4px);
-  transition: opacity 0.18s ease, transform 0.18s ease;
-}
-.nibble-info:hover .nibble-info-tip,
-.nibble-info:focus-visible .nibble-info-tip { opacity: 1; transform: translateY(0); }
-
-/* Close — mirrors .modal-close-x behavior */
-.nibble-close {
-  width: 36px;
-  height: 36px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 0;
-  color: rgba(232,228,220,0.65);
-  /* Draws the same cross the mobile menu uses, so the two closes match and
-     the mark centres on geometry rather than on font metrics. */
-  cursor: pointer;
-  transition: color 0.2s ease, border-color 0.2s ease, transform 0.28s ease;
-  flex-shrink: 0;
-}
-.nibble-close:hover {
-  color: var(--text);
-  border-color: var(--accent);
-  transform: rotate(90deg);
-}
-
-/* Message area */
-.nibble-body {
-  position: relative;
-  z-index: 4;
-  flex: 1;
-  overflow-y: auto;
-  padding: 22px 22px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border) transparent;
-}
-.nibble-body::-webkit-scrollbar { width: 6px; }
-.nibble-body::-webkit-scrollbar-thumb { background: var(--border); }
-
-/* Empty state — greeting message + suggested prompts. Simpler now:
-   the assistant message renders in-place using .nibble-msg styling,
-   and suggestions sit directly beneath. Whole block gets removed
-   when the visitor sends their first real message. */
-.nibble-empty {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  padding-top: 4px;
-}
-.nibble-presence {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding-bottom: 4px;
-}
-.nibble-presence-label {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.32em;
-  text-transform: uppercase;
-  color: rgba(232,228,220,0.42);
-}
-.nibble-boot {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  line-height: 1.9;
-  color: rgba(232,228,220,0.55);
-}
-.nibble-boot .l { display: block; opacity: 0; animation: nibble-line 0.4s ease-out forwards; }
-.nibble-boot .l:nth-child(1) { animation-delay: 0.05s; }
-.nibble-boot .l:nth-child(2) { animation-delay: 0.35s; }
-.nibble-boot .l:nth-child(3) { animation-delay: 0.65s; }
-.nibble-boot .l:nth-child(4) { animation-delay: 0.95s; color: var(--accent2); }
-.nibble-boot .caret {
-  display: inline-block;
-  width: 8px;
-  height: 12px;
-  background: var(--text);
-  vertical-align: -2px;
-  margin-left: 2px;
-  animation: nibble-caret 1s steps(2, end) infinite;
-}
-@keyframes nibble-line {
-  from { opacity: 0; transform: translateX(-4px); }
-  to   { opacity: 1; transform: translateX(0); }
-}
-@keyframes nibble-caret {
-  0%, 49%   { opacity: 1; }
-  50%, 100% { opacity: 0; }
-}
-.nibble-empty-heading {
-  font-family: var(--font-display);
-  font-size: 42px;
-  font-weight: 400;
-  color: var(--text);
-  letter-spacing: 0.005em;
-  line-height: 0.95;
-  margin: 0;
-}
-.nibble-empty-heading .outline {
-  color: transparent;
-  -webkit-text-stroke: 1px var(--text);
-}
-.nibble-empty-sub {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  line-height: 1.7;
-  color: rgba(232,228,220,0.45);
-  margin: 0;
-}
-
-/* Suggested prompts — .fbtn-style hard rectangles */
-.nibble-suggested {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 4px;
-}
-.nibble-suggested-label {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.4em;
-  text-transform: uppercase;
-  color: var(--accent);
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 6px;
-}
-.nibble-suggested-label::before {
-  content: '';
-  width: 16px;
-  height: 1px;
-  background: var(--accent);
-}
-.nibble-suggested button {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  text-align: left;
-  padding: 12px 14px;
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 0;
-  color: rgba(232,228,220,0.78);
-  font-family: var(--font-body);
-  font-size: 13px;
-  letter-spacing: 0.02em;
-  line-height: 1.35;
-  cursor: pointer;
-  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
-}
-.nibble-suggested button::before {
-  content: '>';
-  font-family: var(--font-mono);
-  color: rgba(232,228,220,0.35);
-  font-size: 12px;
-  flex-shrink: 0;
-  transition: color 0.18s ease, transform 0.18s ease;
-}
-.nibble-suggested button:hover {
-  color: var(--text);
-  border-color: var(--accent);
-  background: rgba(224,0,0,0.06);
-}
-.nibble-suggested button:hover::before {
-  color: var(--accent);
-  transform: translateX(2px);
-}
-
-/* Messages — no bubbles, mono labels, colored left tick */
-.nibble-msg {
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--text);
-  animation: nibble-msg-in 0.24s ease-out;
-  position: relative;
-}
-@keyframes nibble-msg-in {
-  from { opacity: 0; transform: translateY(3px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-.nibble-msg::before {
-  display: block;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.32em;
-  text-transform: uppercase;
-  margin-bottom: 6px;
-}
-.nibble-msg.user {
-  align-self: stretch;
-  padding: 4px 0 4px 14px;
-  border-left: 2px solid rgba(232,228,220,0.35);
-  color: rgba(232,228,220,0.88);
-  white-space: pre-wrap;
-  word-wrap: break-word;
-}
-.nibble-msg.user::before {
-  content: '> YOU';
-  color: rgba(232,228,220,0.5);
-}
-.nibble-msg.assistant {
-  align-self: stretch;
-  padding: 4px 0 4px 14px;
-  border-left: 2px solid var(--accent);
-  color: var(--text);
-  white-space: pre-wrap;
-  word-wrap: break-word;
-}
-.nibble-msg.assistant::before {
-  content: '> NIBBLE-LM';
-  color: var(--accent);
-}
-.nibble-msg.error {
-  align-self: stretch;
-  padding: 4px 0 4px 14px;
-  border-left: 2px solid var(--accent);
-  color: rgba(232,228,220,0.65);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.05em;
-}
-.nibble-msg.error::before {
-  content: '> ERR';
-  color: var(--accent);
-}
-
-/* Typing indicator — text-only "> PROCESSING" with a small blinking
-   ellipsis. The header pyramid handles the visual heartbeat during
-   loading, so the body just needs to show that the request is alive. */
-.nibble-typing {
-  align-self: stretch;
-  padding: 4px 0 4px 14px;
-  border-left: 2px solid var(--accent);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.nibble-typing::before { flex-shrink: 0; }
-.nibble-ellipsis {
-  display: inline-flex;
-  gap: 4px;
-  align-items: center;
-}
-.nibble-ellipsis i {
-  display: block;
-  width: 4px; height: 4px;
-  border-radius: 50%;
-  background: var(--accent);
-  opacity: 0.35;
-  animation: nibble-dot-blink 1.1s ease-in-out infinite;
-}
-.nibble-ellipsis i:nth-child(2) { animation-delay: 0.18s; }
-.nibble-ellipsis i:nth-child(3) { animation-delay: 0.36s; }
-@keyframes nibble-dot-blink {
-  0%, 100% { opacity: 0.3; }
-  50%      { opacity: 1; }
-}
-
-/* Follow-up chips — a lighter suggestion row appended after some
-   assistant replies. Keeps the conversation going without shoving
-   the visitor toward next steps every single turn. */
-.nibble-followup {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 2px 0 6px 14px;
-  margin-top: -4px;
-}
-.nibble-followup button {
-  background: transparent;
-  border: 1px solid rgba(232,228,220,0.16);
-  border-radius: 0;
-  color: rgba(232,228,220,0.7);
-  font-family: var(--font-body);
-  font-size: 12px;
-  line-height: 1.3;
-  padding: 6px 10px;
-  cursor: pointer;
-  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
-  text-align: left;
-}
-.nibble-followup button:hover {
-  color: var(--text);
-  border-color: var(--accent);
-  background: rgba(224,0,0,0.06);
-}
-.nibble-typing::before {
-  content: '> PROCESSING';
-  display: block;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.32em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
-
-/* Input — hard-edged terminal prompt */
-.nibble-input-wrap {
-  position: relative;
-  z-index: 4;
-  padding: 14px 22px 18px;
-  border-top: 1px solid var(--border);
-  flex-shrink: 0;
-  background: var(--surface);
-}
-.nibble-input-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 0;
-  transition: border-color 0.18s ease;
-  position: relative;
-}
-.nibble-input-row:focus-within { border-color: var(--accent); }
-.nibble-input {
-  flex: 1;
-  display: block;
-  background: transparent;
-  border: 0;
-  outline: 0;
-  resize: none;
-  color: var(--text);
-  font-family: var(--font-body);
-  font-size: 14px;
-  /* Fixed 22px line box == min-height, so a single line of text (and the
-     placeholder, which is a smaller font) sits dead-center in the bar
-     instead of riding 1px high off the unitless 1.5 line-height. */
-  line-height: 22px;
-  max-height: 120px;
-  min-height: 22px;
-  padding: 0;
-  vertical-align: middle;
-}
-.nibble-input::placeholder {
-  color: rgba(232,228,220,0.28);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-}
-.nibble-send {
-  min-width: 52px;
-  height: 26px;
-  padding: 0 10px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 0;
-  color: rgba(232,228,220,0.65);
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  line-height: 1;
-  cursor: pointer;
-  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
-  flex-shrink: 0;
-}
-.nibble-send:hover {
-  color: var(--text);
-  border-color: var(--accent);
-  background: rgba(224,0,0,0.08);
-}
-.nibble-send:disabled { opacity: 0.2; cursor: not-allowed; }
-.nibble-hint {
-  margin-top: 10px;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  color: rgba(232,228,220,0.28);
-}
-
-/* Rugged bezel — serial-number label bottom-right of panel */
-.nibble-serial {
-  position: absolute;
-  right: 12px;
-  bottom: 6px;
-  z-index: 4;
-  font-family: var(--font-mono);
-  font-size: 8px;
-  letter-spacing: 0.32em;
-  text-transform: uppercase;
-  color: rgba(232,228,220,0.22);
-  pointer-events: none;
-  user-select: none;
-}
-/* Corner bracket marks — top-left and top-right of the panel bezel */
-.nibble-bezel {
-  position: absolute;
-  width: 12px;
-  height: 12px;
-  z-index: 4;
-  pointer-events: none;
-}
-.nibble-bezel.tl { top: 8px; left: 8px; border-top: 1px solid var(--accent); border-left: 1px solid var(--accent); }
-.nibble-bezel.tr { top: 8px; right: 8px; border-top: 1px solid var(--accent); border-right: 1px solid var(--accent); }
-.nibble-bezel.bl { bottom: 8px; left: 8px; border-bottom: 1px solid rgba(232,228,220,0.15); border-left: 1px solid rgba(232,228,220,0.15); }
-/* Chunkier left bezel — reads as a physical device edge */
-#nibble-panel { border-left-width: 2px; }
-
-/* ─── EASTER EGG - SHINY MODE ──────────────────────────────────────
-   Remaps --accent from red to cyan. Everything downstream (Nibble
-   dots, panel seams, CRT bg canvas, buttons, borders) inherits it. */
-body.shiny {
-  --accent: #00d4d4;
-  --accent2: #00d4d4;
-}
-body.shiny .nibble-dots {
-  --nc-lit: #00d4d4;
-  --nc-dim: rgba(0,212,212,0.6);
-  --nc-glow: 0 0 14px rgba(0,212,212,0.5);
-}
-
-/* ─── EASTER EGG - NIBBLE SNAKE ────────────────────────────────────
-   Modal window over a darkened backdrop, styled to match the rest of
-   the terminal system: 1px border, accent seam on the left, corner
-   bezel marks, mono header with the same rhythm as the chat panel.
-   Game state changes talk through a terminal status line instead of
-   painting big centered "GAME OVER" text on the canvas. */
-#nibble-snake-backdrop {
-  position: fixed; inset: 0;
-  z-index: 9998;
-  background: rgba(0,0,0,0.72);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.22s ease;
-}
-body.snake-open #nibble-snake-backdrop { opacity: 1; pointer-events: auto; }
-
-#nibble-snake {
-  position: fixed;
-  top: 50%; left: 50%;
-  transform: translate(-50%, -50%) scale(0.97);
-  width: min(460px, calc(100vw - 32px));
-  z-index: 9999;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-left: 2px solid var(--accent);
-  padding: 16px 16px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  color: var(--text);
-  font-family: var(--font-body);
-  opacity: 0;
-  pointer-events: none;
-  visibility: hidden;
-  transition: opacity 0.22s ease,
-              transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1),
-              visibility 0s linear 0.22s;
-  isolation: isolate;
-}
-body.snake-open #nibble-snake {
-  opacity: 1;
-  pointer-events: auto;
-  visibility: visible;
-  transform: translate(-50%, -50%) scale(1);
-  transition: opacity 0.22s ease,
-              transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
-}
-/* Corner bracket marks — same language as the chat panel */
-#nibble-snake .ns-bezel {
-  position: absolute;
-  width: 10px; height: 10px;
-  pointer-events: none;
-}
-#nibble-snake .ns-bezel.tl { top: 6px; left: 6px;  border-top: 1px solid var(--accent); border-left: 1px solid var(--accent); }
-#nibble-snake .ns-bezel.tr { top: 6px; right: 6px; border-top: 1px solid var(--accent); border-right: 1px solid var(--accent); }
-#nibble-snake .ns-bezel.br { bottom: 6px; right: 6px; border-bottom: 1px solid rgba(232,228,220,0.18); border-right: 1px solid rgba(232,228,220,0.18); }
-
-.ns-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid rgba(232,228,220,0.1);
-}
-.ns-title-group {
-  display: inline-flex; align-items: center; gap: 10px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.32em;
-  text-transform: uppercase;
-  color: var(--text);
-}
-.ns-title-group::before {
-  content: '';
-  width: 6px; height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-  animation: nibble-dot-blink 1.1s ease-in-out infinite;
-}
-.ns-controls {
-  display: inline-flex; align-items: center; gap: 12px;
-}
-.ns-meta {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.24em;
-  color: rgba(232,228,220,0.55);
-  text-transform: uppercase;
-}
-.ns-meta strong {
-  color: var(--accent);
-  font-weight: 400;
-  margin-left: 4px;
-}
-.ns-close {
-  background: transparent;
-  border: 1px solid var(--border);
-  color: var(--text);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  width: 26px; height: 26px;
-  display: inline-flex; align-items: center; justify-content: center;
-  cursor: pointer;
-  line-height: 1;
-  transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
-}
-.ns-close:hover { border-color: var(--accent); background: rgba(224,0,0,0.08); }
-body.shiny .ns-close:hover { background: rgba(0,212,212,0.1); }
-
-#ns-canvas {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  background: var(--bg);
-  border: 1px solid rgba(232,228,220,0.1);
-  display: block;
-  touch-action: none;
-}
-
-.ns-status {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: rgba(232,228,220,0.5);
-  padding-left: 10px;
-  border-left: 2px solid var(--accent);
-  line-height: 1.4;
-  min-height: 14px;
-  transition: color 0.2s ease;
-}
-.ns-status.dead { color: var(--accent); }
-
-/* Push-layout — desktop keeps site interactive; mobile stays overlay
-   Body gets padding-right when panel opens so flow content shifts left.
-   Fixed nav also shifts so it doesn't extend under the panel.        */
-@media (min-width: 641px) {
-  body {
-    transition: padding-right 0.36s cubic-bezier(0.22, 0.61, 0.36, 1);
-  }
-  body.nibble-open { padding-right: 420px; }
-  #mainnav { transition: right 0.36s cubic-bezier(0.22, 0.61, 0.36, 1); }
-  body.nibble-open #mainnav { right: 420px; }
-  /* Site remains visible + interactive — no dim backdrop on desktop */
-  body.nibble-open #nibble-backdrop { opacity: 0 !important; pointer-events: none !important; }
-}
-
-/* Mobile takeover — full overlay, backdrop dim, no push */
-@media (max-width: 640px) {
-  #nibble-panel { width: 100vw; border-left: 0; }
-  #nibble-trigger {
-    right: 14px; bottom: 14px;
-    padding: 7px 11px;
-    font-size: 9px;
-    letter-spacing: 0.26em;
-    gap: 8px;
-  }
-  #nibble-trigger .nibble-dots.is-md { --nd: 3px; --ng: 1px; }
-  .nibble-info-tip { width: 200px; left: auto; right: -6px; }
-}
+   The link to it is the next line below this block, and that position is the
+   whole point: linked from the head above, it would load before this sheet
+   rather than after it, and the two rules Nibble uses to reach back into the
+   page — body.shiny remapping --accent, and the push-layout padding-right on
+   body — would lose their ties and stop applying. */
 </style>
+<link rel="stylesheet" href="./css/nibble.css">
 </head>
-<body>
+<body data-nibble-page="home">
 
 <div id="grain"></div>
 <div id="crt-lines"></div>
@@ -4316,7 +3417,7 @@ body.shiny .ns-close:hover { background: rgba(0,212,212,0.1); }
   </a>
   <ul class="nav-links">
     <li><a href="#works" data-crt>Selected Work</a></li>
-    <li><a href="/exploration" data-crt>Exploration</a></li>
+    <li><a href="/exploration" data-crt>Design Archive</a></li>
     <li><a href="resume/Rafael-Sanchez-Resume.pdf" target="_blank" rel="noopener" data-crt>Resume</a></li>
     <li><a href="#contact" data-crt>Contact</a></li>
   </ul>
@@ -4365,7 +3466,7 @@ body.shiny .ns-close:hover { background: rgba(0,212,212,0.1); }
     </svg>
   </button>
   <a href="#works" class="mob-link">Selected Work</a>
-  <a href="/exploration" class="mob-link">Exploration</a>
+  <a href="/exploration" class="mob-link">Design Archive</a>
   <a href="resume/Rafael-Sanchez-Resume.pdf" class="mob-link" target="_blank" rel="noopener">Resume</a>
   <a href="#contact" class="mob-link">Contact</a>
   <div class="mobile-menu-social">
@@ -4721,21 +3822,22 @@ body.shiny .ns-close:hover { background: rgba(0,212,212,0.1); }
 
     -->
 
-    <!-- ROW 4-5: Design Exploration feature + Shiroi Black & ModuleCraft stacked -->
-    <!-- The one card that leaves the page instead of opening a modal. data-href
-         is read by the .pcard click handler, which escapes before it looks the
-         id up in PROJECTS. data-project is kept because the colour theme, the
-         background rotation below and Nibble's ordering all key off it. -->
-    <div class="pcard feature reveal" data-project="throughlens" data-id="photo"
-         data-href="/exploration"
-         style="grid-column:span 8; grid-row:span 2;">
-      <div class="card-bg" style="background-image:url(images/gw-hicollage.jpg); background-position: center 22%;"></div>
+    <!-- ROW 4: B Local LA + Shiroi Black + ModuleCraft (4+4+4=12).
+         The Design Archive feature card used to open this row at span 8 and
+         carried the row below it. It was removed from the grid; /exploration
+         and its nav links are untouched, so restoring it is a paste away. -->
+    <!-- THUMBNAIL SLOT: .card-bg is deliberately empty, so the card renders on
+         its data-id tint until a real image lands. Drop a Framer export into
+         images/ and add it the way the ModuleCraft card below does. -->
+    <div class="pcard reveal" data-project="blocal" data-id="yellow"
+         style="grid-column:span 4;">
+      <div class="card-bg" style="background-image:url(images/blocal-thumb.jpg);"></div>
       <div class="card-ov"></div><div class="card-glitch"></div>
       <div class="card-arr">↗&#xFE0E;</div>
       <div class="card-info">
-        <div class="card-cat">Archive</div>
-        <div class="card-name">DESIGN EXPLORATION</div>
-        <div class="card-desc">Photography, collage and side quests, not case studies.</div>
+        <div class="card-cat">Web / UX Design</div>
+        <div class="card-name">B LOCAL LA</div>
+        <div class="card-desc">A community website built to keep working after handoff.</div>
       </div>
     </div>
 
@@ -5255,6 +4357,126 @@ const PROJECTS = {
             a: "Ratings, rider counts, and alerts can appear authoritative even when the information is limited or old. Another iteration would examine how to communicate freshness and uncertainty, distinguish rider reports from service information, and handle routes with little community activity." },
           { q: "Riders should help choose the direction earlier",
             a: "Future work would involve riders more directly in comparing early concepts, alongside testing the interface. That would help evaluate which forms of information and connection are valuable enough to justify the attention, participation, and trust they require." }
+        ]
+      }
+    ]
+  },
+  /* ═══════════════════════════════════════════════════════════
+     B LOCAL LA — sections 02–05 are Rafael's draft, close to verbatim.
+     Sections 06 and 07 and the "My contribution" half of 02 are SLOTS,
+     not copy: the draft that came back from review was missing Results
+     and Reflection, and spoke only as the team. Every one of those is
+     wrapped in square brackets or marked PLACEHOLDER so it renders as a
+     visible gap instead of quietly shipping as finished writing.
+     Search this entry for "[" to find everything still outstanding.
+  ═══════════════════════════════════════════════════════════ */
+  blocal: {
+    contribution: "[PLACEHOLDER — one or two sentences, first person, naming what YOU designed and decided. This line is what Nibble quotes when someone asks about this project, so it should not say \"we\".]",
+    tag: "Web / UX Design",
+    title: "B LOCAL LA",
+    duration: "Fall 2026",
+    role: "[ADD YOUR ROLE]",
+    team: "Team W — Ian Pagel, Tyler Lin, Valery Salazar, Rafael Carbajal",
+    tools: "Figma, Framer",
+    context: "Academic project with an industry client",
+    focus: "Information architecture, accessibility, content structure, CMS handoff",
+    status: "In progress",
+    accent: "linear-gradient(90deg,#e8761a,#f5a623)",
+    cover: {
+      subtitle: "Redesigning B Local LA’s website to help people discover local businesses, find events, and connect with the community, while making ongoing updates manageable for the people behind it."
+    },
+    hero: {
+      img: "images/blocal-hero.jpg",
+      alt: "The B Local LA homepage on a laptop",
+      badge: "In progress — 2026"
+    },
+    images: [],
+    sections: [
+
+      { context: true, n:"02", t:"OUR ROLE + CONTEXT", tocLabel:"Role + context",
+        lead: "A community website built to keep working.",
+        body: "We worked on the website redesign for B Local LA as part of an academic project with an industry client. Our work focused on the homepage, business directory, and events experience, taking into account accessibility, content structure, and how the website would be maintained after handoff.\n\nAs Team W, we were responsible for the website track. We worked together to understand the client’s priorities and develop a website that could serve both visitors and the people maintaining it.\n\nFinal presentation: December 14, 2026. Final case study: December 21, 2026.",
+        subhead: "My contribution",
+        body2: "[PLACEHOLDER — REWRITE BEFORE PUBLISHING. The review came back asking for your role, not the team’s. Two or three sentences in first person: which of the three pages you owned, which decisions were yours to make, what you personally researched, tested, built or measured, and what you handed to whom. Keep \"we\" for the paragraph above and \"I\" for this one, so a reader can tell them apart.]",
+        why: "How do you design a website that a small organization can keep running after the design team is gone?",
+        img: "images/blocal-context.jpg",
+        alt: "The homepage, directory and events pages side by side"
+      },
+
+      { n:"03", t:"THE BRIEF", tocLabel:"The brief",
+        b: "B Local LA brings together Certified B Corps and purpose-driven businesses across Los Angeles. The brief was to refresh its website so that the community, its events, and its member businesses were easier to find and understand.\n\nWe also had to account for how the organization operates. The website would continue to need new listings, updated event information, and content changes after our team finished. This made maintenance part of the design challenge from the beginning."
+      },
+
+      { triad: true, n:"04", t:"PROBLEM, INSIGHTS, SOLUTION", tocLabel:"Problem + solution",
+        lead: "Three pages, an unchangeable palette, and a client who would be editing this website long after we stopped.",
+        items: [
+          { n:"01", title:"Problem",
+            body:"The website needed to make B Local LA’s purpose clear and give visitors straightforward ways to participate. Someone arriving for the first time needed to understand the organization, find a relevant business, or discover an event without working through unnecessary information.\n\nWe also had to work within an established brand palette and make sure the website remained manageable for people without a technical background." },
+          { n:"02", title:"Insights",
+            body:"Through our research, we identified three main priorities: clarity, community, and maintenance. The website needed to represent the people involved in B Local LA and make their activity visible. Events and the directory became central to our design because they gave visitors practical ways to connect with the community.\n\nWe also considered how much work each additional section would create for the organization. Adding more content only made sense if someone could keep it up to date." },
+          { n:"03", title:"Solution",
+            body:"We focused our design work on three pages: a homepage that introduces the community, a directory where visitors can find relevant businesses, and an events page where people can explore upcoming gatherings.\n\nAcross these pages, we worked on consistent navigation, readable color combinations, and reusable layouts. We chose Framer for the final website because its CMS would allow the organization to manage recurring content after handoff." }
+        ]
+      },
+
+      { moments: true, sideMedia: true, n:"05", t:"PROCESS + KEY DESIGN DECISIONS", tocLabel:"Design decisions",
+        lead: "Six decisions that shaped the three pages, including the ones where we removed something rather than added it.",
+        items: [
+          { title: "Using research to establish priorities",
+            stance: "Let stakeholder findings decide what the interface leads with.",
+            body: "Our secondary research, stakeholder interviews, and subject-matter expert interviews helped us understand what the website needed. Stakeholder feedback emphasized events, a searchable directory, and newsletter signups.\n\nWe used these findings to guide the interface. Events and the directory needed to be easy to reach, while the homepage needed to explain enough about B Local LA for visitors to understand why they might want to participate.",
+          },
+          { title: "Giving the homepage a clear job",
+            stance: "Every section earns its place or comes out.",
+            body: "The homepage had to introduce B Local LA while helping people explore the community. We organized it around an introduction, direct paths to the directory and events, and content about the people involved in the organization.\n\nThe main calls to action became “Find a B Corp” and “Upcoming events.” Both labels tell visitors what they can expect before clicking.\n\nWe also reviewed how the sections worked together. Some repeated the same information or competed for attention. Giving each section a specific purpose helped us decide what to keep and what to remove.",
+            img: "images/blocal-homepage.jpg", aspect: "2 / 3",
+            alt: "The homepage, from the hero down through the community and events sections" },
+          { title: "Making the directory useful with the information available",
+            stance: "A filter is only worth its label if there is data behind it.",
+            body: "The directory needed to support visitors who already knew a business by name, as well as people exploring what was available around them. Our current design supports searching by name and filtering by industry and region.\n\nWe explored several filtering options. Sector categories added long labels without doing enough to narrow the results, so we removed them from the main filtering experience. Other options depended on information that was not available yet.\n\nThis made us think more carefully about which filters were actually useful and whether we had enough reliable data to support them.",
+            img: "images/blocal-directory.jpg", aspect: "1 / 1",
+            alt: "The directory with its name search, industry and region filters, and results" },
+          { title: "Simplifying the events experience",
+            stance: "Stop asking people to filter a calendar this small.",
+            body: "The events page initially offered several ways to filter a relatively small calendar. We realized that visitors were being asked to make too many decisions before seeing what was happening.\n\nWe simplified the controls around event format and separated upcoming and past events into two sections on the same page. Each event card includes the date, venue, format, and a link to more information.\n\nWe kept past events because they show visitors the kinds of gatherings B Local LA organizes, even when there are few upcoming events.",
+            img: "images/blocal-events.jpg", aspect: "1 / 1",
+            alt: "The events page split into upcoming and past events" },
+          { title: "Working with a palette that could not change",
+            stance: "Measure the contrast so the recommendation is not a preference.",
+            body: "The brand palette was one of the more difficult constraints. Contractual requirements limited our ability to change it, and the client wanted to retain the established colors. We had to figure out how to work with those colors without compromising readability.\n\nThe orange buttons were a specific example. Light text on the required orange created a contrast problem. Switching to dark text allowed us to keep the original color while improving the readability of the buttons.\n\nContrast measurements gave us a way to explain our recommendation to the client without relying on personal preference. We applied similar reasoning when deciding where to use stronger brand colors and where to keep backgrounds neutral.",
+            img: "images/blocal-contrast.jpg", aspect: "4 / 3",
+            alt: "The same orange button with light text at 2.37:1 and dark text at 8.02:1" },
+          { title: "Designing for the people taking over",
+            stance: "The real user of a directory page is whoever updates it next.",
+            body: "As the project progressed, we spent more time thinking about who would maintain the website. The organization needed to add events, edit business information, and replace content without contacting our team every time something changed.\n\nWe chose Framer because its CMS allowed us to organize the directory and the events calendar as collections the client could edit directly, without touching layout or code.\n\n[CHECK THIS PARAGRAPH — your draft cut off mid-sentence at “organize the directory”. The sentence above is a reasonable completion, but confirm it describes what you actually set up in Framer before publishing.]",
+            img: "images/blocal-cms.jpg", aspect: "4 / 3",
+            alt: "The Businesses collection the client edits, with industry, region and certification fields" }
+        ]
+      },
+
+      { impact: true, n:"06", t:"RESULTS", tocLabel:"Results",
+        lead: "[PLACEHOLDER — SECTION MISSING FROM THE DRAFT. What changed because this work exists?]",
+        metrics: [
+          { v: "—", label: "[A number you can defend — pages shipped, listings migrated, events in the CMS, participants tested]" },
+          { v: "—", label: "[A second number — contrast ratios brought to AA, filters removed, rounds of client review]" },
+          { v: "—", label: "[A third, or delete this one entirely rather than padding it]" }
+        ],
+        statement: "[PLACEHOLDER — WRITE BEFORE PUBLISHING. One paragraph on what was actually delivered and to whom: the three pages, the Framer build, the CMS the client now operates, what the client said at the December 14 presentation. Then one honest sentence on what this does NOT show — the website has not been live long enough to report traffic, engagement, or whether maintenance actually held up. The Her-Way outcome section in this same file ends that way and it is the most credible paragraph in it.]",
+        img: "images/blocal-results.jpg",
+        alt: "The delivered directory and events pages"
+      },
+
+      { reflection: true, n:"07", tocLabel:"Reflection",
+        body: "[PLACEHOLDER — SECTION MISSING FROM THE DRAFT. Two or three sentences on what this project changed about how you work. The constraint you could not design your way out of was the palette; the thing you did not expect to be a design problem was maintenance. Both are worth saying plainly.]",
+        prompts: [
+          { q: "[What constraints taught you]",
+            a: "[PLACEHOLDER — The palette could not change and you still had to make it readable. What did arguing from contrast measurements rather than taste teach you about working with a client?]" },
+          { q: "[What you removed and why it was hard]",
+            a: "[PLACEHOLDER — You cut sector filters and most of the event controls. Write about deciding that less was correct, and how you knew.]" },
+          { q: "[Designing for the person who maintains it]",
+            a: "[PLACEHOLDER — Handoff became a design input rather than a final step. What would you do differently on the next project because of that?]" },
+          { q: "[What you would do with more time]",
+            a: "[PLACEHOLDER — Name the specific thing: usability testing on the directory, real listing data behind the filters, checking whether the client is actually using the CMS.]" }
         ]
       }
     ]
@@ -7027,11 +6249,16 @@ if (isTouchDevice) {
 }
 
 /* ═══════════════════════════════
-   DESIGN EXPLORATION CARD — CROSSFADE
+   DESIGN ARCHIVE CARD — CROSSFADE
    Rotates the homepage thumbnail through a curated set of shots pulled
    live from js/exploration-data.js (items flagged card:true).
    Flip that flag on any future archive item and it joins the rotation,
    so this scales as new work gets added without touching any HTML.
+
+   DORMANT: the card it drives was removed from the grid, so this returns
+   on the first line. Kept, along with the exploration-data.js tag below
+   the grid, because restoring the card is meant to be a paste and nothing
+   more. The archive page itself still uses that data and is unaffected.
 ═══════════════════════════════ */
 (function() {
   var card = document.querySelector('.pcard[data-project="throughlens"]');
@@ -7041,13 +6268,11 @@ if (isTouchDevice) {
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   var pool = [];
-  (window.EXPLORATION.sets || []).forEach(function(sec) {
-    (sec.items || []).forEach(function(it) {
-      /* Default anchor is the top of the frame, not the center — keeps
-         heads, logos and skylines intact instead of splitting the crop
-         evenly and clipping whatever sits near the top of the shot. */
-      if (it.card && it.src) pool.push({ src: it.src, pos: it.cardPos || 'top' });
-    });
+  (window.EXPLORATION.items || []).forEach(function(it) {
+    /* Default anchor is the top of the frame, not the center — keeps
+       heads, logos and skylines intact instead of splitting the crop
+       evenly and clipping whatever sits near the top of the shot. */
+    if (it.card && it.src) pool.push({ src: it.src, pos: it.cardPos || 'top' });
   });
   if (pool.length < 2) return; /* need at least two curated shots to rotate */
 
@@ -9762,786 +8987,11 @@ if (heroTitle) {
   <div class="ns-status" id="ns-status">&gt; RUNNING - ARROWS / WASD / SWIPE</div>
 </div>
 
-<script>
-(function() {
-  var trigger = document.getElementById('nibble-trigger');
-  var panel   = document.getElementById('nibble-panel');
-  var backdrop = document.getElementById('nibble-backdrop');
-  var closeBtn = document.getElementById('nibble-close');
-  var bodyEl  = document.getElementById('nibble-body');
-  var input   = document.getElementById('nibble-input');
-  var sendBtn = document.getElementById('nibble-send');
-  var modalEl = document.getElementById('modal');
-
-  var history = [];
-  var currentProjectId = null;
-  /* The order the project cards actually appear in on the page. Read from the
-     DOM so reordering the grid reorders Nibble's recommendations too. */
-  var homepageOrder = [].map.call(
-    document.querySelectorAll('.pcard[data-project]'),
-    function(card) { return card.getAttribute('data-project'); }
-  );
-  var inFlight = false;
-  var greeted = false;
-  var initialSuggestionsEl = null;
-  var assistantReplyCount = 0;   // counts real API replies, not the greeting
-  var usedSuggestions = [];
-
-  /* Curated pool grounded in what Nibble's brain actually contains
-     (title, one_liner, role, tools, context, problem, approach,
-     key_decisions, outcomes, skills_proven). Questions that would
-     force Nibble to guess (team fit, stakeholder stories, projects
-     that failed) are deliberately excluded — the pool only surfaces
-     things the portfolio can back up. Rotated per session. */
-  var SUGGESTION_POOL = [
-    "What should I look at first?",
-    "Show me his strongest product work",
-    "What's his most technical project?",
-    "Walk me through his design process",
-    "Show me a project with measurable impact",
-    "What tools does he work in?",
-    "Does he write code himself?",
-    "What kinds of problems does he like to solve?",
-    "Which project best shows his research?",
-    "Tell me about a tough call he made on a project",
-    "What's his most ambitious project?",
-    "Which project would you show a hiring manager?"
-  ];
-
-  function pickSuggestions(n) {
-    var avail = SUGGESTION_POOL.filter(function(q) {
-      return usedSuggestions.indexOf(q) === -1;
-    });
-    if (avail.length < n) { usedSuggestions = []; avail = SUGGESTION_POOL.slice(); }
-    var picked = [];
-    while (picked.length < n && avail.length) {
-      var i = Math.floor(Math.random() * avail.length);
-      picked.push(avail.splice(i, 1)[0]);
-    }
-    usedSuggestions = usedSuggestions.concat(picked);
-    return picked;
-  }
-
-  /* Nibble presence — smoothly re-light the header + big-body dots to
-     a new state instead of hard-switching CSS animations. Fades to a
-     dim opacity, swaps the data-state after ~140ms, fades back in. */
-  function setPresenceState(newState) {
-    var els = document.querySelectorAll('.nibble-header .nibble-dots');
-    els.forEach(function(el) {
-      if (el.getAttribute('data-state') === newState) return;
-      el.style.opacity = '0.35';
-      setTimeout(function() {
-        el.setAttribute('data-state', newState);
-        el.style.opacity = '';
-      }, 140);
-    });
-  }
-
-  /* Terminal-style typing. On each new word we pulse the header +
-     presence dots together for ~180ms. The pulse fires at the first
-     character of a word so the flash coincides with the word appearing
-     — one blink per word, driven by the text itself. */
-  function speakPulse() {
-    var dots = document.querySelectorAll('.nibble-header .nibble-dots[data-state="typing"] .ndr i');
-    dots.forEach(function(d) { d.classList.add('spk'); });
-    setTimeout(function() {
-      dots.forEach(function(d) { d.classList.remove('spk'); });
-    }, 180);
-  }
-  /* Terminal typer. Drains a buffer that can still be growing, so the same
-     implementation handles a fixed string (greeting, easter eggs) and a live
-     token stream from the API. push() as text arrives, end() when the source
-     is finished; onDone fires once, after the last character is painted. */
-  function createTyper(el, onDone) {
-    var buf = '', shown = 0;
-    var ended = false, draining = false, fired = false;
-    var atWordStart = true; // first character starts a word
-
-    function finish() {
-      if (fired) return;
-      fired = true;
-      if (onDone) onDone();
-    }
-
-    function pump() {
-      if (shown >= buf.length) {
-        draining = false;
-        if (ended) finish();
-        return;
-      }
-      draining = true;
-      var ch = buf.charAt(shown++);
-      var isSpace = (ch === ' ' || ch === '\n' || ch === '\t');
-      if (atWordStart && !isSpace) {
-        speakPulse();
-        atWordStart = false;
-      }
-      if (isSpace) atWordStart = true;
-      el.textContent += ch;
-      bodyEl.scrollTop = bodyEl.scrollHeight;
-
-      var delay;
-      if (ch === ' ') {
-        delay = 16;
-      } else if (ch === '.' || ch === '!' || ch === '?') {
-        delay = 160;
-      } else if (ch === ',' || ch === ';' || ch === ':') {
-        delay = 90;
-      } else if (ch === '\n') {
-        delay = 140;
-      } else {
-        delay = 8 + Math.random() * 12;
-      }
-      /* Stay caught up with generation. If tokens are arriving faster than the
-         typing rhythm, compress the delay so the animation never becomes the
-         bottleneck it used to be when it ran after the full response landed. */
-      var backlog = buf.length - shown;
-      if (backlog > 160) delay = Math.min(delay, 3);
-      else if (backlog > 80) delay = Math.min(delay, 6);
-      else if (backlog > 40) delay = Math.min(delay, 10);
-
-      setTimeout(pump, delay);
-    }
-
-    return {
-      push: function(text) {
-        if (!text) return;
-        buf += text;
-        if (!draining) pump();
-      },
-      end: function() {
-        ended = true;
-        if (!draining) finish();
-      }
-    };
-  }
-
-  function addAssistantMessage(content, onDone) {
-    clearInitialSuggestions();
-    var el = document.createElement('div');
-    el.className = 'nibble-msg assistant';
-    bodyEl.appendChild(el);
-    var typer = createTyper(el, onDone);
-    typer.push(content);
-    typer.end();
-    return el;
-  }
-
-  /* Greeting — same terminal-typing effect as a real assistant reply,
-     with header dots in typing state so the pulse matches the words.
-     Fires once per page load, when the panel first opens. */
-  function greet() {
-    if (greeted) return;
-    greeted = true;
-    var greeting = "Hey. NibbleLM here. I only know what's on this portfolio, but that turns out to be a lot: Rafael's projects, how he thinks, what he's looking for next. Where do you want to start?";
-    setPresenceState('typing');
-    addAssistantMessage(greeting, function() {
-      setPresenceState('idle');
-      renderInitialSuggestions();
-    });
-  }
-
-  function renderInitialSuggestions() {
-    var picks = pickSuggestions(3);
-    var wrap = document.createElement('div');
-    wrap.className = 'nibble-suggested';
-    var label = document.createElement('div');
-    label.className = 'nibble-suggested-label';
-    label.textContent = 'Try';
-    wrap.appendChild(label);
-    picks.forEach(function(q) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = q;
-      b.addEventListener('click', function() { sendMessage(q); });
-      wrap.appendChild(b);
-    });
-    bodyEl.appendChild(wrap);
-    bodyEl.scrollTop = bodyEl.scrollHeight;
-    initialSuggestionsEl = wrap;
-  }
-
-  function clearInitialSuggestions() {
-    if (initialSuggestionsEl && initialSuggestionsEl.parentNode) {
-      initialSuggestionsEl.parentNode.removeChild(initialSuggestionsEl);
-    }
-    initialSuggestionsEl = null;
-  }
-
-  /* Follow-up chips — render after every other real assistant reply,
-     so the visitor gets fresh ideas without being funneled every turn. */
-  function renderFollowup() {
-    var picks = pickSuggestions(2);
-    if (!picks.length) return;
-    var wrap = document.createElement('div');
-    wrap.className = 'nibble-followup';
-    picks.forEach(function(q) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = q;
-      b.addEventListener('click', function() {
-        wrap.parentNode && wrap.parentNode.removeChild(wrap);
-        sendMessage(q);
-      });
-      wrap.appendChild(b);
-    });
-    bodyEl.appendChild(wrap);
-    bodyEl.scrollTop = bodyEl.scrollHeight;
-  }
-
-  /* Track which project is currently open (for pageContext) */
-  document.querySelectorAll('.pcard').forEach(function(card) {
-    card.addEventListener('click', function() {
-      currentProjectId = card.getAttribute('data-project');
-    });
-  });
-  var mclose = document.getElementById('mclose');
-  if (mclose) mclose.addEventListener('click', function() { currentProjectId = null; });
-  document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape' && modalEl && modalEl.classList.contains('open')) {
-      currentProjectId = null;
-    }
-  });
-
-  /* Panel open/close */
-  function openPanel() {
-    document.body.classList.add('nibble-open');
-    panel.setAttribute('aria-hidden', 'false');
-    setTimeout(function() { input.focus(); }, 220);
-    if (!greeted) setTimeout(greet, 260);
-  }
-  function closePanel() {
-    document.body.classList.remove('nibble-open');
-    panel.setAttribute('aria-hidden', 'true');
-  }
-  trigger.addEventListener('click', openPanel);
-  closeBtn.addEventListener('click', closePanel);
-  backdrop.addEventListener('click', closePanel);
-  document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape' && document.body.classList.contains('nibble-open')) closePanel();
-  });
-
-  /* Input handling */
-  input.addEventListener('input', function() {
-    input.style.height = 'auto';
-    input.style.height = Math.min(input.scrollHeight, 120) + 'px';
-  });
-  input.addEventListener('keydown', function(e) {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      var text = input.value.trim();
-      if (text) sendMessage(text);
-    }
-  });
-  sendBtn.addEventListener('click', function() {
-    var text = input.value.trim();
-    if (text) sendMessage(text);
-  });
-
-  /* Rendering */
-  function addMessage(role, content) {
-    clearInitialSuggestions();
-    var el = document.createElement('div');
-    el.className = 'nibble-msg ' + role;
-    el.textContent = content;
-    bodyEl.appendChild(el);
-    bodyEl.scrollTop = bodyEl.scrollHeight;
-    return el;
-  }
-  function addTyping() {
-    var el = document.createElement('div');
-    el.className = 'nibble-typing';
-    el.innerHTML = '<span class="nibble-ellipsis" aria-hidden="true"><i></i><i></i><i></i></span>';
-    bodyEl.appendChild(el);
-    bodyEl.scrollTop = bodyEl.scrollHeight;
-    return el;
-  }
-
-  /* ─── EASTER EGGS ────────────────────────────────────────────────
-     Intercepted entirely on the client. Two hidden things:
-       1. Shiny mode — flips the accent from red to cyan
-       2. Nibble Snake — opens a canvas minigame overlay
-     Trigger phrases pattern-match on user input; if hit, we skip the
-     API call, add a user message + Nibble reply, and render special
-     chip buttons that run local actions instead of sending messages. */
-  /* Menu trigger — vague/curious asks that reveal the chip menu */
-  var EGG_MENU    = /(easter[\s-]?eggs?|any (?:secrets?|surprises?)|hidden|surprise me|show me something (?:cool|hidden|weird|fun|special)|anything (?:cool|hidden|secret|fun|special))/i;
-  /* Direct triggers — skip the menu, run the action right away */
-  var EGG_SHINY   = /\bshiny(\s+(?:mode|version|one))?\b|\bcyan(\s+(?:mode|version))?\b/i;
-  var EGG_SNAKE   = /\b(?:nibble\s+)?snake\b|\bplay\s+snake\b|\bminigame\b/i;
-  var SHINY_OFF   = /(go back|revert|turn (?:it|shiny) off|make it red|undo shiny|normal (?:mode|colou?r)|red again|un[- ]?shiny)/i;
-
-  function pushUser(text) {
-    input.value = ''; input.style.height = 'auto';
-    addMessage('user', text);
-    history.push({ role: 'user', content: text });
-    setPresenceState('typing');
-  }
-
-  function maybeEasterEgg(text) {
-    // Shiny revert takes priority if it's currently on
-    if (document.body.classList.contains('shiny') && SHINY_OFF.test(text)) {
-      pushUser(text);
-      addAssistantMessage("Back to red. Nothing to see here.", function() {
-        disableShinyMode();
-        setPresenceState('idle');
-      });
-      return true;
-    }
-    // Direct: snake
-    if (EGG_SNAKE.test(text)) {
-      pushUser(text);
-      addAssistantMessage("Alright. Booting Nibble Snake. Try not to eat yourself.", function() {
-        setPresenceState('idle');
-        if (window.NibbleSnake) window.NibbleSnake.open();
-      });
-      return true;
-    }
-    // Direct: shiny
-    if (EGG_SHINY.test(text)) {
-      pushUser(text);
-      if (document.body.classList.contains('shiny')) {
-        addAssistantMessage("Already shiny. Say 'go back' to return to red.", function() { setPresenceState('idle'); });
-      } else {
-        addAssistantMessage("Flipping the accent. Everything red is now cyan. Say 'go back' to undo.", function() {
-          document.body.classList.add('shiny');
-          setPresenceState('idle');
-        });
-      }
-      return true;
-    }
-    // Menu: vague hint
-    if (EGG_MENU.test(text)) {
-      pushUser(text);
-      addAssistantMessage(
-        "OK, I'm not really supposed to show these, but there are two hidden things around here. Pick one?",
-        function() {
-          setPresenceState('idle');
-          renderEggChips();
-        }
-      );
-      return true;
-    }
-    return false;
-  }
-
-  function renderEggChips() {
-    var wrap = document.createElement('div');
-    wrap.className = 'nibble-followup';
-    [
-      { label: 'Try shiny mode',     run: enableShinyMode },
-      { label: 'Play Nibble Snake',  run: openSnake }
-    ].forEach(function(egg) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = egg.label;
-      b.addEventListener('click', function() {
-        wrap.parentNode && wrap.parentNode.removeChild(wrap);
-        egg.run();
-      });
-      wrap.appendChild(b);
-    });
-    bodyEl.appendChild(wrap);
-    bodyEl.scrollTop = bodyEl.scrollHeight;
-  }
-
-  function enableShinyMode() {
-    document.body.classList.add('shiny');
-    setPresenceState('typing');
-    addAssistantMessage(
-      "Done. Everything red is now cyan. Say 'go back' when you want the red back, or just refresh the page.",
-      function() { setPresenceState('idle'); }
-    );
-  }
-
-  function disableShinyMode() {
-    document.body.classList.remove('shiny');
-  }
-
-  function openSnake() {
-    setPresenceState('typing');
-    addAssistantMessage(
-      "Loading Nibble Snake. Try not to eat yourself.",
-      function() {
-        setPresenceState('idle');
-        if (window.NibbleSnake) window.NibbleSnake.open();
-      }
-    );
-  }
-
-  /* Send */
-  function sendMessage(text) {
-    if (inFlight) return;
-    if (maybeEasterEgg(text)) return;
-    inFlight = true;
-    sendBtn.disabled = true;
-
-    input.value = '';
-    input.style.height = 'auto';
-
-    addMessage('user', text);
-    history.push({ role: 'user', content: text });
-
-    setPresenceState('loading');
-
-    var typing = addTyping();
-
-    /* The endpoint streams SSE. We open the reply bubble on the first token
-       and feed the typer as text arrives, so typing overlaps generation
-       instead of starting after it. */
-    var typer = null, acc = '', toolCall = null, failed = false;
-
-    function ensureBubble() {
-      if (typer) return;
-      if (typing) { typing.remove(); typing = null; }
-      setPresenceState('typing');
-      clearInitialSuggestions();
-      var el = document.createElement('div');
-      el.className = 'nibble-msg assistant';
-      bodyEl.appendChild(el);
-      typer = createTyper(el, onTyped);
-    }
-
-    function onTyped() {
-      setPresenceState('idle');
-      assistantReplyCount++;
-      if (toolCall && toolCall.name === 'open_project') {
-        /* Context has finished typing. Give the visitor a short beat
-           to register the "why", then auto-open the modal. No button —
-           context + auto-open reads as one confident gesture. */
-        setTimeout(function() { openProjectById(toolCall.args.project_id); }, 550);
-      } else if (assistantReplyCount % 2 === 1) {
-        /* Follow-up chips only on non-project replies, every other turn. */
-        renderFollowup();
-      }
-    }
-
-    function fail(message) {
-      if (failed) return;
-      failed = true;
-      if (typing) { typing.remove(); typing = null; }
-      addMessage('error', message);
-      setPresenceState('idle');
-    }
-
-    function handleEvent(ev) {
-      if (ev.t === 'delta') {
-        ensureBubble();
-        acc += ev.v;
-        typer.push(ev.v);
-      } else if (ev.t === 'tool') {
-        toolCall = { name: ev.name, args: ev.args };
-      } else if (ev.t === 'error') {
-        if (ev.partial && typer) {
-          /* Text is already on screen and may be useful. Keep it, mark it as
-             interrupted, and don't throw an error bubble over the top. */
-          typer.push('\u2026');
-          if (acc.trim()) history.push({ role: 'assistant', content: acc });
-          typer.end();
-        } else {
-          fail(ev.message || 'NibbleLM lost its train of thought. Try again.');
-        }
-      } else if (ev.t === 'done') {
-        /* A reply cut off by the token cap must not look finished. */
-        if (typer && (ev.ended === 'length' || ev.ended === 'incomplete')) {
-          typer.push('\u2026');
-        }
-        if (acc.trim()) history.push({ role: 'assistant', content: acc });
-        if (typer) typer.end();
-      }
-    }
-
-    fetch('/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        messages: history,
-        pageContext: {
-          current_project_id: currentProjectId,
-          current_page: 'home',
-          homepage_order: homepageOrder
-        }
-      })
-    })
-    .then(function(res) {
-      var isStream = (res.headers.get('content-type') || '').indexOf('text/event-stream') !== -1;
-      if (!res.ok || !res.body || !isStream) {
-        /* Errors (rate limit, bad key, upstream down) still come back as JSON. */
-        return res.json().catch(function() { return {}; }).then(function(data) {
-          fail((data && data.error) || 'Something went sideways. Try again.');
-        });
-      }
-
-      var reader = res.body.getReader();
-      var decoder = new TextDecoder();
-      var buf = '';
-
-      function read() {
-        return reader.read().then(function(chunk) {
-          if (chunk.done) {
-            if (typer) typer.end();
-            else if (!failed) {
-              if (typing) { typing.remove(); typing = null; }
-              setPresenceState('idle');
-            }
-            return;
-          }
-          buf += decoder.decode(chunk.value, { stream: true });
-          var lines = buf.split('\n');
-          buf = lines.pop() || '';
-          lines.forEach(function(line) {
-            line = line.trim();
-            if (line.indexOf('data:') !== 0) return;
-            var payload = line.slice(5).trim();
-            if (!payload) return;
-            var ev;
-            try { ev = JSON.parse(payload); } catch (e) { return; }
-            handleEvent(ev);
-          });
-          return read();
-        });
-      }
-      return read();
-    })
-    .catch(function() {
-      fail('NibbleLM lost connection. Try again in a moment.');
-    })
-    .then(function() {
-      inFlight = false;
-      sendBtn.disabled = false;
-    });
-  }
-
-  function openProjectById(id) {
-    var card = document.querySelector('.pcard[data-project="' + id + '"]');
-    if (!card) return;
-    currentProjectId = id;
-    card.click();
-  }
-
-})();
-
-/* ═══════════════════════════════════════════════════════════════════
-   NIBBLE SNAKE - easter egg minigame
-   Self-contained. Exposes window.NibbleSnake.open() / .close().
-   Grid: 20x20 cells. Snake segments render as nibble dots (circles)
-   using the current --accent so shiny mode carries into the game.
-   Controls: arrow keys, WASD, and swipe on touch devices.
-═══════════════════════════════════════════════════════════════════ */
-(function() {
-  var COLS = 20, ROWS = 20;
-  var overlay  = document.getElementById('nibble-snake');
-  var backdrop = document.getElementById('nibble-snake-backdrop');
-  var canvas   = document.getElementById('ns-canvas');
-  var scoreEl  = document.getElementById('ns-score');
-  var statusEl = document.getElementById('ns-status');
-  var closeBtn = document.getElementById('ns-close');
-  if (!overlay || !canvas) return;
-  var ctx = canvas.getContext('2d');
-
-  var snake, dir, nextDir, food, timer, score, cell, gameOver;
-  var TICK_MS = 130;
-  var STATUS_RUN  = '> RUNNING - ARROWS / WASD / SWIPE';
-  var STATUS_DEAD = '> DEAD - TAP OR ANY KEY TO REPLAY';
-
-  function resize() {
-    // Match backing store to CSS size for crisp rendering
-    var rect = canvas.getBoundingClientRect();
-    var size = Math.floor(Math.min(rect.width, rect.height));
-    canvas.width = size;
-    canvas.height = size;
-    cell = size / COLS;
-    draw();
-  }
-
-  function reset() {
-    snake = [{x:10,y:10},{x:9,y:10},{x:8,y:10}];
-    dir = {x:1, y:0};
-    nextDir = dir;
-    score = 0;
-    gameOver = false;
-    spawnFood();
-    updateScore();
-  }
-
-  function spawnFood() {
-    while (true) {
-      var f = {x: Math.floor(Math.random()*COLS), y: Math.floor(Math.random()*ROWS)};
-      var hit = false;
-      for (var i = 0; i < snake.length; i++) {
-        if (snake[i].x === f.x && snake[i].y === f.y) { hit = true; break; }
-      }
-      if (!hit) { food = f; return; }
-    }
-  }
-
-  function tick() {
-    if (gameOver) return;
-    dir = nextDir;
-    var head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
-    // wall collision
-    if (head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS) return end();
-    // self collision
-    for (var i = 0; i < snake.length; i++) {
-      if (snake[i].x === head.x && snake[i].y === head.y) return end();
-    }
-    snake.unshift(head);
-    if (head.x === food.x && head.y === food.y) {
-      score++;
-      updateScore();
-      spawnFood();
-    } else {
-      snake.pop();
-    }
-    draw();
-  }
-
-  function accent() {
-    return getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#e00000';
-  }
-
-  function draw() {
-    var a = accent();
-    // background
-    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--surface').trim() || '#111';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    // faint grid dots
-    ctx.fillStyle = 'rgba(232,228,220,0.05)';
-    for (var i = 0; i < COLS; i++) {
-      for (var j = 0; j < ROWS; j++) {
-        ctx.fillRect(i*cell + cell/2 - 1, j*cell + cell/2 - 1, 1.5, 1.5);
-      }
-    }
-    // food (pulsing halo)
-    ctx.fillStyle = a;
-    dot(food.x, food.y, cell * 0.32);
-    ctx.globalAlpha = 0.25;
-    dot(food.x, food.y, cell * 0.5);
-    ctx.globalAlpha = 1;
-    // snake — head brighter, tail fades
-    for (var k = 0; k < snake.length; k++) {
-      var alpha = k === 0 ? 1 : Math.max(0.35, 1 - k * 0.045);
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = a;
-      dot(snake[k].x, snake[k].y, k === 0 ? cell * 0.38 : cell * 0.32);
-    }
-    ctx.globalAlpha = 1;
-    /* Game-over state now speaks through the terminal status line
-       below the canvas — see setStatus() — so the canvas itself
-       stays clean and readable. */
-  }
-
-  function setStatus(text, dead) {
-    if (!statusEl) return;
-    statusEl.textContent = text;
-    statusEl.classList.toggle('dead', !!dead);
-  }
-
-  function dot(cx, cy, r) {
-    ctx.beginPath();
-    ctx.arc(cx*cell + cell/2, cy*cell + cell/2, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  function updateScore() {
-    // Snake starts at length 3, so LEN reads more naturally than SCORE
-    scoreEl.textContent = String(snake ? snake.length : 3).padStart(3, '0');
-  }
-
-  function end() {
-    gameOver = true;
-    stop();
-    draw();
-    setStatus(STATUS_DEAD, true);
-  }
-
-  function start() {
-    stop();
-    timer = setInterval(tick, TICK_MS);
-  }
-  function stop() {
-    if (timer) { clearInterval(timer); timer = null; }
-  }
-
-  function open() {
-    document.body.classList.add('snake-open');
-    overlay.setAttribute('aria-hidden', 'false');
-    setStatus(STATUS_RUN, false);
-    // Wait two frames — the modal transitions in (visibility + transform),
-    // and we need the canvas box to have a real width before we measure.
-    requestAnimationFrame(function() {
-      requestAnimationFrame(function() {
-        reset();
-        resize();  // resize also draws
-        start();
-      });
-    });
-  }
-  function close() {
-    stop();
-    document.body.classList.remove('snake-open');
-    overlay.setAttribute('aria-hidden', 'true');
-  }
-
-  function restart() {
-    reset();
-    draw();
-    start();
-    setStatus(STATUS_RUN, false);
-  }
-
-  function setDir(d) {
-    // block reversing into yourself
-    if (d.x === -dir.x && d.y === -dir.y) return;
-    nextDir = d;
-  }
-
-  // Keyboard
-  document.addEventListener('keydown', function(e) {
-    if (!document.body.classList.contains('snake-open')) return;
-    if (e.key === 'Escape') { close(); return; }
-    if (gameOver) { restart(); e.preventDefault(); return; }
-    var k = e.key;
-    if (k === 'ArrowUp'    || k === 'w' || k === 'W') { setDir({x:0,y:-1}); e.preventDefault(); }
-    else if (k === 'ArrowDown'  || k === 's' || k === 'S') { setDir({x:0,y:1});  e.preventDefault(); }
-    else if (k === 'ArrowLeft'  || k === 'a' || k === 'A') { setDir({x:-1,y:0}); e.preventDefault(); }
-    else if (k === 'ArrowRight' || k === 'd' || k === 'D') { setDir({x:1,y:0});  e.preventDefault(); }
-  });
-
-  // Touch / swipe
-  var touchStart = null;
-  canvas.addEventListener('touchstart', function(e) {
-    if (gameOver) { restart(); return; }
-    var t = e.touches[0];
-    touchStart = {x: t.clientX, y: t.clientY};
-  }, {passive: true});
-  canvas.addEventListener('touchmove', function(e) {
-    if (!touchStart) return;
-    e.preventDefault(); // stop page scroll while playing
-  }, {passive: false});
-  canvas.addEventListener('touchend', function(e) {
-    if (!touchStart) return;
-    var t = e.changedTouches[0];
-    var dx = t.clientX - touchStart.x;
-    var dy = t.clientY - touchStart.y;
-    touchStart = null;
-    if (Math.abs(dx) < 18 && Math.abs(dy) < 18) return; // tap, not swipe
-    if (Math.abs(dx) > Math.abs(dy)) setDir({x: dx > 0 ? 1 : -1, y: 0});
-    else                             setDir({x: 0, y: dy > 0 ? 1 : -1});
-  });
-
-  // Close button + backdrop click both dismiss the modal
-  closeBtn.addEventListener('click', close);
-  if (backdrop) backdrop.addEventListener('click', close);
-
-  // Handle viewport changes
-  window.addEventListener('resize', function() {
-    if (document.body.classList.contains('snake-open')) resize();
-  });
-
-  window.NibbleSnake = { open: open, close: close };
-})();
-</script>
+<!-- NIBBLE-LM and the snake minigame used to be inline here. Both now load
+     from js/nibble.js, shared with exploration.html. Still at the end of the
+     body, after the markup it binds to, so nothing has to wait for an event
+     to find its own elements. -->
+<script src="./js/nibble.js"></script>
 
 <!-- The chrome row's two gradients are SMIL, which keeps running while the hero
      is scrolled past. pauseAnimations() is a whole-document-fragment switch on
