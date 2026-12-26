@@ -176,8 +176,8 @@ const STYLE = `
   :host([hidden]) { display: none; }
   .wrap { position: relative; width: 100%; aspect-ratio: var(--ratio, 1.47); perspective: 1200px; }
   .sticker, .shadow { position: absolute; inset: 0; }
-  .sticker { will-change: transform; cursor: grab; }
-  .sticker:active { cursor: grabbing; }
+  .sticker { will-change: transform; cursor: var(--cur-grab, grab); }
+  .sticker:active { cursor: var(--cur-grabbing, grabbing); }
   .shadow { pointer-events: none; will-change: transform, filter, opacity; }
   :host([shadow="off"]) .shadow { display: none; }
   canvas, img { display: block; width: 100%; height: 100%; }

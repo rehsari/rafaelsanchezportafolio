@@ -694,8 +694,8 @@ function mount(host, canvas) {
 const STYLE = `
   :host { display: block; position: relative; aspect-ratio: 4 / 3; max-width: 100%; }
   :host([hidden]) { display: none; }
-  canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; outline: none; }
-  canvas:active { cursor: grabbing; }
+  canvas { display: block; width: 100%; height: 100%; cursor: var(--cur-grab, grab); touch-action: pan-y; outline: none; }
+  canvas:active { cursor: var(--cur-grabbing, grabbing); }
   canvas:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
   .fallback { position: absolute; inset: 0; display: grid; place-items: center; font: 13px/1.4 system-ui, sans-serif; opacity: 0.7; }
   .fallback[hidden] { display: none; }

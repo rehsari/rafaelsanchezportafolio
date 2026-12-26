@@ -1,0 +1,102 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   EFFECTS — shared by index.html and exploration.html
+   The lit-glass look, the NIBBLE-LM button, project cards,
+   contact. Scripts: js/tube.js, effects.js, signal.js
+═══════════════════════════════════════════════════════════════════════ */
+
+/* ── The tube ── js/tube.js. The archive title's look: beam lines, grille,
+   red and cyan a hair apart, a halo. The canvas is laid over the real thing,
+   which holds the space and is still what is read out and selected. */
+.section-title, .contact-title { position: relative; }
+.tube { position: absolute; pointer-events: none; max-width: none; }
+.section-title.is-tube, .contact-title.is-tube { color: transparent; }
+/* The red word over a heading. Too small for the tube's beam lines, so it
+   is left as type: the page's own red, untouched, with the glow the nav caret
+   and Nibble's dots have. */
+.section-label {
+  font-size: 11px; line-height: 1; letter-spacing: 0.32em; margin-bottom: 6px;
+  text-shadow: 0 0 0.6px var(--accent), 0 0 9px rgba(224,0,0,0.5), 0 0 20px rgba(224,0,0,0.22);
+}
+.is-tube::selection, .is-tube ::selection { color: transparent; background: rgba(224,0,0,0.35); }
+.is-tube > .gh { display: none; }
+.about-frame > .tube { z-index: 1; background: #0b0a0e; }
+
+/* Until it is there, or without WebGL, a heading is wiped on from the top
+   with its colours apart, and they converge as it lands. */
+.section-title.reveal, .contact-title.reveal { opacity: 0; transform: none; transition: none; }
+.section-title.reveal.on, .contact-title.reveal.on {
+  opacity: 1; animation: converge 0.7s cubic-bezier(0.16,1,0.3,1) backwards;
+}
+.section-title.reveal.is-tube, .contact-title.reveal.is-tube { opacity: 1; animation: none; }
+@keyframes converge {
+  0%   { clip-path: inset(-5% -10% 100% -10%); text-shadow: -0.1em 0 rgba(0,207,255,0.9), 0.1em 0 rgba(224,0,0,0.95); }
+  45%  { text-shadow: -0.05em 0 rgba(0,207,255,0.75), 0.05em 0 rgba(224,0,0,0.85); }
+  100% { clip-path: inset(-5% -10% -20% -10%); text-shadow: 0 0 0 rgba(0,207,255,0), 0 0 0 rgba(224,0,0,0); }
+}
+
+/* ── NIBBLE-LM button ── js/effects.js.
+   Nibble says one line above it, in the panel's own type, and the brackets
+   take in both. This is the only place on the site that has them. The label
+   itself never moves: it is what you are about to press. */
+#nibble-trigger { isolation: isolate; }
+#nibble-trigger > [data-crt] {
+  text-shadow: -0.6px 0 rgba(0,207,255,0.55), 0.6px 0 rgba(224,0,0,0.7), 0 0 10px rgba(232,228,220,0.28);
+}
+#nibble-trigger:hover { background: var(--surface); border-color: var(--border); }
+#nibble-trigger.is-awake { background: var(--surface); border-color: rgba(232,228,220,0.34); outline: none; }
+.nib-say {
+  position: absolute; left: -1px; right: -1px; bottom: 100%; height: 46px; box-sizing: border-box;
+  display: block; padding: 0 22px; border: 1px solid rgba(232,228,220,0.34); border-bottom: 0; background: var(--bg);
+  font-family: var(--font-body); font-size: 15px; font-weight: 400; line-height: 45px; letter-spacing: 0.01em;
+  text-transform: none; text-align: left; white-space: nowrap; color: var(--text);
+  clip-path: inset(100% 0 0 0); transition: clip-path 0.16s cubic-bezier(0.16,1,0.3,1);
+}
+#nibble-trigger.is-awake .nib-say { clip-path: inset(0); }
+.nib-left { visibility: hidden; }
+.nib-lock {
+  --c: rgba(232,228,220,0.7); --l: 10px; --w: 1.5px;
+  position: absolute; inset: -54px -8px -8px; pointer-events: none; opacity: 0; transform: scale(1.07, 1.14);
+  transition: transform 0.28s cubic-bezier(0.16,1,0.3,1), opacity 0.12s;
+  background:
+    linear-gradient(var(--c) 0 0) 0 0 / var(--l) var(--w), linear-gradient(var(--c) 0 0) 0 0 / var(--w) var(--l),
+    linear-gradient(var(--c) 0 0) 100% 0 / var(--l) var(--w), linear-gradient(var(--c) 0 0) 100% 0 / var(--w) var(--l),
+    linear-gradient(var(--c) 0 0) 0 100% / var(--l) var(--w), linear-gradient(var(--c) 0 0) 0 100% / var(--w) var(--l),
+    linear-gradient(var(--c) 0 0) 100% 100% / var(--l) var(--w), linear-gradient(var(--c) 0 0) 100% 100% / var(--w) var(--l);
+  background-repeat: no-repeat;
+}
+#nibble-trigger.is-awake .nib-lock { opacity: 1; transform: none; }
+#nibble-trigger:active .nib-lock { transform: scale(0.97, 0.9); transition-duration: 0.08s; }
+/* Down here the button is too small to say anything over. */
+@media (max-width: 640px) { .nib-say { display: none; } .nib-lock { inset: -8px; } }
+
+/* ── Project cards: thumbnail to first clip ── js/signal.js. It draws its own
+   line, so the original stands down, and the pictures change underneath it at
+   once. Clip to clip and the way out keep their cross-fades. */
+.card-signal { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; transition: opacity 0.24s ease-out; }
+.card-line { position: absolute; z-index: 1; left: 0; right: 0; top: -1px; height: 2px; background: #fff; box-shadow: 0 0 8px rgba(255,250,240,0.7); }
+.pcard.has-signal:hover .card-glitch::after { content: none; }
+/* The tee's print sits low in its frame. */
+.pcard[data-project="shiroiblock"] .card-preview > div { background-position: 50% 58%; }
+.pcard.is-cutting .card-preview, .pcard.is-cutting .card-preview > * { transition: none; }
+
+/* ── Contact: the hero's plasma. A short fade at the top, where it follows
+   straight on from the page; the footer's rule ends it. ── */
+#contact { isolation: isolate; }
+.contact-crt { position: absolute; inset: 0; z-index: -1; overflow: hidden; animation: crtIn 1s ease-out both; }
+.contact-crt > canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.contact-crt::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(to bottom, var(--bg), rgba(8,8,8,0) 14%);
+}
+@keyframes crtIn { from { opacity: 0; } }
+
+/* ── Between the two pages ── The page being left stays up until the next one
+   has something to show, then they cross. Without it there is a black gap. */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.26s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .section-title.reveal, .contact-title.reveal { opacity: 1; }
+  .section-title.reveal.on, .contact-title.reveal.on, .contact-crt { animation: none; }
+  .nib-lock, .nib-say, #nibble-trigger { transition: none !important; }
+  .pcard:hover .card-glitch::after { content: none; }
+}

@@ -1,0 +1,55 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   POINTERS — written by scripts/cursors.mjs, change them there
+
+   The shapes everybody already knows, off an old computer. Each one means
+   one thing:
+     arrow      nothing to press here
+     hand       press it; the finger goes down when you do, and it sparks
+     open hand  drag it; the hand closes when you do
+     bar        type here
+
+   They are the system's own pointer wearing a picture, so there is nothing
+   to lag behind the hand. White with a black edge reads on anything, and what
+   tells them apart is the shape. Someone who has asked
+   their computer for more contrast gets the computer's own pointers.
+
+   Anything new that can be pressed: cursor: var(--cur-hand, pointer).
+═══════════════════════════════════════════════════════════════════════ */
+@media (hover: hover) and (pointer: fine) and (prefers-contrast: no-preference) and (forced-colors: none) {
+  :root {
+    --cur-arrow: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA0AAAATCAYAAABLN4eXAAAAc0lEQVR42q2TQQqAMAwE9x3+/02eRTz6h4rFQFzSbiIGcutkaLoFAKxbW1CpB2gl0KASaNBdadCg/Th7p0BvspIgm1LGyCSNI9PUODMNjcoUGtWduPv56J14uu8wEd4qt+enyoRwyvmOyvZPHj99mdfGXF3i2XwKj5RiDQAAAABJRU5ErkJggg==) 1 1, default;
+    --cur-hand: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAATCAYAAACdkl3yAAAAiUlEQVR42qWTSwqAMAxEcw7vfybXIi69Q6ViIKaT5tPAQDc+n3VCBGY/2tZDK/MBWk8ZxpDzut+UYQziWQZpozQMGcn7CkORkTxraMrIOsP7U9qmkT7/YKA3IaPhz84srMCuaQv9Rm/g52WszPYjs5SN1aGSTdVquotRM3ehZa+8uHsnmz6LfOYBxuh4BnV2wCgAAAAASUVORK5CYII=) 5 1, pointer;
+    --cur-press: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAATCAYAAACdkl3yAAAAgElEQVR42uWTQQrAIAwE847+/009l9Jj/2BRWIirSRp7bGAhBR1GG0X+VftRtprPEBEpNQCmoYCgAExDATqvu4V7hqaMrB7A6eVGRtx3ML7ct0a6b/s8Cyu8vgPp4m+vpsfLWA1G1h9L21gztGSzamWCMmYuhOcqSvju9KR70XsejLFNRSjwO7YAAAAASUVORK5CYII=) 5 1, pointer;
+    --cur-grab: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAQCAYAAAD0xERiAAAAf0lEQVR42qWTXQqAMAyDdw7vfyafRXz0DpOKlVjWNquFsD+afYSttaTWrS+iVilsfsYu0n3a2DbLuB/nLd2Hs9xISxtxjfOQ0iPBNU05S2YpveBdGm/+McPgWZohWZYVo9fQZmVvZiqkm5WbW6Vcs99Uo+dRIor+JyPqn7LCvgtTPnudKmlYKQAAAABJRU5ErkJggg==) 9 9, grab;
+    --cur-grabbing: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAQCAYAAAD0xERiAAAAaElEQVR42mNgGAVUAdce/JcCYXxsog1iYGD4D8L42AQNhml49OQNGONjo1mC2zAYIJaNYSCyN2AuwIXRXYliGD4XEQNQDEQPK1IxVsPIBTi9SpGrcCRW8lyEL9ESgwnmCOQUTggj6wMAavnrNbCqB8cAAAAASUVORK5CYII=) 9 9, grabbing;
+    --cur-text: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAsAAAATCAYAAABGKffQAAAAWUlEQVR42mNgYGBguPbgvxQyxiXGAGX8R8Y4xWASj568gWNsfBTFMIwMsNiGcB9MAmYaTBFcITKAaYCZilURumIUdxJSPGoy0SYTHYMkpQ2KUh3e9ExKTgEAmhNHYsiXFsUAAAAASUVORK5CYII=) 5 9, text;
+  }
+}
+/* Sharp screens: every square is three of the screen's dots. */
+@media (hover: hover) and (pointer: fine) and (prefers-contrast: no-preference) and (forced-colors: none) and (min-resolution: 1.5dppx) {
+  :root {
+    --cur-arrow: -webkit-image-set(url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACcAAAA5CAYAAAC1fzLeAAAAuElEQVR42u3ZMQqAMAxG4Z7D+5/JWcTRO9SpUEGhoX+SDi+QVb7hgdqW0s1+1K1tWW3ATYBq2yWg4NS4JaDg1Lh+0qDg1Ljzuj83FArOs7m/cYeCi2outEVwGc25twhOjbM259IiODXOY8xQcGqcqrmpFsGpcaq2rPvygFPjRlqx9jSysl9DcJazkpEuQz82wSlONkPPVsCpcX8Psr5RwKXgZm4NM/sDF36evMQ1FTg1dOhbDZwj7gHjmlyO4FKrzAAAAABJRU5ErkJggg==) 2x) 2 2, default;
+    --cur-hand: -webkit-image-set(url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADYAAAA5CAYAAAB9E9gIAAAA0klEQVR42u3asQ3EMAiFYea4/WdKHZ2uzA7OAo4EtomB+5HoaL7iRcaOyEQdZ/v0WrIXsGwYEWm9TokElgH2hPn+rm6nQQKrAnsqYMCCZywcElgVmCZjmtPJNjywKjBNxjQzVjwwYAMZWzXjcpoBFhWm/AQvz5h1xowElgE2cOu0JWPm3Q9YFdhMNlb11I0YsCowTVnnPQpYGZj33vVmDoGVgc3sYOFyBaw6bFeWlr2YAssGi5w3YH8Li5A99wd7YFVgbzYwYAN3/R697WdnYI6wGz/wOGq95bChAAAAAElFTkSuQmCC) 2x) 8 2, pointer;
+    --cur-press: -webkit-image-set(url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADYAAAA5CAYAAAB9E9gIAAAAwklEQVR42u3aMQ6EMAxEUZ+D+5+JeoW25A6hXimWYhInjveP5M5FXjGIIEQIIYQQkivnpxy1AQZsMkZESm00cGg8sB1gGkaLBg6HB5YFdn3v6lh3rHhgwF50bNSOBgaWEtb4CB7eMeuOGQlsB5j1pXZVx1p2fs4JLAuspxujxnoeYClhLbHuewRYGpj3vWtmD4GlgfXcwcL1Clh22KoudfUK2M6wyH0D9rewCN1zwQDLCJs5wIC9+NbvMcv+pQLmCHsAgzG3g/QHWDkAAAAASUVORK5CYII=) 2x) 8 2, pointer;
+    --cur-grab: -webkit-image-set(url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADkAAAAwCAYAAACrF9JNAAAAxklEQVR42u3aQQqAQAgF0DlH9z9T64iW3aG2EWMo5jjqF9yEDPOCH1PUmnGt27X0umUqICNv+nX96jW1zhQ3AsjISOmmn9f34+w2tc7HmkACKYVRRW2UM8+ZMcktkNmR0oxx5t1yC2R2pFcmpbkFsixSk8+RM0CWQnIO4l55+y2TQEZGWp9sRjYJBjI7klPSeesCMj1S86SdrYEshdS8T4bJJJCVkOFzCGRGpPRTyNTZA7ISUvOJxLqBBFKZ1ZHt9uMSkA7IG6o6WLl8F8ZvAAAAAElFTkSuQmCC) 2x) 14 14, grab;
+    --cur-grabbing: -webkit-image-set(url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADkAAAAwCAYAAACrF9JNAAAApElEQVR42u3ZQQqAQAiFYc/R/c/UOqJld5guMIIxqZj/A3cu+oIXNYkQQgghhBDSIPsxttl47IAEuQgTkTEbj53QGwGyMlK7oPO6p+OxY7xZIEFqSC1ZO0tgkJWRlke81qWv5m1vQbZCenQvMiYwyL8jvbvn0WGQbZFVArIVsmI/XV7rQFZDGg9/U3rrfvwBsjLy7Xdm5IAEudjVyEn7PwkyAfkA4CNFTdCIYcMAAAAASUVORK5CYII=) 2x) 14 14, grabbing;
+    --cur-text: -webkit-image-set(url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACEAAAA5CAYAAAC4YUKZAAAAkElEQVR42u2ZMQrAMAhF/zl6/zN1LqVj75CsHSoxaCBpn+AWkwd+haj0sP0oW49nxQqIt2BJpcfTYoFoQZzX3fTIeSBSNOGx4cL8LoSn61kXWfm2Hgu17f9BeOAsfbjyHTEgWhCubggEwqQ6gKA6gECYVAcQCJPqAIIP8UwQjIuWgGCYusREl33HUAgWcTNBVIJ2goj/As4yAAAAAElFTkSuQmCC) 2x) 8 14, text;
+  }
+}
+html { cursor: var(--cur-arrow, auto); }
+a[href], button, summary, label, [role="button"] { cursor: var(--cur-hand, pointer); }
+:is(a[href], button, summary, label, [role="button"], .pcard):active { cursor: var(--cur-press, pointer); }
+button:disabled, button:disabled:active, .pcard.coming-soon:active { cursor: var(--cur-arrow, default); }
+/* Not faded in yet, so there is nothing there to press. */
+.pcard.reveal:not(.on), .expcell:not(.on) { cursor: var(--cur-arrow, default); }
+input, textarea, [contenteditable] { cursor: var(--cur-text, text); }
+
+/* The spark under a press: js/pointer.js puts it at the fingertip. */
+.tap {
+  position: fixed; z-index: 10003; width: 40.5px; height: 40.5px;
+  margin: -20.25px 0 0 -20.25px; pointer-events: none;
+  background: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIcAAAAbCAYAAABWQ5wyAAAA7ElEQVR42u2XSw7DIAwFc/9jRl32Dq+quomiUMC1aQwzUqT8wBb42WbbAGBpxBKwYZd23hAgiTZsfzxHbhiBkUhh3ra0avBkVrMCvnn7PTqL3V7N6rSlgb5bxi2ROdQY1QrIEL3vI1SZVsXRkXalmNZ3XqpWQObSjCouOX2ObtcafZ678hzZY0yh4tG1v3QflUEU2H9oRhX/JUAOSlKwssRm5SoppRotp265dS4Z7eoHfy3+ea77SKGoO2N86+Q9ztnHq9YHNP7rMc7sn4dgauseccS3zFuLYDLHopkDAAAAAAAAAAAAAAAAPrwAcqaRjCV+fWQAAAAASUVORK5CYII=) 0 0 / 500% 100% no-repeat; image-rendering: pixelated;
+  animation: tap 0.24s steps(5, jump-none) both;
+}
+@keyframes tap { to { background-position: 100% 0; } }
+@media (prefers-reduced-motion: reduce) { .tap { display: none; } }

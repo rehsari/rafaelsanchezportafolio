@@ -1,27 +1,29 @@
 /*!
  * RCS Boot — analog loading screen for rafaelsanchez.design
- * One centred "Loading ······ 98 %" line on a flashing, glowing old screen,
- * then a glitch tear that hands off to the real page underneath.
  *
- * No dependencies. WebGL with a plain-canvas fallback. Respects prefers-reduced-motion.
+ * One centred "Loading ······ 98 %" line on a flashing, glowing old screen,
+ * then a glitch tear that breaks away, block by block, onto the real page.
+ *
+ * The glitch is the page: it is painted from the live DOM, and the hero's
+ * chrome lettering, which is drawn by a shader this can't read, is painted from
+ * a picture of that same chrome (see the boot script in index.html). The black
+ * cover goes the moment the glitch starts, so what is behind a missing block is
+ * the site and never an empty screen.
+ *
+ * No dependencies. WebGL, with a plain fade without it. Respects
+ * prefers-reduced-motion.
  *
  *   RCSBoot.init({ ...options })   start it (call as early as possible)
- *   RCSBoot.ready()                tell it your real assets are loaded (if autoReady:false)
- *   RCSBoot.skip()                 jump to the handoff (also: any key / click)
+ *   RCSBoot.ready()                the real assets are loaded (if autoReady:false)
+ *   RCSBoot.touch()                something the picture is made of has arrived
+ *   RCSBoot.skip()                 jump to the glitch (also: any key / click)
  *   RCSBoot.replay('full'|'short') play again (for testing)
  *
- * Mark what the handoff should paint with data-crt on your elements:
- *   data-crt            plain text (uses the element's own font, size, colour, letter-spacing)
- *   data-crt="chrome"   chrome gradient headline       data-crt="outline"  outlined headline
- *   data-crt="box"      bordered/filled box            data-crt="rule"     1px line under the element
- *   data-crt="image"    <img> (same origin), inline <svg>, or a 2D <canvas> (e.g. a backdrop)
- *   data-crt="metal"    a WebGL logo (e.g. Paper's liquid metal): paints data-crt-src as a silver stand-in
- *                       in the element's box. data-crt-fit = contain (default) | cover | fill,
- *                       data-crt-scale = same scale the shader uses (default 1).
- *                       Tag the element whose box matches the shader canvas exactly.
- * Tag LEAF elements: text is read from visible text nodes only (sr-only / hidden children are skipped),
- * but tagging an ancestor still paints all of its visible text in one style.
- * Add data-crt-tear to wrappers that should do the little DOM glitch-settle at the end.
+ * The picture is painted from the live page. Mark what goes in it:
+ *   data-crt            plain text (the element's own font, size, colour, spacing)
+ *   data-crt="box"      bordered/filled box      data-crt="rule"   a bar with a line under it
+ *   data-crt="image"    <img> (same origin), inline <svg> or 2D <canvas>
+ *   data-crt="dots"     little round children, each in its own colour
  */
 (function () {
 'use strict';
@@ -33,29 +35,30 @@ const DEFAULTS = {
   waitingLabel: 'Waiting',
   font: '"Barlow Condensed", "Arial Narrow", sans-serif',
   fontWeight: 500,
-  fonts: ['500 20px "Barlow Condensed"'],      // FontFace descriptors to wait for before starting (max 1.8s)
+  fonts: ['500 20px "Barlow Condensed"'],      // waited for before starting (max 1.8s)
   phosphor: '#f4f4f4',
   accent: '#e00000',
-  background: null,                 // colour painted behind the page during handoff; default = body background
-  drawBackground: null,             // optional (ctx, W, H) => {} to paint grid/stars/etc during handoff
-  timeline: {
+  background: null,                 // colour behind the page; default = body background
+  drawBackground: null,             // (ctx, W, H) => {} backdrops, under everything tagged
+  drawOver: null,                   // (ctx, W, H, images) => {} artwork, over everything tagged; images is false where local pictures can't be read
+  timeline: {                       // seconds: picture holds, count starts, glitch, glass gone
     full:  { pw:.8,  boot:.55, hand:3.2,  end:4.3 },
     short: { pw:.45, boot:.3,  hand:1.35, end:2.45 }
   },
-  rememberSession: true,            // short version for the rest of the browser session
+  rememberSession: true,
   sessionKey: 'rcs-booted',
   autoReady: true,                  // ready = window load + fonts. Set false and call RCSBoot.ready() yourself
-  minHold: 0,                       // extra seconds to hold before handoff (rarely needed)
   zIndex: 2147483646,               // above grain / scanline overlays
-  maxWait: 6,                       // seconds: if ready() never comes, go anyway (keeps the whole run under the 9s failsafe)
-  onReveal: null,                   // fires when the glitch tear starts: start hero animations here
-  onDone: null                      // fires when the loader is fully gone
+  maxWait: 6,                       // seconds after the page has been read: if ready() never comes, go anyway
+  giveUp: 9,                        // seconds in all, however little of the page has come
+  onReveal: null,                   // the page under the glass should start moving
+  onDone: null                      // the glass is gone
 };
 
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const root = document.documentElement;
-let O, site, bootEl, gc, PH, MID, DIM, RED;
-const getSite = () => (typeof O.root === 'string' ? document.querySelector(O.root) : O.root) || document.body;   // resolved late: React may mount after init
+let O, bootEl, gc;
+const getSite = () => (typeof O.root === 'string' ? document.querySelector(O.root) : O.root) || document.body;
 
 /* ---------- utils ---------- */
 const clamp = (v,a=0,b=1) => Math.min(b, Math.max(a, v));
@@ -63,187 +66,157 @@ const seg = (t,a,b) => clamp((t-a)/(b-a));
 const eIO = k => k<.5 ? 4*k*k*k : 1 - (-2*k+2)**3/2;
 const hash = n => { const s = Math.sin(n*12.9898)*43758.5453; return s - Math.floor(s); };
 const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; };
+const call = f => { if (f) try { return f(); } catch(e){ console.warn('[RCSBoot]', e); } };
 
-/* ---------- styles + overlay (injected) ---------- */
+/* ---------- overlay ---------- */
 function mount(){
   const st = document.createElement('style');
   st.id = 'rcs-boot-style';
   st.textContent = `
-#rcs-boot{position:fixed;inset:0;z-index:${O.zIndex};background:#000;cursor:pointer;touch-action:none}
+#rcs-boot{position:fixed;inset:0;z-index:${O.zIndex};background:#000;cursor:var(--cur-hand,pointer);touch-action:none}
 #rcs-boot.rcs-clear{background:transparent}
 #rcs-boot.rcs-gone{display:none}
-#rcs-boot canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.rcs-tear [data-crt-tear]{animation:rcs-tear .62s steps(1,end) backwards}
-.rcs-tear [data-crt-tear]:nth-of-type(2){animation-delay:.04s}
-.rcs-tear [data-crt-tear]:nth-of-type(3){animation-delay:.08s}
-@keyframes rcs-tear{
-  0%{transform:translateX(-2.2vw);clip-path:inset(0 0 58% 0);filter:drop-shadow(-8px 0 rgba(255,255,255,.35))}
-  12%{transform:translateX(1.4vw);clip-path:inset(44% 0 0 0)}
-  24%{transform:translateX(-.7vw);clip-path:inset(18% 0 30% 0);filter:drop-shadow(-4px 0 rgba(255,255,255,.25))}
-  38%{transform:translateX(.4vw);clip-path:inset(0)}
-  52%{transform:translateX(-2px);filter:drop-shadow(-1px 0 rgba(255,255,255,.15))}
-  66%,100%{transform:none;clip-path:inset(0);filter:none}
-}`;
+#rcs-boot canvas{position:absolute;inset:0;width:100%;height:100%;display:block}`;
   document.head.appendChild(st);
   bootEl = document.createElement('div'); bootEl.id = 'rcs-boot'; bootEl.setAttribute('aria-hidden', 'true');
   gc = document.createElement('canvas'); bootEl.appendChild(gc);
   document.body.appendChild(bootEl);
 }
 
-/* ---------- source canvas: everything is drawn here, then pushed through the screen ---------- */
-const src = document.createElement('canvas'), x = src.getContext('2d');
-let W = 0, H = 0, SC = 1, DPR = 1;
+/* ---------- two sources: the line, the page ---------- */
+const osd = document.createElement('canvas');
+let page = document.createElement('canvas');
+let x = page.getContext('2d');                 // whichever is being drawn into
+let W = 0, H = 0, DPR = 1, PS = 1;
 function size(){
   W = innerWidth; H = innerHeight;
-  SC = Math.min(1, Math.sqrt(2.4e6/(W*H)));
-  src.width = Math.round(W*SC); src.height = Math.round(H*SC);
   DPR = Math.min(devicePixelRatio || 1, 2);
+  PS = Math.min(DPR, Math.sqrt((matchMedia('(pointer: coarse)').matches ? 1.6e6 : 3.2e6)/(W*H)));
   gc.width = Math.round(W*DPR); gc.height = Math.round(H*DPR);
+  page.width = Math.round(W*PS); page.height = Math.round(H*PS);
+  layoutLine();
   if (gl) glSize();
 }
 const HAS_LS = 'letterSpacing' in CanvasRenderingContext2D.prototype;
 let LS = 0;
 function setLS(px){ LS = px || 0; if (HAS_LS) x.letterSpacing = LS + 'px'; }
 function tw(str){ return x.measureText(str).width + (HAS_LS ? 0 : LS*[...str].length); }
-function text(str, x0, y, stroke){
-  if (HAS_LS || !LS){ stroke ? x.strokeText(str, x0, y) : x.fillText(str, x0, y); return; }
-  const al = x.textAlign, w = tw(str); let cx = al === 'center' ? x0 - w/2 : (al === 'right' || al === 'end') ? x0 - w : x0;
+function text(str, x0, y){
+  if (HAS_LS || !LS){ x.fillText(str, x0, y); return; }
+  const al = x.textAlign, w = tw(str); let cx = al === 'center' ? x0 - w/2 : x0;
   x.textAlign = 'left';
-  for (const ch of str){ stroke ? x.strokeText(ch, cx, y) : x.fillText(ch, cx, y); cx += x.measureText(ch).width + LS; }
+  for (const ch of str){ x.fillText(ch, cx, y); cx += x.measureText(ch).width + LS; }
   x.textAlign = al;
 }
-function bg(){ x.setTransform(SC,0,0,SC,0,0); x.fillStyle = '#000'; x.fillRect(0,0,W,H); x.textAlign = 'left'; x.textBaseline = 'top'; setLS(0); }
 
-/* ---------- the boot screen:  Loading · · · · · · · · 98 % ---------- */
-function drawBoot(t, prog, holding){
-  bg();
-  const mx = Math.max(20, W*.07);
-  const fs = clamp(Math.min(W*.0145, H*.027), 14, 24);
-  const lw = Math.min(W - 2*mx, fs*15), lx = (W - lw)/2, base = H*.5 + fs*.34, track = fs*.22;
-  x.font = `${O.fontWeight} ${fs}px ${O.font}`; x.textBaseline = 'alphabetic'; x.fillStyle = PH;
-  setLS(track);
-  const wW = tw(O.label);
-  text(holding ? O.waitingLabel : O.label, lx, base);
-  const pW = tw('100 %');
-  text(Math.floor(prog*100) + ' %', lx + lw - pW + track, base);
+/* ---------- the line:  Loading · · · · · · · · 98 % ---------- */
+const L = {};
+function layoutLine(){
+  L.fs = clamp(Math.min(W*.0145, H*.027), 14, 24);
+  L.w = Math.min(W - 2*Math.max(20, W*.07), L.fs*15); L.pad = L.fs;
+  L.box = [Math.round((W - L.w)/2 - L.pad), Math.round(H/2 - L.fs*1.5), Math.round(L.w + L.pad*2), Math.round(L.fs*3)];
+  osd.width = L.box[2]*DPR; osd.height = L.box[3]*DPR; L.key = '';
+}
+function drawLine(t, prog, holding){
+  const blink = Math.floor(t*8)%2, key = Math.floor(prog*100) + '|' + (prog < 1 && blink) + '|' + holding;
+  if (key === L.key) return false;
+  L.key = key;
+  x = osd.getContext('2d');
+  x.setTransform(DPR,0,0,DPR,0,0); x.clearRect(0, 0, L.box[2], L.box[3]);
+  const fs = L.fs, x0 = L.pad, base = fs*1.84;
+  x.font = `${O.fontWeight} ${fs}px ${O.font}`; x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.fillStyle = O.phosphor;
+  setLS(fs*.22);
+  text(holding ? O.waitingLabel : O.label, x0, base);
+  // the figures keep to columns of their own, so nothing shuffles as they turn
+  const dw = tw('0'), pc = tw('%') - fs*.22, n0 = x0 + L.w - pc - fs*.3 - dw*3;
+  [...String(Math.floor(prog*100)).padStart(3, ' ')].forEach((d, i) => { if (d !== ' ') text(d, n0 + dw*(i + 1) - tw(d), base); });
+  text('%', x0 + L.w - pc, base);
+  const a0 = x0 + tw(O.label) + fs*.2, a1 = n0 - fs*.2;
   setLS(0);
-  // leader dots = progress bar, blinking accent at the head
-  const a0 = lx + wW + fs*.2, a1 = lx + lw - pW - fs*.35;
+  // leader dots = the bar, blinking accent at its head
   const step = Math.max(6, fs*.36), n = Math.max(4, Math.floor((a1 - a0)/step)), on = Math.round(prog*n), r = Math.max(1.1, fs*.055);
   for (let i=0;i<n;i++){
     const head = i === on - 1 && prog < 1;
-    x.fillStyle = head ? (Math.floor(t*8)%2 ? RED : PH) : i < on ? PH : DIM;
+    x.fillStyle = head && blink ? O.accent : i < on ? O.phosphor : rgba(O.phosphor, .18);
     x.beginPath(); x.arc(a0 + i*step + r, base - r, r, 0, 6.2832); x.fill();
   }
+  return true;
 }
 
-/* ---------- handoff: paint the real page into the screen from live DOM geometry ---------- */
-let ITEMS = [], noImg = false, collected = false;
+/* ---------- the page, painted from live DOM geometry ---------- */
+let ITEMS = [], noImg = false, dirty = false, paintedAt = -9;
 function sameOrigin(u){ try { const o = new URL(u, location.href); return o.protocol === 'data:' || o.protocol === 'blob:' || o.origin === location.origin; } catch(e){ return false; } }
-function metalize(im, w, h, scale, fit){
-  // logo image → silver stand-in (contain-fit, centred, scaled), in its own canvas
-  const c = document.createElement('canvas'), k = Math.min(2, DPR);
-  c.width = Math.max(1, Math.round(w*k)); c.height = Math.max(1, Math.round(h*k));
-  const g = c.getContext('2d'), iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
-  if (!iw || !ih) return null;
-  let dw, dh;
-  if (fit === 'fill'){ dw = c.width*scale; dh = c.height*scale; }
-  else { const f = (fit === 'cover' ? Math.max : Math.min)(c.width/iw, c.height/ih) * scale; dw = iw*f; dh = ih*f; }
-  const dx = (c.width-dw)/2, dy = (c.height-dh)/2;
-  g.drawImage(im, dx, dy, dw, dh);
-  g.globalCompositeOperation = 'source-in';
-  const gr = g.createLinearGradient(0, dy, 0, dy + dh);
-  [[0,'#ffffff'],[.38,'#e6e8ee'],[.5,'#8d929e'],[.56,'#2a2d34'],[.7,'#9ea3ae'],[1,'#ffffff']].forEach(([o,col]) => gr.addColorStop(o,col));
-  g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height);
-  return c;
-}
 function visibleText(el){
-  let out = '';
-  const tw_ = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-  for (let n; (n = tw_.nextNode());){
+  let s = '';
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walk.nextNode());){
     const p = n.parentElement; if (!p) continue;
     if (p !== el){
       const r = p.getBoundingClientRect(), c = getComputedStyle(p);
       if (r.width <= 1 || r.height <= 1 || c.visibility === 'hidden' || c.opacity === '0' || (c.clip && c.clip !== 'auto')) continue;
     }
-    out += n.nodeValue;
+    s += n.nodeValue;
   }
-  return out.replace(/\s+/g, ' ').trim();
+  return s.replace(/\s+/g, ' ').trim();
 }
 function collect(){
-  site = getSite();
-  ITEMS = [...site.querySelectorAll('[data-crt]')].map(el => {
-    const it = { el, kind: el.dataset.crt || 'text', r: el.getBoundingClientRect(), cs: getComputedStyle(el) };
-    if (it.kind === 'text' || it.kind === 'chrome' || it.kind === 'outline' || it.kind === 'box') it.text = visibleText(el);
+  ITEMS = [...getSite().querySelectorAll('[data-crt]')].map(el => {
+    const it = { el, kind: el.dataset.crt || 'text', r: el.getBoundingClientRect(), cs: getComputedStyle(el), a: 1 };
+    for (let p = el; p && p !== document.body; p = p.parentElement) it.a *= parseFloat(getComputedStyle(p).opacity);
+    if (it.kind === 'text' || it.kind === 'box') it.text = visibleText(el);
     if (it.kind === 'image'){
       if (el.tagName === 'IMG'){ if (el.complete && sameOrigin(el.currentSrc || el.src)) it.img = el; }
-      else if (el.tagName === 'CANVAS'){ it.img = el; }
-      else if (el.tagName.toLowerCase() === 'svg'){
+      else if (el.tagName === 'CANVAS') it.img = el;
+      else if (el.tagName.toLowerCase() === 'svg' && it.r.width){
         const c = el.cloneNode(true); c.setAttribute('xmlns','http://www.w3.org/2000/svg');
-        c.setAttribute('width', it.r.width); c.setAttribute('height', it.r.height);
-        c.style.color = it.cs.color; if (!c.getAttribute('color')) c.setAttribute('color', it.cs.color);
-        const im = new Image(); im.onload = () => { it.img = im; };
+        c.setAttribute('width', it.r.width*2); c.setAttribute('height', it.r.height*2);
+        c.setAttribute('color', it.cs.color); c.style.color = it.cs.color;
+        const im = new Image(); im.onload = () => { it.img = im; dirty = true; };
         im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(c));
       }
     }
-    if (it.kind === 'metal' && el.dataset.crtSrc){
-      const im = new Image();
-      if (!sameOrigin(el.dataset.crtSrc)) im.crossOrigin = 'anonymous';
-      im.onload = () => { it.metal = metalize(im, it.r.width, it.r.height, parseFloat(el.dataset.crtScale) || 1, el.dataset.crtFit || 'contain'); };
-      im.src = el.dataset.crtSrc;
-    }
     return it;
-  }).filter(it => !(noImg && (it.kind === 'image' || it.kind === 'metal'))).filter(it => it.r.width > 0 && it.r.bottom > 0 && it.r.top < H && it.cs.visibility !== 'hidden' && it.cs.display !== 'none');
+  }).filter(it => it.r.width > 0 && it.r.bottom > 0 && it.r.top < H && it.cs.visibility !== 'hidden');
+  dirty = true;
 }
-function wrap(txt, w){
-  const out = []; let line = '';
-  for (const word of txt.split(' ')){ const t = line ? line + ' ' + word : word; if (tw(t) > w && line){ out.push(line); line = word; } else line = t; }
-  return out.concat(line);
-}
-function drawText(it){
-  const {el, r, cs, kind} = it, fs = parseFloat(cs.fontSize);
-  x.font = `${cs.fontStyle} ${cs.fontWeight} ${fs}px ${cs.fontFamily}`;
-  setLS(cs.letterSpacing === 'normal' ? 0 : parseFloat(cs.letterSpacing));
-  let txt = it.text;
+function drawText({r, cs, text: txt}){
   if (!txt) return;
+  x.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  setLS(cs.letterSpacing === 'normal' ? 0 : parseFloat(cs.letterSpacing));
   if (cs.textTransform === 'uppercase') txt = txt.toUpperCase();
-  const lh = parseFloat(cs.lineHeight) || fs*1.2;
-  const lines = cs.whiteSpace === 'nowrap' ? [txt] : wrap(txt, r.width + 2);
-  const pl = parseFloat(cs.paddingLeft) || 0, center = cs.textAlign === 'center';
-  x.textBaseline = 'middle'; x.textAlign = center ? 'center' : 'left';
-  lines.forEach((ln, i) => {
-    const y = r.top + (parseFloat(cs.paddingTop) || 0) + lh*(i + .5), x0 = center ? r.left + r.width/2 : r.left + pl;
-    if (kind === 'chrome'){
-      const g = x.createLinearGradient(0, y - fs*.42, 0, y + fs*.42);
-      [[0,'#fff'],[.3,'#eef0f7'],[.45,'#9399ae'],[.495,'#ffb56e'],[.53,'#222b44'],[.64,'#6b779a'],[.84,'#f3f5ff'],[1,'#fff']].forEach(([o,c]) => g.addColorStop(o,c));
-      x.fillStyle = '#232b45'; text(ln, x0, y + fs*.035);
-      x.fillStyle = g; text(ln, x0, y);
-    } else if (kind === 'outline'){
-      x.lineWidth = Math.max(1.5, fs*.012); x.strokeStyle = cs.webkitTextStrokeColor || '#d6d9e3'; text(ln, x0, y, true);
-    } else { x.fillStyle = cs.color; text(ln, x0, y); }
-  });
-  x.textAlign = 'left';
+  const m = x.measureText('H'), up = m.fontBoundingBoxAscent, dn = m.fontBoundingBoxDescent;
+  x.textBaseline = 'alphabetic'; x.fillStyle = cs.color;
+  text(txt, r.left + (parseFloat(cs.paddingLeft) || 0), r.top + r.height/2 + (up - dn)/2);
 }
-function drawLanding(){
-  x.setTransform(SC,0,0,SC,0,0);
-  x.fillStyle = O.background || getComputedStyle(document.body).backgroundColor || '#0b0b0c';
-  if (x.fillStyle === 'rgba(0, 0, 0, 0)') x.fillStyle = '#0b0b0c';
-  x.fillRect(0,0,W,H);
-  if (O.drawBackground) { try { x.save(); O.drawBackground(x, W, H); x.restore(); } catch(e){} }
+function paintPage(){
+  dirty = false; paintedAt = T;
+  x = page.getContext('2d');
+  x.setTransform(PS,0,0,PS,0,0); x.globalAlpha = 1; x.textAlign = 'left';
+  x.fillStyle = O.background || '#0b0b0c'; x.fillRect(0,0,W,H);
+  if (O.drawBackground){ x.save(); call(() => O.drawBackground(x, W, H)); x.restore(); }
   for (const it of ITEMS){
     const {r, cs, kind} = it;
-    if (kind === 'rule'){ x.fillStyle = cs.borderBottomColor || 'rgba(255,255,255,.08)'; x.fillRect(0, r.bottom - 1, W, 1); }
-    else if (kind === 'image'){ if (it.img) try { x.drawImage(it.img, r.left, r.top, r.width, r.height); } catch(e){} }
-    else if (kind === 'metal'){ if (it.metal) x.drawImage(it.metal, r.left, r.top, r.width, r.height); }
+    x.globalAlpha = it.a;
+    if (kind === 'rule'){
+      x.fillStyle = cs.backgroundColor; x.fillRect(r.left, r.top, r.width, r.height);
+      if (parseFloat(cs.borderBottomWidth)){ x.fillStyle = cs.borderBottomColor; x.fillRect(r.left, r.bottom - 1, r.width, 1); }
+    }
+    else if (kind === 'image'){ if (it.img && !(noImg && it.el.tagName === 'IMG')) try { x.drawImage(it.img, r.left, r.top, r.width, r.height); } catch(e){} }
+    else if (kind === 'dots') it.el.querySelectorAll('i').forEach(i => {
+      const b = i.getBoundingClientRect(), c = getComputedStyle(i);
+      x.globalAlpha = it.a*parseFloat(c.opacity); x.fillStyle = c.backgroundColor;
+      x.beginPath(); x.arc(b.left + b.width/2, b.top + b.height/2, b.width/2, 0, 6.2832); x.fill();
+    });
     else if (kind === 'box'){
-      if (cs.backgroundColor !== 'rgba(0, 0, 0, 0)'){ x.fillStyle = cs.backgroundColor; x.fillRect(r.left, r.top, r.width, r.height); }
+      x.fillStyle = cs.backgroundColor; x.fillRect(r.left, r.top, r.width, r.height);
       const bw = parseFloat(cs.borderTopWidth) || 0;
       if (bw){ x.strokeStyle = cs.borderTopColor; x.lineWidth = bw; x.strokeRect(r.left + bw/2, r.top + bw/2, r.width - bw, r.height - bw); }
-      if (!it.el.children.length && it.text){ setLS(0); x.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; x.fillStyle = cs.color; x.textAlign = 'center'; x.textBaseline = 'middle'; text(it.text, r.left + r.width/2, r.top + r.height/2); x.textAlign = 'left'; }
+      if (!it.el.children.length) drawText(it);
     }
     else drawText(it);
   }
-  setLS(0);
+  x.globalAlpha = 1; setLS(0);
+  if (O.drawOver){ x.save(); call(() => O.drawOver(x, W, H, !noImg)); x.restore(); }
 }
 
 /* ================= WebGL: the tube ================= */
@@ -282,9 +255,10 @@ vec2 warp(vec2 uv){vec2 c=uv*2.-1.;c/=uZoom;float k=.12*uCurv;c.x*=1.+k*c.y*c.y;
 `;
 // pass A: signal → phosphor (geometry, sync faults, chroma, bloom, persistence)
 const FA = HEAD + `
-uniform sampler2D uSrc,uPrev;uniform vec2 uSrcRes;uniform vec3 uDecay;
+uniform sampler2D uSrc,uPrev;uniform vec2 uSrcRes;uniform vec3 uDecay;uniform vec4 uRect;uniform float uMono;
 uniform float uSig,uOpen,uOpenX,uLine,uBright,uWob,uAb,uTrack,uGlitch,uRoll,uRollOn,uNoise,uBloom;
-vec3 S(vec2 p){if(p.x<0.||p.x>1.||p.y<0.||p.y>1.)return vec3(0.);return texture2D(uSrc,p).rgb;}
+// the line fills only its own box of the screen, the page all of it
+vec3 S(vec2 p){p=(p-uRect.xy)/uRect.zw;if(p.x<0.||p.x>1.||p.y<0.||p.y>1.)return vec3(0.);return texture2D(uSrc,p).rgb;}
 void main(){
   vec2 w0=warp(vUv),w=w0;
   w.x=.5+(w.x-.5)/max(uOpenX,.002);
@@ -313,7 +287,10 @@ void main(){
   vec2 px=1./uSrcRes;vec3 bl=vec3(0.);
   for(int i=0;i<8;i++){float a=float(i)*.7854+.39;vec2 v=vec2(cos(a),sin(a))*px;
     bl+=S(w+v*3.)*.42+S(w+v*9.)*.33+S(w+v*22.)*.25;}
-  col+=bl*(uBloom/8.);
+  // only what is lit throws a glow, so the page's dark stays dark
+  bl=bl/8.;col+=max(bl-.11*uMono,0.)*uBloom;
+  // no colour on the tube: it is what the page brings with it
+  col=mix(col,vec3(dot(col,vec3(.3,.59,.11))),uMono);
   col*=uBright*uSig*(1.-blank);
   float ly0=(w0.y-.5)/(uOpen*.5+.004);float lg=exp(-ly0*ly0)*smoothstep(uOpenX*.5+.01,uOpenX*.5-.01,abs(w0.x-.5));
   col+=uLine*lg*pow(1.-uOpen,2.)*1.4;
@@ -353,10 +330,12 @@ void main(){
   float thr=mix(h(bb+.37),h(vec2(bb.y,9.1)),.55);
   float a=1.-smoothstep(thr-.03,thr+.03,uReveal*1.12-.06);
   a=mix(a,1.-uReveal,uFade);
+  // a block flares as it lets go
+  c+=.22*exp(-abs(uReveal*1.12-.06-thr)*26.)*(1.-uFade)*step(.002,uReveal);
   gl_FragColor=vec4(c*a,a);
 }`;
 
-let gl = null, PA, PB, srcTex, fbo = [], ping = 0;
+let gl = null, PA, PB, T_page, T_osd, sig = [], ping = 0;
 function mkProg(fs){
   const p = gl.createProgram();
   for (const [t, s] of [[gl.VERTEX_SHADER, VS],[gl.FRAGMENT_SHADER, fs]]){
@@ -373,43 +352,46 @@ function mkProg(fs){
 function mkTex(w, h){
   const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
   for (const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D,k,v);
-  if (w) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w || 1, h || 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
   return t;
 }
 function glInit(){
-  gl = gc.getContext('webgl', {alpha:true, premultipliedAlpha:true, antialias:false, preserveDrawingBuffer:false});
+  gl = gc.getContext('webgl', {alpha:true, premultipliedAlpha:true, antialias:false, depth:false});
   if (!gl) return false;
   try { PA = mkProg(FA); PB = mkProg(FB); } catch(e){ console.warn('[RCSBoot] shader', e); gl = null; return false; }
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  srcTex = mkTex();
-  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  T_page = mkTex(); T_osd = mkTex();
+  gc.addEventListener('webglcontextlost', () => { gl = null; if (running) finish(); });
   return true;
 }
+function target(w, h){
+  const t = mkTex(w, h), f = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+  gl.clearColor(0,0,0,1); gl.clear(gl.COLOR_BUFFER_BIT);
+  return {t, f, w, h};
+}
 function glSize(){
-  fbo.forEach(f => { gl.deleteTexture(f.t); gl.deleteFramebuffer(f.f); });
-  fbo = [0,1].map(() => { const t = mkTex(src.width, src.height), f = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
-    gl.clearColor(0,0,0,1); gl.clear(gl.COLOR_BUFFER_BIT); return {t, f}; });
+  sig.forEach(f => { gl.deleteTexture(f.t); gl.deleteFramebuffer(f.f); });
+  sig = [0,1].map(() => target(page.width, page.height));
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 }
-function glDraw(u, T, dt){
-  gl.bindTexture(gl.TEXTURE_2D, srcTex);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
-  const A = fbo[ping], B = fbo[1-ping]; ping = 1 - ping;
-  // pass A
-  gl.bindFramebuffer(gl.FRAMEBUFFER, A.f); gl.viewport(0, 0, src.width, src.height);
+function upload(tex, src){ gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); }
+function glDraw(u, dt, page){
+  const A = sig[ping], B = sig[1-ping]; ping = 1 - ping;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, A.f); gl.viewport(0, 0, A.w, A.h);
   gl.useProgram(PA);
-  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, srcTex); gl.uniform1i(PA.u('uSrc'), 0);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, page ? T_page : T_osd); gl.uniform1i(PA.u('uSrc'), 0);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, B.t); gl.uniform1i(PA.u('uPrev'), 1);
-  gl.uniform2f(PA.u('uSrcRes'), src.width, src.height);
-  const f = dt*60, dk = u.decay;
-  const dc = (.84**f)*dk; gl.uniform3f(PA.u('uDecay'), dc, dc, dc);
-  for (const k of ['Curv','Zoom','Open','OpenX','Line','Bright','Wob','Ab','Track','Glitch','Roll','RollOn','Noise','Bloom','Sig','Bands','Burst']) gl.uniform1f(PA.u('u'+k), u[k]);
+  const [bx, by, bw, bh] = page ? [0, 0, W, H] : L.box;
+  gl.uniform4f(PA.u('uRect'), bx/W, 1 - (by + bh)/H, bw/W, bh/H);
+  gl.uniform2f(PA.u('uSrcRes'), W, H);
+  const dc = (.84**(dt*60))*u.decay; gl.uniform3f(PA.u('uDecay'), dc, dc, dc);
+  for (const k of ['Curv','Zoom','Open','OpenX','Line','Bright','Wob','Ab','Track','Glitch','Roll','RollOn','Noise','Bloom','Sig','Bands','Burst','Mono']) gl.uniform1f(PA.u('u'+k), u[k]);
   gl.uniform1f(PA.u('uTime'), T);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
-  // pass B
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, gc.width, gc.height);
   gl.useProgram(PB);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, A.t); gl.uniform1i(PB.u('uPh'), 0);
@@ -421,13 +403,12 @@ function glDraw(u, T, dt){
 }
 
 /* ================= director ================= */
-let revealed = false;
-let P, mode, tl = 0, T = 0, last = 0, speed = 1, running = false, isReady = false, skipReq = false, glitched = false, prog = 0, progAt = -1, raf = 0, readyAt = 0;
+let P, clock = 0, wanted = 0, tl = 0, T = 0, last = 0, speed = 1, running = false, isReady = false, skipReq = false, locked = false, live = false, prog = 0, raf = 0;
 
 function uniforms(){
   const calm = !REDUCE;
   const u = {Curv:0, Zoom:1, Open:1, OpenX:1, Line:0, Bright:1, Wob:0, Ab:1, Track:.2, Glitch:0, Roll:0, RollOn:0, Noise:.3, Bloom:1.05,
-             Scan:.45, Vig:.7, Glass:0, Bands:1, Burst:0, Sig:1, Flash:0, Reveal:0, Fade:REDUCE ? 1 : 0, decay:1};
+             Scan:.45, Vig:.7, Glass:0, Bands:1, Burst:0, Sig:1, Flash:0, Reveal:0, Fade:REDUCE ? 1 : 0, Mono:0, decay:1};
   // POWER: dead screen → static + band bursts → the picture stutters on and off until it holds
   const ramp = seg(tl, P.pw*.18, P.pw), tick = Math.floor(T*20);
   if (ramp < 1){
@@ -450,7 +431,7 @@ function uniforms(){
     u.Scan = .45*(1 - eIO(seg(hd, .22, .85)));
     u.Reveal = eIO(seg(hd, .3, (P.end - P.hand) - .12));
     u.Flash = .18*Math.exp(-hd*14);
-    u.decay = 1 - k;
+    u.decay = 1 - k; u.Mono = 1;
   }
   if (!calm){ u.Glitch = 0; u.Track = 0; u.Ab = 1; u.Flash = 0; u.Burst = 0; u.Bands = 0; u.Sig = ramp; u.Bright = 1; }
   return u;
@@ -459,36 +440,49 @@ function uniforms(){
 function frame(now){
   if (!running) return;
   raf = requestAnimationFrame(frame);
-  const rdt = Math.min(.05, (now - (last || now))/1000); last = now;
-  const dt = rdt*speed; T += dt;
+  const gone = (now - (last || now))/1000, dt = Math.min(.12, gone)*speed; last = now; T += dt;
+  if ((clock += Math.min(1, gone)) > 13){ finish(); return; }     // a machine that can't draw this should not have to
+  /* It never counts further than has really arrived, and never gives up on a
+     page that is still being read until giveUp. */
+  const reading = document.readyState === 'loading', cap = isReady ? 1 : reading ? .58 : .97;
+  if (!reading && !isReady) wanted += dt;
+  if (!isReady && ((O.maxWait && wanted > O.maxWait) || T > O.giveUp)) api.ready();
+  if (skipReq && isReady && tl < P.hand){ tl = P.hand; prog = 1; skipReq = false; }
+  // short of 100 until everything has really arrived
+  const wait = P.hand - .22, holding = !isReady && tl + dt >= wait;
+  tl = holding && tl < P.hand ? wait : tl + dt;
+  if (tl < P.hand) prog = Math.max(prog, Math.min(prog + dt*2.6, cap, eIO(seg(tl, P.boot, P.boot + (P.hand - P.boot)*.92))));
 
-  if (!isReady && O.maxWait && T > O.maxWait) api.ready();
-  const ok = isReady && T >= readyAt;
-  const gate = P.hand - .001;
-  if (skipReq && ok && tl < P.hand){ tl = P.hand; skipReq = false; }
-  let nt = tl + dt; const holding = !ok && nt >= gate && tl <= gate;
-  if (holding) nt = gate; tl = nt;
-
-  if (tl < P.hand){
-    const span = P.hand - P.boot, q = Math.floor((tl - P.boot)*14)/14;
-    if (q !== progAt){ progAt = q; prog = Math.max(prog, eIO(seg(q, 0, span*.92)) * (ok ? 1 : .97)); }
-    drawBoot(tl - P.boot, prog, holding);
-  } else {
-    if (!collected){ collect(); collected = true; }
-    drawLanding();
-  }
-
-  if (tl >= P.hand && !revealed){ revealed = true; if (O.onReveal) try { O.onReveal(); } catch(e){} }
-  if (tl >= P.hand + .3 && !glitched){
-    glitched = true; site.classList.add('rcs-tear'); setTimeout(() => site.classList.remove('rcs-tear'), 900);
+  if (tl >= P.hand && !locked){
+    locked = true; prog = 1;
+    root.classList.remove('rcs-booting'); root.classList.add('rcs-booted');   // the page is dressed under the glass
     bootEl.classList.add('rcs-clear');
   }
+  if (tl >= P.hand + .28 && !live){ live = true; call(O.onReveal); }
 
-  if (gl){ try { glDraw(uniforms(), T, rdt); }
-    catch(e){ if (!noImg){ console.warn('[RCSBoot] skipping un-paintable images', e); noImg = true; ITEMS = ITEMS.filter(it => it.kind !== 'image' && it.kind !== 'metal'); }
-              else { console.warn('[RCSBoot]', e); finish(); return; } } }
-  else bootEl.style.opacity = String(1 - seg(tl, P.hand, P.end));
+  const turned = drawLine(T, prog, holding);
+  if (gl) try {
+    if (turned) upload(T_osd, osd);
+    if (dirty && (T - paintedAt > .2 || locked)){
+      paintPage();
+      try { upload(T_page, page); }
+      catch(e){                      // opened from a folder: its pictures can't be read, its lettering can
+        if (noImg) throw e;
+        noImg = true; page = document.createElement('canvas'); page.width = Math.round(W*PS); page.height = Math.round(H*PS);
+        paintPage(); upload(T_page, page);
+      }
+    }
+    glDraw(uniforms(), dt, locked);
+  } catch(e){ console.warn('[RCSBoot]', e); finish(); return; }
+  else plain();
   if (tl >= P.end) finish();
+}
+/* no WebGL: the same line on black, and a fade */
+function plain(){
+  const c = gc.getContext('2d'); if (!c) return;
+  c.fillStyle = '#000'; c.fillRect(0, 0, gc.width, gc.height);
+  if (tl < P.hand) c.drawImage(osd, L.box[0]*DPR, L.box[1]*DPR);
+  bootEl.style.opacity = String(1 - seg(tl, P.hand, P.end));
 }
 
 const block = e => e.preventDefault();
@@ -500,36 +494,33 @@ function lockScroll(on){
 }
 function finish(){
   running = false; cancelAnimationFrame(raf); lockScroll(false);
-  if (!revealed){ revealed = true; if (O.onReveal) try { O.onReveal(); } catch(e){} }   // never leave the hero frozen
   bootEl.classList.add('rcs-gone'); root.classList.remove('rcs-booting'); root.classList.add('rcs-booted');
+  if (!live){ live = true; call(O.onReveal); }                 // never leave the hero frozen
   if (O.rememberSession) try { sessionStorage.setItem(O.sessionKey, '1'); } catch(e){}
-  if (O.onDone) try { O.onDone(); } catch(e){}
+  call(O.onDone);
 }
 
 function start(m, opts = {}){
-  mode = m; P = O.timeline[m]; tl = 0; T = 0; last = 0; prog = 0; progAt = -1; ITEMS = []; collected = false; glitched = false; revealed = false; skipReq = false;
+  P = O.timeline[m]; tl = 0; T = 0; last = 0; prog = 0; clock = wanted = 0; locked = live = skipReq = false; paintedAt = -9; L.key = '';
   speed = opts.speed || 1; if (opts.ready) isReady = true;
   bootEl.classList.remove('rcs-gone','rcs-clear'); bootEl.style.opacity = '';
   root.classList.add('rcs-booting'); root.classList.remove('rcs-booted');
   if (gl) glSize();
+  collect();
   running = true; lockScroll(true); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
 }
 
 function init(opts = {}){
   if (O) return api;
   O = Object.assign({}, DEFAULTS, opts, { timeline: Object.assign({}, DEFAULTS.timeline, opts.timeline || {}) });
-  PH = O.phosphor; MID = rgba(O.phosphor, .5); DIM = rgba(O.phosphor, .18); RED = O.accent;
   const go = () => {
     mount();
     root.classList.add('rcs-booting');
-    size();
-    if (!glInit()){ src.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'; bootEl.appendChild(src); }
-    size();
+    glInit(); size(); lockScroll(true);
     bootEl.addEventListener('pointerdown', skip);
     const SCROLL_KEYS = [' ', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'];
     addEventListener('keydown', e => { if (!running) return; if (SCROLL_KEYS.includes(e.key)) e.preventDefault(); if (!e.metaKey && !e.ctrlKey && !e.altKey) skip(); });
-
-    addEventListener('resize', () => { size(); collected = false; });
+    addEventListener('resize', () => { if (running){ size(); collect(); } });
     let returning = false; if (O.rememberSession) try { returning = sessionStorage.getItem(O.sessionKey) === '1'; } catch(e){}
     const fonts = Promise.all((O.fonts || []).map(f => document.fonts ? document.fonts.load(f).catch(() => {}) : null));
     Promise.race([fonts, new Promise(r => setTimeout(r, 1800))]).then(() => {
@@ -541,6 +532,7 @@ function init(opts = {}){
     });
     setTimeout(() => { if (!running && root.classList.contains('rcs-booting')) finish(); }, 9000);   // never strand a visitor
   };
+  document.addEventListener('DOMContentLoaded', () => { if (running) collect(); }, {once:true});   // all of the page is there to measure
   document.body ? go() : document.addEventListener('DOMContentLoaded', go, {once:true});
   return api;
 }
@@ -548,9 +540,10 @@ function init(opts = {}){
 const skip = () => { if (running && tl < P.hand) skipReq = true; };
 const api = {
   init,
-  ready(){ isReady = true; readyAt = T + (O ? O.minHold : 0); },
+  ready(){ if (!isReady && running) collect(); isReady = true; },   // measured again now the type is in
+  touch(){ dirty = true; },
   skip,
-  replay(m = 'full', o = {}){ if (O) start(m === 'short' ? 'short' : 'full', Object.assign({ ready: true }, o)); },
+  replay(m = 'full', o = {}){ if (O){ size(); start(m === 'short' ? 'short' : 'full', Object.assign({ ready: true }, o)); } },
   get running(){ return running; }
 };
 window.RCSBoot = api;

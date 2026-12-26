@@ -2,13 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<!-- The cross-fade between the two pages. Up here because a browser decides
+     before the stylesheets are in; its timing is in css/effects.css. -->
+<style>
+  @view-transition { navigation: auto; }
+  @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+</style>
 
 <!-- RCS Boot cover. First thing after the charset — a script ahead of the
      charset would make the parser re-decode the document. This paints black
      before any stylesheet or canvas exists, so the hero never flashes, and the
      animation is a failsafe: if the loader never runs, the cover gives up at 9s
      rather than stranding anyone on black. z-index clears the whole page; the
-     highest thing on the site is #cursor-dot at 10000. -->
+     highest thing on the site is the phone menu at 10002. -->
 <!-- The loader is a first impression, not a toll gate. js/rcs-boot.js sets this
      flag once it has finished, so coming back to the homepage from /exploration
      or with the back button lands straight on the page. sessionStorage decides
@@ -16,33 +22,25 @@
      been closed, plays it again. -->
 <script>
   try { window.rcsSkipBoot = sessionStorage.getItem('rcs-booted') === '1'; } catch (e) {}
-  if (!window.rcsSkipBoot) document.documentElement.classList.add('rcs-booting');
+  document.documentElement.classList.add(window.rcsSkipBoot ? 'rcs-back' : 'rcs-booting');
 </script>
+<!-- The lettering's chrome, ready before anything asks for it. Coming back to
+     this page used to show it flat and white until all of this had arrived. -->
+<link rel="preload" as="image" href="images/lockup-still.webp" type="image/webp">
+<link rel="preload" as="image" href="images/lockup-metal.webp" type="image/webp" crossorigin="anonymous">
+<link rel="modulepreload" href="js/paper-liquid-metal.js">
 <style>
-  /* The cover that hides the page while the loader runs, and the scrim that
-     lets it go afterwards. Both states paint the same box, so the only thing
-     changing at the handoff is opacity — which is what makes it fadeable at
-     all. Dropping .rcs-booting used to delete this outright, and that hard cut
-     was the obvious part of the transition: the lockup was already settled
-     while the nav, the backdrop and the metal all arrived at once behind it.
-     Fading through black instead lets the page assemble out of sight, so only
-     the finished thing surfaces.
-     Stays inline in <head> because it has to cover the page before any other
-     stylesheet exists. rcs-boot owns both classes, so a replay resets this on
-     its own and there is no second clock to drift. */
-  html.rcs-booting::before,
-  html.rcs-booted::before{content:"";position:fixed;inset:0;z-index:2147483645;background:#000;pointer-events:none}
-  html.rcs-booting::before{animation:rcs-failsafe 0s 9s forwards}
-  html.rcs-booted::before{animation:rcs-scrim .8s ease-out forwards}
+  /* The cover that hides the page until the loader is up. Stays inline in
+     <head> because it has to paint before any other stylesheet exists. It goes
+     the moment the glitch starts: the loader's own glass is in front by then,
+     so where the glass breaks away it is the page that shows, not black. */
+  html.rcs-booting::before{content:"";position:fixed;inset:0;z-index:2147483645;background:#000;pointer-events:none;animation:rcs-failsafe 0s 9s forwards}
   @keyframes rcs-failsafe{to{visibility:hidden}}
-  /* visibility is discrete, so it would flip at the midpoint and cut the fade
-     in half. Held to the last frame, where it stops the spent layer painting. */
-  @keyframes rcs-scrim{from{opacity:1}99.9%{opacity:0;visibility:visible}to{opacity:0;visibility:hidden}}
 </style>
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Rafael C. Sanchez — UX / Product Designer &amp; Artist</title>
-<meta name="description" content="UX and product design portfolio of Rafael C. Sanchez. Selected work includes Resources on Snapchat, Pantri, Her-Way and Signify AR.">
+<meta name="description" content="UX and product design portfolio of Rafael C. Sanchez. Selected work includes Resources on Snapchat, Pantri, Her-Way and B Local LA.">
 <link rel="canonical" href="https://rafaelsanchez.design/">
 
 <!-- Link previews. Without these, a recruiter pasting the URL into Slack,
@@ -51,8 +49,13 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://rafaelsanchez.design/">
 <meta property="og:title" content="Rafael C. Sanchez — UX / Product Designer &amp; Artist">
-<meta property="og:description" content="UX and product design portfolio. Selected work includes Resources on Snapchat, Pantri, Her-Way and Signify AR.">
-<meta property="og:image" content="https://rafaelsanchez.design/images/og-image.jpg">
+<meta property="og:description" content="UX and product design portfolio. Selected work includes Resources on Snapchat, Pantri, Her-Way and B Local LA.">
+<!-- The hero, held at its best moment. The number on the end makes sites that
+     keep old previews fetch this one: raise it whenever the picture changes. -->
+<meta property="og:image" content="https://rafaelsanchez.design/images/og-image.jpg?v=3">
+<meta property="og:image:width" content="2400">
+<meta property="og:image:height" content="1260">
+<meta property="og:image:alt" content="Rafael C. Sanchez, Product / UX Designer &amp; Artist, in liquid chrome lettering. Testing possibilities, then building with purpose.">
 <meta name="twitter:card" content="summary_large_image">
 
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -132,24 +135,6 @@ img { max-width: 100%; display: block; }
   border: 0;
 }
 
-/* GRAIN */
-#grain {
-  position: fixed;
-  /* The shift below never moves this further than 3% in any direction, so 10%
-     of slack on every side covers it. It used to be sized at 400% with a
-     -200% inset, which at 1440x900 is a 21 megapixel layer sat above the
-     whole page and repainted eight times a second to show a 1440x900 window
-     of itself. Same grain, a twelfth of the surface. */
-  inset: -10%;
-  width: 120%; height: 120%;
-  pointer-events: none;
-  z-index: 9999;
-  opacity: 0.055;
-  animation: grainShift 0.12s steps(1) infinite;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 180px 180px;
-}
-
 /* CRT SCANLINES — sits above bg-canvas, below all page content */
 #crt-lines {
   position: fixed;
@@ -163,46 +148,9 @@ img { max-width: 100%; display: block; }
     rgba(0,0,0,0.22) 6px,
     rgba(0,0,0,0.22) 8px
   );
-  mix-blend-mode: multiply;
+  /* No multiply: the lines are pure black, so it gives the same picture as
+     plain alpha while making the browser recombine the whole page each frame. */
 }
-@keyframes grainShift {
-  0%   { transform: translate(0,0); }
-  20%  { transform: translate(-3%,-3%); }
-  40%  { transform: translate(3%,1%); }
-  60%  { transform: translate(-1%,3%); }
-  80%  { transform: translate(2%,-2%); }
-  100% { transform: translate(-3%,2%); }
-}
-
-/* CURSOR */
-/* All three of these are parked at the origin and moved with a transform
-   rather than with left/top. left and top are layout properties: writing them
-   puts the element back through layout, and the trail writes ten of them on
-   every single mousemove. A transform is a composite and costs none of that.
-   The translate(-50%,-50%) stays on the end of the inline transform so the
-   centring survives, which matters for the ring because .big swaps it from
-   32px to 56px and a hard-coded half-width would be wrong throughout. */
-#cursor-dot {
-  position: fixed; left: 0; top: 0; width: 5px; height: 5px;
-  background: var(--accent); border-radius: 50%;
-  pointer-events: none; z-index: 10000;
-  transform: translate(-50%,-50%);
-  opacity: 0; transition: opacity 0.3s;
-}
-#cursor-ring {
-  position: fixed; left: 0; top: 0; width: 32px; height: 32px;
-  border: 1px solid rgba(224,0,0,0.5); border-radius: 50%;
-  pointer-events: none; z-index: 9998;
-  transform: translate(-50%,-50%);
-  opacity: 0; transition: opacity 0.3s, width 0.2s, height 0.2s, border-color 0.2s;
-}
-#cursor-ring.big {
-  width: 56px; height: 56px;
-  border-color: var(--accent2);
-  background: rgba(200,255,0,0.03);
-}
-.trail { position: fixed; left: 0; top: 0; border-radius: 50%; pointer-events: none; z-index: 9997; transform: translate(-50%,-50%); }
-
 /* NAV */
 nav {
   position: fixed; top: 0; left: 0; right: 0;
@@ -277,6 +225,8 @@ nav {
   transition: opacity 420ms linear, text-shadow 420ms linear;
 }
 .nav-links a:focus-visible { opacity: 1; }
+/* The page you are on reads as already lit, here as on the archive. */
+.nav-links a[aria-current="page"] { opacity: 1; }
 
 /* Guarded so a touch device doesn't latch the lit state on after a tap. */
 @media (hover: hover) {
@@ -535,6 +485,23 @@ nav {
   width: 100%;
   height: 100%;
 }
+/* ── Coming back ──
+   The chrome needs WebGL, and WebGL needs a moment. For a first visit the boot
+   screen covers it; for anyone returning, a still of the same metal at the same
+   point in its flow holds the place from the first paint, and the live one
+   fades in on top. It is also what stays if the live one can't run. */
+.lk-still {
+  position: absolute; left: -1.07845%; top: 11.30317%; width: 102.15693%; height: 91.30787%;   /* .lk-metal's box */
+  max-width: none; pointer-events: none; visibility: hidden;
+}
+.hero-lockup.is-still .lk-still { visibility: visible; }
+html.rcs-back .hero-lockup:not(.is-flat) .lk-art,
+.hero-lockup.is-still .lk-art { visibility: hidden; }
+.hero-lockup .lk-flat, .hero-lockup .rs-designer { visibility: visible; }
+.hero-lockup.is-live .lk-still { visibility: hidden; }
+html.rcs-back #hero-crt { background: #170f17; }
+html.rcs-back #hero-crt > canvas { animation: crtIn 0.3s ease-out both; }
+
 .hero-lockup.is-metal .lk-metal { opacity: 1; }
 .hero-lockup.is-metal .lk-art   { visibility: hidden; }
 /* Two groups survive the hide above, and for the same reason. The shader's
@@ -547,27 +514,9 @@ nav {
 .hero-lockup.is-metal .lk-flat,
 .hero-lockup.is-metal .rs-designer { visibility: visible; }
 
-/* The lockup fades in once the loader is done — one fade, everything together,
-   just to take the edge off the hard cut the tear would otherwise leave.
-   After the flash, not inside it. The handoff frame is white light in the shape
-   of the lockup, so it isn't the board arriving early; it's the tube firing.
-   Letting these come up underneath it would only dilute both. The light goes
-   out with the loader and the real board fades up behind it. */
-.lk-name-wrap,
-.lk-flat,
-.rs-designer { transition: opacity .4s ease .06s; }
-html.rcs-booting .lk-name-wrap,
-html.rcs-booting .lk-flat,
-html.rcs-booting .rs-designer { opacity: 0; }
-/* The glitch clones are <use> of a node inside .lk-name-wrap, but they're its
-   siblings, so the rule above doesn't reach them. Left running, a burst during
-   the loader's fade-out would tear a name that isn't there yet. Suppressed
-   instead, which also means the loop starts fresh once the page is up. */
+/* The name's glitch loop waits for the loader, so its first burst is a couple
+   of seconds after the page is up and not during the lock. */
 html.rcs-booting .lk-glitch { animation: none; }
-
-@media (prefers-reduced-motion: reduce) {
-  .lk-name-wrap, .lk-flat, .rs-designer { transition: none; }
-}
 
 /* Name glitch — two clones of the name, each clipped to a horizontal band and
    torn sideways. Stepped rather than tweened: a glitch that eases is just a
@@ -695,9 +644,6 @@ section { padding: 100px 48px; position: relative; z-index: 2; }
   text-transform: uppercase; color: var(--accent); margin-bottom: 12px;
   display: flex; align-items: center; gap: 10px;
 }
-.section-label::before { content: ''; width: 20px; height: 1px; background: var(--accent); }
-.section-label.centered::before,
-.section-label.centered::after { content: ''; width: 20px; height: 1px; background: var(--accent); }
 .section-title {
   font-family: var(--font-display);
   font-size: clamp(48px, 6vw, 80px);
@@ -728,7 +674,7 @@ section { padding: 100px 48px; position: relative; z-index: 2; }
   gap: 3px;
 }
 .pcard {
-  position: relative; overflow: hidden; cursor: pointer;
+  position: relative; overflow: hidden; cursor: var(--cur-hand, pointer);
   display: flex; flex-direction: column; justify-content: flex-end;
   grid-column: span 4; /* default */
 
@@ -788,6 +734,14 @@ section { padding: 100px 48px; position: relative; z-index: 2; }
   object-position: 50% 70%;
   background-position: 50% 70%;
 }
+/* B Local's clips are a laptop or a phone standing in the middle of a square,
+   so the window sits in the middle too. */
+.pcard[data-project="blocal"] .card-preview > * { object-position: 50% 52%; }
+/* They are also white pages, so the lockup gets its own shade to sit on. */
+.pcard[data-project="blocal"] .card-preview::after {
+  content: ''; position: absolute; inset: 0; z-index: 2;
+  background: linear-gradient(to bottom, rgba(13,10,0,0) 38%, rgba(13,10,0,0.8) 74%);
+}
 
 .pcard[data-id="ux"]      { background: #130820; }
 .pcard[data-id="game"]    { background: #160404; }
@@ -809,7 +763,7 @@ video.card-bg { width: 100%; height: 100%; object-fit: cover; }
 video::-webkit-media-controls { display: none !important; }
 video::-webkit-media-controls-enclosure { display: none !important; }
 video::-webkit-media-controls-panel { display: none !important; }
-.pcard:hover .card-bg { transform: scale(1.06); filter: brightness(0.88) saturate(1); }
+@media (hover: hover) { .pcard:hover .card-bg { transform: scale(1.06); filter: brightness(0.88) saturate(1); } }
 
 /* Design Exploration card — two stacked layers crossfade between curated
    shots (see the throughlens card script). Same easing as the hover zoom
@@ -852,7 +806,7 @@ video::-webkit-media-controls-panel { display: none !important; }
 .pcard[data-id="snapyellow"] .card-arr { color: #0a0a0a; border-color: rgba(0,0,0,0.25); }
 
 /* Coming-soon state — non-clickable card with a mono status pill */
-.pcard.coming-soon { cursor: default; }
+.pcard.coming-soon { cursor: var(--cur-arrow, default); }
 .pcard.coming-soon:hover .card-name { transform: translateY(6px); }
 .pcard .card-badge {
   position: absolute;
@@ -920,7 +874,7 @@ video::-webkit-media-controls-panel { display: none !important; }
   transform: translateY(6px);
   transition: transform 0.4s cubic-bezier(0.16,1,0.3,1);
 }
-.pcard:hover .card-name { transform: translateY(0); }
+@media (hover: hover) { .pcard:hover .card-name { transform: translateY(0); } }
 /* Bebas Neue is proportional and the hover scramble swaps in random glyphs,
    so the line box gets re-measured on every one of its 15 frames. On the
    longest titles a wide random string stops fitting the column, the title
@@ -943,7 +897,7 @@ video::-webkit-media-controls-panel { display: none !important; }
   opacity: 0; transform: rotate(-45deg) scale(0.8);
   transition: all 0.3s cubic-bezier(0.16,1,0.3,1);
 }
-.pcard:hover .card-arr { opacity: 1; transform: rotate(0) scale(1); }
+@media (hover: hover) { .pcard:hover .card-arr { opacity: 1; transform: rotate(0) scale(1); } }
 
 /* glitch scan on hover */
 .card-glitch { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
@@ -1222,7 +1176,7 @@ video::-webkit-media-controls-panel { display: none !important; }
   font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.2em;
   text-transform: uppercase; color: rgba(232,228,220,0.65);
   display: flex; align-items: center; gap: 10px;
-  cursor: pointer; transition: color 0.2s; background: none; border: none;
+  cursor: var(--cur-hand, pointer); transition: color 0.2s; background: none; border: none;
   visibility: hidden;
 }
 #modal.open .modal-close { visibility: visible; }
@@ -1243,14 +1197,19 @@ video::-webkit-media-controls-panel { display: none !important; }
 .mmeta-item { display: flex; flex-direction: column; gap: 3px; }
 .mmeta-label { font-family: var(--font-mono); font-size: 8px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--muted); }
 .mmeta-val { font-family: var(--font-body); font-size: 14px; }
-/* A full-width contribution line follows the compact project facts. */
+/* What I did, set apart from the facts above it the same way "Why it matters"
+   is: a bar in the project's colour, its label, and the line in italics. */
 .mmeta-contribution {
-  flex: 1 0 100%; min-width: 0; max-width: 100%;
-  border-top: 1px solid var(--border); padding-top: 16px; gap: 8px;
+  flex: 1 0 100%; min-width: 0; max-width: 100%; box-sizing: border-box;
+  margin-top: 16px; padding: 2px 0 2px 22px; gap: 10px;
+  border-left: 2px solid var(--project-accent, var(--accent));
+}
+.mmeta-contribution .mmeta-label {
+  font-size: 9px; letter-spacing: 0.28em; color: var(--project-accent, var(--accent));
 }
 .mmeta-contribution .mmeta-val {
-  max-width: 72ch; font-size: 16px; line-height: 1.5;
-  white-space: normal; overflow-wrap: anywhere;
+  max-width: 68ch; font-size: 17px; font-weight: 300; font-style: italic; line-height: 1.6;
+  color: rgba(232,228,220,0.8); white-space: normal; overflow-wrap: anywhere; text-wrap: pretty;
 }
 
 .modal-body { padding: 72px 48px; max-width: 1200px; }
@@ -1269,7 +1228,7 @@ video::-webkit-media-controls-panel { display: none !important; }
 .cs-back-btn {
   font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase;
   padding: 13px 26px; border: 1px solid var(--border); background: transparent;
-  color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 10px;
+  color: var(--muted); cursor: var(--cur-hand, pointer); display: inline-flex; align-items: center; gap: 10px;
   transition: border-color 0.2s, color 0.2s;
 }
 .cs-btn-arrow {
@@ -1372,7 +1331,7 @@ video::-webkit-media-controls-panel { display: none !important; }
 .photo-bento--gal { grid-auto-rows: 300px; margin-bottom: 0; }
 .photo-bento--gal .pgitem {
   position: relative; padding: 0; border: none; border-radius: 0;
-  cursor: zoom-in; font: inherit; color: inherit; appearance: none;
+  cursor: var(--cur-hand, pointer); font: inherit; color: inherit; appearance: none;
   /* The browser's own ring is drawn on :focus-visible, which is the thing
      being worked around here: the lightbox hands focus back to this cell when
      it closes, and Safari reads that as a keyboard focus. The .nav-keys rule
@@ -1451,7 +1410,7 @@ html.nav-keys .photo-bento--gal .pgitem:focus .pgitem-zoom { opacity: 1; transfo
 .lbox-btn {
   position: absolute; z-index: 2; padding: 0;
   display: flex; align-items: center; justify-content: center;
-  border: none; border-radius: 50%; cursor: pointer;
+  border: none; border-radius: 50%; cursor: var(--cur-hand, pointer);
   background: rgba(20,20,20,0.7); color: var(--text);
   -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
   outline: none;
@@ -1545,9 +1504,9 @@ html.nav-keys .lbox-btn:focus { outline: 2px solid var(--project-accent, var(--a
 }
 .case-reflection p:last-child { margin-bottom: 0; }
 .case-flow-wrap { width: 100%; margin-top: 32px; }
-.case-flow { width: 100%; overflow-x: auto; scrollbar-width: none; cursor: grab; }
+.case-flow { width: 100%; overflow-x: auto; scrollbar-width: none; cursor: var(--cur-grab, grab); }
 .case-flow::-webkit-scrollbar { display: none; }
-.case-flow:active { cursor: grabbing; }
+.case-flow:active { cursor: var(--cur-grabbing, grabbing); }
 .flow-nodes { display: flex; align-items: stretch; min-width: max-content; }
 .flow-node { width: 120px; flex-shrink: 0; display: flex; flex-direction: column; }
 .flow-node-inner { padding: 14px 12px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); height: 100%; display: flex; flex-direction: column; gap: 6px; }
@@ -1686,7 +1645,7 @@ html.nav-keys .lbox-btn:focus { outline: 2px solid var(--project-accent, var(--a
 .decision-item:first-child { border-top: 1px solid rgba(232,228,220,0.08); }
 .decision-trigger {
   width: 100%; display: flex; align-items: center; gap: 16px;
-  padding: 20px 0; cursor: pointer; background: none; border: none;
+  padding: 20px 0; cursor: var(--cur-hand, pointer); background: none; border: none;
   text-align: left; position: relative;
 }
 .decision-trigger::before {
@@ -1896,7 +1855,7 @@ html.nav-keys .lbox-btn:focus { outline: 2px solid var(--project-accent, var(--a
 .vfig-btn {
   width: 36px; height: 36px; padding: 0;
   display: flex; align-items: center; justify-content: center;
-  border: none; border-radius: 50%; cursor: pointer;
+  border: none; border-radius: 50%; cursor: var(--cur-hand, pointer);
   background: rgba(10,10,10,0.55); color: #fff;
   -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
   transition: background 0.2s ease, transform 0.2s ease;
@@ -2168,6 +2127,8 @@ html.nav-keys .lbox-btn:focus { outline: 2px solid var(--project-accent, var(--a
 .modal-shell:not(:has(.modal-hero)) .modal-head > .modal-subtitle { display: none !important; }
 .modal-shell:not(:has(.modal-hero)) .modal-head { padding: 0 0 40px; }
 .modal-shell .modal-pdf { display: none; }
+.mmeta-live { flex-basis: 100%; grid-column: 1 / -1; margin-top: 8px; }
+.mmeta-live .cs-btn { align-self: flex-start; margin-bottom: 0; }
 /* Sidebar's "Back to Projects" already handles closing — hide the redundant X (top-right) and end-of-page back button */
 .modal-close { display: none !important; }
 .modal-shell .cs-back-btn,
@@ -2218,7 +2179,7 @@ html.nav-keys .lbox-btn:focus { outline: 2px solid var(--project-accent, var(--a
   letter-spacing: 0.16em; text-transform: uppercase;
   color: rgba(232,228,220,0.42);
   background: none; border: none; text-align: left;
-  cursor: pointer;
+  cursor: var(--cur-hand, pointer);
   border-bottom: 1px solid transparent;
   transition: color 0.2s;
   /* The colour the row glows in, which is not the colour the row is.
@@ -2393,7 +2354,7 @@ html.nav-keys .lbox-btn:focus { outline: 2px solid var(--project-accent, var(--a
 .toc-back-btn {
   display: inline-flex; align-items: center; gap: 10px;
   padding: 0;
-  background: none; border: none; cursor: pointer;
+  background: none; border: none; cursor: var(--cur-hand, pointer);
   font-family: var(--font-mono); font-size: 9px;
   letter-spacing: 0.24em; text-transform: uppercase;
   color: var(--muted);
@@ -2691,7 +2652,7 @@ html.nav-keys .lbox-btn:focus { outline: 2px solid var(--project-accent, var(--a
   font-family: var(--font-mono); font-size: 9px;
   letter-spacing: 0.24em; text-transform: uppercase;
   color: rgba(232,228,220,0.65);
-  cursor: pointer;
+  cursor: var(--cur-hand, pointer);
   transition: color 0.18s ease;
 }
 .gv-egg-close:hover, .gv-egg-close:focus-visible { color: var(--text); }
@@ -2847,6 +2808,9 @@ html.nav-keys .lbox-btn:focus { outline: 2px solid var(--project-accent, var(--a
 .triad-media {
   margin: calc(var(--triad-pt) * -1) calc(var(--triad-px) * -1) 0;
   aspect-ratio: 4 / 3; min-height: 0; overflow: hidden;
+  /* Said outright: Safari takes the height from the width inside the padding,
+     and crops the top and bottom off the picture. */
+  width: calc(100% + var(--triad-px) * 2); box-sizing: border-box;
 }
 .triad-media img, .triad-media video {
   width: 100%; height: 100%; object-fit: cover; display: block;
@@ -2861,11 +2825,25 @@ html.nav-keys .lbox-btn:focus { outline: 2px solid var(--project-accent, var(--a
   font-family: var(--font-display); font-size: 26px;
   letter-spacing: 0.02em; line-height: 1;
 }
-.triad-body {
+.triad-body { white-space: pre-line;
   font-family: var(--font-body); font-size: 14px; font-weight: 300;
   line-height: 1.75; color: rgba(232,228,220,0.6);
   margin: 0;
 }
+
+/* Whose footage it is. Sits on the cell's floor, so the three line up however
+   long the text above them runs. */
+.triad-credit {
+  font-family: var(--font-body); font-size: 12px; font-weight: 300;
+  line-height: 1.6; color: rgba(232,228,220,0.5);
+  margin: auto 0 0; padding-top: 10px;
+}
+.triad-credit a {
+  color: inherit; text-decoration: underline;
+  text-decoration-color: rgba(232,228,220,0.25); text-underline-offset: 3px;
+  transition: color .2s, text-decoration-color .2s;
+}
+.triad-credit a:hover, .triad-credit a:focus-visible { color: var(--text, #e8e4dc); text-decoration-color: currentColor; }
 
 /* ── SHOWCASE: alternating big image + short caption */
 .case-showcase .sc-lead { max-width: 620px; }
@@ -3046,6 +3024,7 @@ html.nav-keys .lbox-btn:focus { outline: 2px solid var(--project-accent, var(--a
   .modal-toc { display: none; }
   .triad-grid { grid-template-columns: 1fr; }
   .triad-media { aspect-ratio: 16 / 9; }
+  .triad-media:has(video) { aspect-ratio: 4 / 3; }
   .sc-item, .sc-item.reverse { grid-template-columns: 1fr; gap: 24px; }
   .sc-item.reverse .sc-media { order: 0; }
   .sc-item.reverse .sc-text { order: 0; }
@@ -3106,13 +3085,7 @@ html.nav-keys .lbox-btn:focus { outline: 2px solid var(--project-accent, var(--a
 
 /* CONTACT */
 #contact { text-align: center; padding: 140px 48px; overflow: hidden; }
-.contact-bg {
-  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
-  font-family: var(--font-display); font-size: clamp(90px,16vw,240px);
-  color: transparent; -webkit-text-stroke: 1px rgba(255,255,255,0.025);
-  white-space: nowrap; pointer-events: none; user-select: none;
-}
-.contact-title { font-family: var(--font-display); font-size: clamp(56px,8vw,120px); line-height: 0.9; margin-bottom: 28px; position: relative; }
+.contact-title { font-family: var(--font-display); font-size: clamp(56px,8vw,120px); line-height: 0.9; margin-bottom: 56px; position: relative; }
 .contact-title::after {
   content: '';
   display: block;
@@ -3121,7 +3094,6 @@ html.nav-keys .lbox-btn:focus { outline: 2px solid var(--project-accent, var(--a
   background: var(--accent);
   margin: 22px auto 0;
 }
-.contact-sub { font-family: var(--font-body); font-size: 17px; font-weight: 300; color: var(--muted); margin-bottom: 48px; }
 .contact-email {
   display: inline-block; font-family: var(--font-display);
   font-size: clamp(22px,3.5vw,44px); border-bottom: 2px solid var(--accent);
@@ -3279,7 +3251,7 @@ footer {
   gap: 5px;
   background: none;
   border: none;
-  cursor: pointer;
+  cursor: var(--cur-hand, pointer);
   padding: 4px;
   z-index: 10002;
   opacity: 1;
@@ -3322,11 +3294,11 @@ footer {
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.mobile-menu a:hover, .mobile-menu a:active, .mobile-menu a.active { opacity: 1; }
+.mobile-menu a:hover, .mobile-menu a:active, .mobile-menu a[aria-current="page"] { opacity: 1; }
 .mob-close {
   position: absolute; top: 22px; right: 24px;
   background: none; border: none; color: var(--fg);
-  cursor: pointer; padding: 6px; opacity: 0.5;
+  cursor: var(--cur-hand, pointer); padding: 6px; opacity: 0.5;
   transition: opacity 0.2s;
 }
 .mob-close:hover { opacity: 1; }
@@ -3377,10 +3349,6 @@ footer {
   .modal-inner { width: 100%; border-radius: 0; }
 }
 
-/* ── Hide cursor on touch devices ── */
-@media(hover:none){
-  #cursor-dot, #cursor-ring { display: none!important; }
-}
 /* ── Hide hamburger when menu is open (mob-close handles it) ── */
 .hamburger.open { opacity: 0; pointer-events: none; transition: opacity 0.15s ease; }
 
@@ -3395,34 +3363,131 @@ footer {
    body — would lose their ties and stop applying. */
 </style>
 <link rel="stylesheet" href="./css/nibble.css">
+<link rel="stylesheet" href="./css/cursor.css">
+<link rel="stylesheet" href="./css/effects.css">
+<link rel="stylesheet" href="./css/phone.css">
 </head>
 <body data-nibble-page="home">
+<!-- ═══════════════════════════════════════════════════════════════════
+     BOOT SCREEN
+     First in the body, so it is up while everything under it is still
+     arriving. It only describes itself here; what it waits for, and what
+     happens on a visit without it, is at the very end of the page.
+════════════════════════════════════════════════════════════════════ -->
+<script src="./js/rcs-boot.js"></script>
+<script>
+(function () {
+  if (window.rcsSkipBoot || !window.RCSBoot) return;
 
-<div id="grain"></div>
+  /* ── The lettering on the glass ──
+     The chrome is drawn live by a shader, on a canvas nothing else can read, so
+     the loader never had the real letters to work with. This is them: the still
+     of that same metal, taken at the moment it starts from, with the name, the
+     outline row and the line under it over the top. */
+  var lettering = (function () {
+    var svg, pic, art = {}, asked = {};
+
+    function bake(el, w, h, done) {
+      el.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      el.setAttribute('width', w); el.setAttribute('height', h);
+      [].forEach.call(el.querySelectorAll('.lk-glitch, animateTransform'), function (n) { n.remove(); });
+      var im = new Image();
+      im.onload = function () {
+        var c = document.createElement('canvas'), g = c.getContext('2d');
+        c.width = w; c.height = h; g.drawImage(im, 0, 0, w, h);
+        done(c); RCSBoot.touch();
+      };
+      im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(el));
+    }
+    function need(kind) {
+      var r = svg.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, 2), w = Math.round(r.width * k), h = Math.round(r.height * k);
+      var key = kind + w; if (!w || asked[key]) return; asked[key] = 1;
+      var el = svg.cloneNode(true);
+      el.querySelector('.lk-name-wrap').setAttribute('fill', getComputedStyle(svg.querySelector('.lk-name-wrap')).fill);
+      if (kind === 'metal') [].forEach.call(el.querySelectorAll('.lk-art > g:not(.lk-flat):not(.rs-designer)'), function (n) { n.remove(); });
+      bake(el, w, h, function (c) { art[kind] = c; });
+    }
+    return {
+      paint: function (ctx, images) {
+        if (!svg) {                  /* not there until that much of the page has been read */
+          svg = document.querySelector('svg.lockup'); pic = document.querySelector('.lk-still');
+          if (!pic) { svg = null; return; }
+          pic.addEventListener('load', function () { RCSBoot.touch(); });
+        }
+        var metal = images && pic.complete && pic.naturalWidth, kind = metal ? 'metal' : 'flat', r = svg.getBoundingClientRect(), m;
+        need(kind);
+        if (metal) { m = pic.getBoundingClientRect(); ctx.drawImage(pic, m.left, m.top, m.width, m.height); }
+        if (art[kind]) ctx.drawImage(art[kind], r.left, r.top, r.width, r.height);
+      }
+    };
+  })();
+
+  /* Both of the page's canvases, once: each holds one still frame until the
+     glass goes. A WebGL canvas can only be read in the turn it was drawn. */
+  function backdrop(ctx, W, H) {
+    var back = document.getElementById('bg-canvas');
+    if (back && back.width) {
+      ctx.globalAlpha = parseFloat(getComputedStyle(back).opacity);
+      ctx.drawImage(back, 0, 0, W, H);
+      ctx.globalAlpha = 1;
+    }
+    if (window.heroCRT) window.heroCRT.paintOnce();
+    var field = document.querySelector('#hero-crt > canvas') || document.getElementById('hero-canvas');
+    if (field && field.width && field.offsetParent) {
+      var r = field.getBoundingClientRect();
+      ctx.drawImage(field, r.left, r.top, r.width, r.height);
+    }
+  }
+
+  RCSBoot.init({
+    background: '#080808',           /* --bg */
+    /* Whichever face the titles use has to be in before the picture is
+       painted, or every heading reflows a beat after the glass goes. */
+    fonts: ['500 20px "Barlow Condensed"', '40px "dharma-gothic-e"', '40px "Bebas Neue"', '12px "Space Mono"'],
+    /* The hero's heavy parts are worth waiting for, so readiness is wired by
+       hand, at the end of the page. maxWait is the backstop if any of it never resolves. */
+    autoReady: false,
+    maxWait: 5,
+    drawBackground: backdrop,
+    drawOver: function (ctx, W, H, images) { lettering.paint(ctx, images); },
+
+    /* The glass is about to go, and everything held still under it picks up
+       from the frame that is on it. */
+    onReveal: function () {
+      window.rcsRevealed = true;
+      if (window.startHeroMetal) window.startHeroMetal();
+      if (window.startBackdrop) window.startBackdrop();
+      if (window.startHeroField) window.startHeroField();
+      if (window.startHeroCRT) window.startHeroCRT();
+    },
+    /* On a very slow line the glass can go before the rest of the page has been
+       read; the other half, at the end, then does this itself. */
+    onDone: function () { if (window.afterBoot) afterBoot(); }
+  });
+})();
+</script>
+
 <div id="crt-lines"></div>
 <canvas id="bg-canvas" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:0.85;"></canvas>
-<div id="cursor-dot"></div>
-<div id="cursor-ring"></div>
 
 <!-- NAV -->
 <!-- data-crt attributes throughout the first screen are read by the boot
-     screen in js/rcs-boot.js. It measures each tagged element and paints a
-     stand-in into the glitch tear, so the handoff lands on the real page
-     instead of cutting to it. They change nothing about how the page renders. -->
-<nav id="mainnav" data-crt="rule" data-crt-tear>
+     screen in js/rcs-boot.js. It measures each tagged element and paints it
+     into the glitch, so what is on the glass as it breaks away is this page. They change nothing about how the page renders. -->
+<nav id="mainnav" data-crt="rule">
   <a href="#" class="nav-logo" aria-label="Rehsari Home">
     <svg width="56" height="44" viewBox="0 0 465.7 358.47" xmlns="http://www.w3.org/2000/svg" data-crt="image">
       <path fill="#fefefe" d="M253.78,105.95c-1.37-.36-2.08.29-2.42,1.53-.2.74-.38,1.48-.58,2.22-1.26,4.63-1.26,4.65,3.45,5.94,6,1.64,12.01,3.26,18.01,4.89,1.02.28,2.53.22,2.74,1.38.21,1.24-1.31,1.58-2.2,2.11-5.84,3.43-11.69,6.84-17.58,10.15-2.13,1.2-2.91,2.51-1.22,4.63.4.51.74,1.09.99,1.69,1.15,2.73,2.67,3.11,5.31,1.52,8.52-5.1,17.23-9.89,25.76-14.98,2.35-1.4,4.46-1.74,7.09-1.01,9.56,2.68,19.2,5.06,28.74,7.82,3.24.94,4.33-.3,5.03-3.13,1.17-4.74,1.25-4.82-2.35-5.81-6.52-1.8-13.07-3.52-19.59-5.3-.81-.22-1.99-.27-2.21-1.16-.31-1.23,1.02-1.56,1.79-2.01,5.75-3.36,11.49-6.74,17.33-9.93,2.68-1.46,3.31-2.94,1.58-5.67-2.67-4.23-2.72-4.43-6.08-2.5-7.58,4.33-15.29,8.47-22.66,13.15-4.38,2.78-8.46,3.9-13.43,1.84-3-1.24-6.29-1.79-9.45-2.62-6.01-1.59-12.03-3.16-18.05-4.74ZM215.46,112.41c-.16-.63-.41-1.69-.68-2.75-1.07-4.16-1.08-4.2-5.3-3.08-9.39,2.49-18.78,4.95-28.13,7.56-2.71.76-4.96.54-7.44-.94-8.43-5.05-17.04-9.79-25.46-14.85-2.73-1.64-4.39-1.28-5.63,1.56-.17.4-.38.8-.64,1.14-1.83,2.36-1.34,3.88,1.34,5.33,5.95,3.21,11.76,6.7,17.61,10.1.73.42,1.86.71,1.82,1.68-.05,1.27-1.41,1.21-2.27,1.45-5.89,1.62-11.8,3.17-17.71,4.74-5.6,1.49-5.49,1.47-4.07,6.93.72,2.79,2,3.35,4.73,2.58,9.35-2.63,18.8-4.87,28.12-7.6,3.26-.96,5.79-.5,8.61,1.19,8.42,5.05,17,9.85,25.45,14.85,2.03,1.2,3.41,1.16,4.41-1.13.26-.6.63-1.15.95-1.72,1.98-3.48,1.92-3.72-1.65-5.78-5.02-2.88-10.07-5.7-15.04-8.66-1.43-.85-3.96-1.34-3.72-3.15.21-1.52,2.74-1.35,4.27-1.78,5.99-1.67,12.02-3.21,18.02-4.85,1.21-.33,2.74-.47,2.42-2.83ZM254.42,261.11c3.07.84,4.48-1.13,5.38-4.55,5.47-20.9,11.16-41.75,16.64-62.65.78-2.98,2.25-4.99,4.95-6.45,6.04-3.28,11.97-6.76,17.94-10.17,4.65-2.67,4.51-2.61,2.08-7.29-1.47-2.83-2.94-3.11-5.63-1.48-7.18,4.36-14.46,8.56-21.82,12.61-2.79,1.53-4.38,3.45-5.2,6.59-6.03,23-12.22,45.97-18.37,68.94-1.16,4.34-1.1,4.44,4.04,4.45ZM210.84,261.11c5.17.02,5.45-.35,4.24-4.86-6.19-23.1-12.41-46.2-18.52-69.33-.64-2.42-1.82-4.01-3.98-5.22-7.33-4.13-14.57-8.4-21.86-12.59-4.46-2.57-4.33-2.46-7.11,1.96-1.7,2.7-1.24,4.1,1.54,5.6,6.54,3.52,12.87,7.42,19.37,11.01,2.48,1.37,3.8,3.22,4.52,5.98,5.53,21.02,11.23,41.98,16.78,62.99.8,3.03,1.88,5.18,5.02,4.48Z"/>
     </svg>
   </a>
   <ul class="nav-links">
-    <li><a href="#works" data-crt>Selected Work</a></li>
+    <li><a href="#works" aria-current="page" data-crt>Selected Work</a></li>
     <li><a href="/exploration" data-crt>Design Archive</a></li>
     <li><a href="resume/Rafael-Sanchez-Resume.pdf" target="_blank" rel="noopener" data-crt>Resume</a></li>
     <li><a href="#contact" data-crt>Contact</a></li>
   </ul>
   <button type="button" class="hamburger" id="hamburger" aria-label="Open menu" aria-expanded="false">
-    <span></span><span></span><span></span>
+    <span data-crt="box"></span><span data-crt="box"></span><span data-crt="box"></span>
   </button>
   <div class="nav-social">
     <!-- GitHub — Feather Icons (MIT, © Cole Bemis). Verbatim path from the
@@ -3430,26 +3495,26 @@ footer {
          the 1.5 the rest of this set uses. The LinkedIn and Instagram marks
          below are also unmodified Feather; Mail is Lucide's newer envelope. -->
     <a href="https://github.com/" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <svg data-crt="image" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/>
       </svg>
     </a>
     <a href="https://www.linkedin.com/in/rafael-carbajal-956485285" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <svg data-crt="image" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/>
         <rect x="2" y="9" width="4" height="12"/>
         <circle cx="4" cy="4" r="2"/>
       </svg>
     </a>
     <a href="https://www.instagram.com/ren_azarias?igsh=NTc4MTIwNjQ2YQ%3D%3D&utm_source=qr" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <svg data-crt="image" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
         <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
         <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
         <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
       </svg>
     </a>
     <a href="#" data-mailto aria-label="Email">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <svg data-crt="image" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
         <rect x="2" y="4" width="20" height="16" rx="2"/>
         <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
       </svg>
@@ -3465,7 +3530,7 @@ footer {
       <line x1="17" y1="3" x2="3" y2="17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
     </svg>
   </button>
-  <a href="#works" class="mob-link">Selected Work</a>
+  <a href="#works" class="mob-link" aria-current="page">Selected Work</a>
   <a href="/exploration" class="mob-link">Design Archive</a>
   <a href="resume/Rafael-Sanchez-Resume.pdf" class="mob-link" target="_blank" rel="noopener">Resume</a>
   <a href="#contact" class="mob-link">Contact</a>
@@ -3488,6 +3553,13 @@ footer {
 <section id="hero" data-fx="crt">
   <canvas id="hero-canvas"></canvas>
   <div id="hero-crt"></div>
+  <script>
+    /* Coming back: the backdrop as it was left, until it is running again. */
+    if (window.rcsSkipBoot) try {
+      var seen = sessionStorage.getItem('hero-pic');
+      if (seen) document.getElementById('hero-crt').style.background = 'url(' + seen + ') center / 100% 100%';
+    } catch (e) {}
+  </script>
   <div class="scanline"></div>
 
   <div class="hero-inner">
@@ -3671,10 +3743,21 @@ footer {
         <!-- Liquid metal target. Paper Shaders puts its own canvas in here, so
              this stays empty; it is positioned to sit exactly over the artwork
              above, padding included.
-             No data-crt: a WebGL canvas can't be copied into the boot screen's
-             handoff, and the stand-in that used to cover for it painted on the
-             handoff's first frame with no say in the matter. The boot script
-             draws the whole lockup itself now, in order — see drawBackground. -->
+             No data-crt: a WebGL canvas can't be read back. The boot screen
+             paints lockup-still.webp here instead, which is this metal at the
+             moment it starts from — see the lettering in the boot script. -->
+        <img class="lk-still" src="images/lockup-still.webp" alt="" aria-hidden="true" decoding="sync">
+        <script>
+          (function () {
+            var box = document.querySelector('.hero-lockup'), pic = box.querySelector('.lk-still');
+            function use() { if (!box.classList.contains('is-metal')) box.classList.add('is-still'); }
+            window.heroStill = function () {
+              if (pic.complete) pic.naturalWidth ? use() : box.classList.add('is-flat');
+              else { pic.onload = use; pic.onerror = function () { box.classList.add('is-flat'); }; }
+            };
+            if (window.rcsSkipBoot) heroStill();
+          })();
+        </script>
         <span class="lk-metal" aria-hidden="true"></span>
     </h1>
   </div>
@@ -3909,7 +3992,7 @@ footer {
     <button onclick="window.scrollTo({top:document.getElementById('works').offsetTop - document.getElementById('mainnav').offsetHeight, behavior:'smooth'})"
       style="font-family:var(--font-mono);font-size:9px;letter-spacing:0.3em;text-transform:uppercase;
              padding:10px 20px;border:1px solid var(--border);background:transparent;color:var(--muted);
-             cursor:pointer;display:inline-flex;align-items:center;gap:10px;transition:border-color 0.2s,color 0.2s;"
+             cursor:var(--cur-hand, pointer);display:inline-flex;align-items:center;gap:10px;transition:border-color 0.2s,color 0.2s;"
       onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--text)'"
       onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'">
       <span style="display:inline-flex;align-items:center;justify-content:center;font-size:9px;line-height:1;transform:translateY(-1px);">↖</span>Back to Projects
@@ -3969,10 +4052,8 @@ footer {
 
 <!-- CONTACT -->
 <section id="contact">
-  <div class="contact-bg">CONTACT</div>
   <div class="section-label centered" style="justify-content:center;">Get in touch</div>
   <h2 class="contact-title glitch reveal">LET'S WORK<br>TOGETHER</h2>
-  <p class="contact-sub reveal">Open to collaborations and creative opportunities.</p>
   <a href="#" class="contact-email reveal" data-mailto data-mailto-text></a>
   <div class="contact-socials reveal">
     <a href="https://github.com/" class="csoc" target="_blank" rel="noopener noreferrer">GitHub</a>
@@ -3999,6 +4080,10 @@ footer {
     via <a href="https://unsplash.com" target="_blank" rel="noopener" style="color:var(--muted);text-decoration:underline;text-underline-offset:3px;">Unsplash</a>
   </div>
 </footer>
+
+<!-- The change of picture on the project cards; the script below calls it. -->
+<script src="./js/reel.js"></script>
+<script src="./js/signal.js"></script>
 
 <!-- PROJECT MODAL -->
 <!-- Gallery lightbox. Shared by every gallery section; populated on open. -->
@@ -4049,6 +4134,8 @@ footer {
         </button>
       </div>
       <div class="toc-label">Contents</div>
+      <!-- Small screens: this bar stays put, and says where you are (css/phone.css). -->
+      <button type="button" class="toc-now" id="mtoc-now" aria-expanded="false" aria-controls="mtoc-list"><span>Contents</span></button>
       <div class="toc-list" id="mtoc-list"></div>
     </aside>
     <div class="modal-main">
@@ -4154,7 +4241,7 @@ const PROJECTS = {
      Section types (each opt-in, mix and match):
        { context:    true, n, t, tocLabel?, lead, body, why, img,
                      midImg?, midAlt?, subhead?, body2?,
-                     midVid?, midPoster?, midAspect?, midCaption? }
+                     midVid?, midPoster?, midStill?, midAspect?, midCaption? }
               — midImg/subhead/body2 split the section in two, for prose
                 that needs a visual beat and a headed second half.
               — midVid swaps that beat for the self-hosted player; give it
@@ -4362,121 +4449,152 @@ const PROJECTS = {
     ]
   },
   /* ═══════════════════════════════════════════════════════════
-     B LOCAL LA — sections 02–05 are Rafael's draft, close to verbatim.
-     Sections 06 and 07 and the "My contribution" half of 02 are SLOTS,
-     not copy: the draft that came back from review was missing Results
-     and Reflection, and spoke only as the team. Every one of those is
-     wrapped in square brackets or marked PLACEHOLDER so it renders as a
-     visible gap instead of quietly shipping as finished writing.
-     Search this entry for "[" to find everything still outstanding.
+     B LOCAL LA — finished December 2026. The figures come from the
+     delivered Framer build (64 live businesses, 34 events, the button
+     text) and the November 2026 usability test write-up. The site
+     had not launched when this was written: update status, badge and
+     the Results statement once it does.
   ═══════════════════════════════════════════════════════════ */
   blocal: {
-    contribution: "[PLACEHOLDER — one or two sentences, first person, naming what YOU designed and decided. This line is what Nibble quotes when someone asks about this project, so it should not say \"we\".]",
+    contribution: "Designed and built the B Local LA website in Framer, set up the CMS that runs its directory and events, conducted two of our interviews, and convinced the board to move from Wix to Framer.",
     tag: "Web / UX Design",
     title: "B LOCAL LA",
     duration: "Fall 2026",
-    role: "[ADD YOUR ROLE]",
-    team: "Team W — Ian Pagel, Tyler Lin, Valery Salazar, Rafael Carbajal",
+    role: "Web Designer",
+    team: "Ian Pagel, Tyler Lin, Valery Salazar",
     tools: "Figma, Framer",
     context: "Academic project with an industry client",
-    focus: "Information architecture, accessibility, content structure, CMS handoff",
-    status: "In progress",
+    focus: "Web design, Framer development, CMS, responsive design, usability testing",
+    status: "Handed off, launch pending",
     accent: "linear-gradient(90deg,#e8761a,#f5a623)",
     cover: {
-      subtitle: "Redesigning B Local LA’s website to help people discover local businesses, find events, and connect with the community, while making ongoing updates manageable for the people behind it."
+      subtitle: "A new website for LA’s B Corp community, with a searchable business directory and a CMS that a volunteer board can run on its own."
     },
     hero: {
       img: "images/blocal-hero.jpg",
       alt: "The B Local LA homepage on a laptop",
-      badge: "In progress — 2026"
+      badge: "Launch pending - 2026"
     },
     images: [],
     sections: [
 
-      { context: true, n:"02", t:"OUR ROLE + CONTEXT", tocLabel:"Role + context",
-        lead: "A community website built to keep working.",
-        body: "We worked on the website redesign for B Local LA as part of an academic project with an industry client. Our work focused on the homepage, business directory, and events experience, taking into account accessibility, content structure, and how the website would be maintained after handoff.\n\nAs Team W, we were responsible for the website track. We worked together to understand the client’s priorities and develop a website that could serve both visitors and the people maintaining it.\n\nFinal presentation: December 14, 2026. Final case study: December 21, 2026.",
+      { context: true, n:"01", t:"OVERVIEW", tocLabel:"Overview",
+        lead: "From a site that described the community to one people can use.",
+        body: "B Local LA is a volunteer-run nonprofit that connects Certified B Corps and purpose-driven businesses across Los Angeles. Its existing site explained the B Corp movement, but gave visitors little to do. There was no way to find a member business, and the events page was four photos and a link to Eventbrite.\n\nOver one semester, our team of four researched, redesigned, and rebuilt it. We handed over the finished site in December 2026.",
+        midVid: "videos/blocal-before-after.mp4",
+        midPoster: "videos/blocal-before-after-poster.jpg",
+        midStill: "videos/blocal-before-after-still.jpg",
+        midAspect: "16 / 9",
+        midAlt: "The old site changing into the new one: homepage, a directory where there was none, and events",
         subhead: "My contribution",
-        body2: "[PLACEHOLDER — REWRITE BEFORE PUBLISHING. The review came back asking for your role, not the team’s. Two or three sentences in first person: which of the three pages you owned, which decisions were yours to make, what you personally researched, tested, built or measured, and what you handed to whom. Keep \"we\" for the paragraph above and \"I\" for this one, so a reader can tell them apart.]",
-        why: "How do you design a website that a small organization can keep running after the design team is gone?",
-        img: "images/blocal-context.jpg",
-        alt: "The homepage, directory and events pages side by side"
+        body2: "I was the web designer on the team. I took the site from layout to finished build: every page, its tablet and phone versions, and the CMS behind the directory and events.\n\nResearch and testing were shared. We ran the usability sessions and decided on next steps together, and the team wrote the editing guide for the board.",
+        why: "How do you design a website that a small organization can keep running after the design team is gone?"
       },
 
-      { n:"03", t:"THE BRIEF", tocLabel:"The brief",
-        b: "B Local LA brings together Certified B Corps and purpose-driven businesses across Los Angeles. The brief was to refresh its website so that the community, its events, and its member businesses were easier to find and understand.\n\nWe also had to account for how the organization operates. The website would continue to need new listings, updated event information, and content changes after our team finished. This made maintenance part of the design challenge from the beginning."
-      },
-
-      { triad: true, n:"04", t:"PROBLEM, INSIGHTS, SOLUTION", tocLabel:"Problem + solution",
-        lead: "Three pages, an unchangeable palette, and a client who would be editing this website long after we stopped.",
+      { showcase: true, n:"02", t:"THE CORE FLOWS", tocLabel:"Core flows",
+        lead: "Three pages do most of the work. One explains what B Local is, one shows what is happening, and one helps people find a business.",
         items: [
-          { n:"01", title:"Problem",
-            body:"The website needed to make B Local LA’s purpose clear and give visitors straightforward ways to participate. Someone arriving for the first time needed to understand the organization, find a relevant business, or discover an event without working through unnecessary information.\n\nWe also had to work within an established brand palette and make sure the website remained manageable for people without a technical background." },
-          { n:"02", title:"Insights",
-            body:"Through our research, we identified three main priorities: clarity, community, and maintenance. The website needed to represent the people involved in B Local LA and make their activity visible. Events and the directory became central to our design because they gave visitors practical ways to connect with the community.\n\nWe also considered how much work each additional section would create for the organization. Adding more content only made sense if someone could keep it up to date." },
-          { n:"03", title:"Solution",
-            body:"We focused our design work on three pages: a homepage that introduces the community, a directory where visitors can find relevant businesses, and an events page where people can explore upcoming gatherings.\n\nAcross these pages, we worked on consistent navigation, readable color combinations, and reusable layouts. We chose Framer for the final website because its CMS would allow the organization to manage recurring content after handoff." }
+          { label:"Flow 01 - Home",
+            title:"Understanding what B Local is",
+            caption:"The homepage answers the first question people ask, then moves on to upcoming events, the people involved, and photos from the community.\n\nEach section links to somewhere visitors can go next.",
+            vid: "videos/blocal-flow-home.mp4",
+            poster: "videos/blocal-flow-home-poster.jpg",
+            still: "videos/blocal-flow-home-still.jpg",
+            aspect: "1 / 1",
+            alt: "Scrolling the B Local LA homepage on a laptop, from the header to the introduction, events, people and photos" },
+
+          { label:"Flow 02 - Events",
+            title:"Seeing what is happening",
+            caption:"Each card shows the date, the place, and whether the event is in person or virtual. Registration opens on Eventbrite, which the client already used.\n\nPast events sit right below, and the page ends by inviting people to host, sponsor, or teach a session.",
+            vid: "videos/blocal-flow-events.mp4",
+            poster: "videos/blocal-flow-events-poster.jpg",
+            still: "videos/blocal-flow-events-still.jpg",
+            aspect: "1 / 1",
+            alt: "Scrolling the events page on a laptop, from upcoming events to past events and an invitation to host" },
+
+          { label:"Flow 03 - Directory",
+            title:"Finding a local business",
+            caption:"Visitors can search by name or filter by industry and region. Here, choosing Apparel narrows 64 businesses to four.\n\nEvery business has its own page with its industry, its region, and a link to its website.",
+            vid: "videos/blocal-flow-directory.mp4",
+            poster: "videos/blocal-flow-directory-poster.jpg",
+            still: "videos/blocal-flow-directory-still.jpg",
+            aspect: "1 / 1",
+            alt: "Filtering the directory by Apparel on a laptop, opening the Patagonia profile, then returning to the directory" }
         ]
       },
 
-      { moments: true, sideMedia: true, n:"05", t:"PROCESS + KEY DESIGN DECISIONS", tocLabel:"Design decisions",
-        lead: "Six decisions that shaped the three pages, including the ones where we removed something rather than added it.",
+      { triad: true, n:"03", t:"WHAT WE LEARNED", tocLabel:"Research",
+        lead: "Our interviews and research gave us three things to design around.",
         items: [
-          { title: "Using research to establish priorities",
-            stance: "Let stakeholder findings decide what the interface leads with.",
-            body: "Our secondary research, stakeholder interviews, and subject-matter expert interviews helped us understand what the website needed. Stakeholder feedback emphasized events, a searchable directory, and newsletter signups.\n\nWe used these findings to guide the interface. Events and the directory needed to be easy to reach, while the homepage needed to explain enough about B Local LA for visitors to understand why they might want to participate.",
-          },
-          { title: "Giving the homepage a clear job",
-            stance: "Every section earns its place or comes out.",
-            body: "The homepage had to introduce B Local LA while helping people explore the community. We organized it around an introduction, direct paths to the directory and events, and content about the people involved in the organization.\n\nThe main calls to action became “Find a B Corp” and “Upcoming events.” Both labels tell visitors what they can expect before clicking.\n\nWe also reviewed how the sections worked together. Some repeated the same information or competed for attention. Giving each section a specific purpose helped us decide what to keep and what to remove.",
-            img: "images/blocal-homepage.jpg", aspect: "2 / 3",
-            alt: "The homepage, from the hero down through the community and events sections" },
-          { title: "Making the directory useful with the information available",
-            stance: "A filter is only worth its label if there is data behind it.",
-            body: "The directory needed to support visitors who already knew a business by name, as well as people exploring what was available around them. Our current design supports searching by name and filtering by industry and region.\n\nWe explored several filtering options. Sector categories added long labels without doing enough to narrow the results, so we removed them from the main filtering experience. Other options depended on information that was not available yet.\n\nThis made us think more carefully about which filters were actually useful and whether we had enough reliable data to support them.",
-            img: "images/blocal-directory.jpg", aspect: "1 / 1",
-            alt: "The directory with its name search, industry and region filters, and results" },
-          { title: "Simplifying the events experience",
-            stance: "Stop asking people to filter a calendar this small.",
-            body: "The events page initially offered several ways to filter a relatively small calendar. We realized that visitors were being asked to make too many decisions before seeing what was happening.\n\nWe simplified the controls around event format and separated upcoming and past events into two sections on the same page. Each event card includes the date, venue, format, and a link to more information.\n\nWe kept past events because they show visitors the kinds of gatherings B Local LA organizes, even when there are few upcoming events.",
-            img: "images/blocal-events.jpg", aspect: "1 / 1",
-            alt: "The events page split into upcoming and past events" },
-          { title: "Working with a palette that could not change",
-            stance: "Measure the contrast so the recommendation is not a preference.",
-            body: "The brand palette was one of the more difficult constraints. Contractual requirements limited our ability to change it, and the client wanted to retain the established colors. We had to figure out how to work with those colors without compromising readability.\n\nThe orange buttons were a specific example. Light text on the required orange created a contrast problem. Switching to dark text allowed us to keep the original color while improving the readability of the buttons.\n\nContrast measurements gave us a way to explain our recommendation to the client without relying on personal preference. We applied similar reasoning when deciding where to use stronger brand colors and where to keep backgrounds neutral.",
-            img: "images/blocal-contrast.jpg", aspect: "4 / 3",
-            alt: "The same orange button with light text at 2.37:1 and dark text at 8.02:1" },
-          { title: "Designing for the people taking over",
+          { n:"01", title:"People did not know what B Local was",
+            body:"A board member told us that people would come to an event and still ask, at the end, what B Local is.\n\nWhat it changed: the homepage had to explain the organization before asking anyone to join in." },
+          { n:"02", title:"There is no staff to maintain it",
+            body:"The board is made up of volunteers. I interviewed a designer who had built a site for a similar member organization. His clients had full editing access and still contacted him for updates.\n\nWhat it changed: giving the board access was not enough. Editing had to be simple." },
+          { n:"03", title:"A national directory already existed",
+            body:"B Lab, the nonprofit that certifies B Corps, already lists companies everywhere. A local directory needed its own reason to exist.\n\nWhat it changed: visitors can browse by region of LA, and every business gets its own profile." }
+        ]
+      },
+
+      { moments: true, sideMedia: true, n:"04", t:"KEY DESIGN DECISIONS", tocLabel:"Design decisions",
+        lead: "Five decisions that shaped the site, and what we gave up for each one.",
+        items: [
+          { title: "Moving from Wix to Framer",
             stance: "The real user of a directory page is whoever updates it next.",
-            body: "As the project progressed, we spent more time thinking about who would maintain the website. The organization needed to add events, edit business information, and replace content without contacting our team every time something changed.\n\nWe chose Framer because its CMS allowed us to organize the directory and the events calendar as collections the client could edit directly, without touching layout or code.\n\n[CHECK THIS PARAGRAPH — your draft cut off mid-sentence at “organize the directory”. The sentence above is a reasonable completion, but confirm it describes what you actually set up in Framer before publishing.]",
-            img: "images/blocal-cms.jpg", aspect: "4 / 3",
-            alt: "The Businesses collection the client edits, with industry, region and certification fields" }
+            body: "The old site was on Wix, and the brief asked us to stay there. I argued for Framer because its CMS let me set up businesses and events as collections the client could edit directly, without touching layout or code. The board agreed to switch.\n\nAdding a business now means filling in a form. Its listing and its profile page both come from the same record.\n\nThe trade-off was asking volunteers to learn a new tool, so the handoff included an editing guide.",
+            img: "images/blocal-cms.jpg", aspect: "1 / 1",
+            alt: "The Businesses collection the board edits, with name, industry, region and website fields" },
+          { title: "Explaining the community first",
+            stance: "Every section earns its place or comes out.",
+            body: "The explanation of what a B Local is now sits directly under the header, followed by events and the people involved. The two main buttons say exactly where they go: “Find a B Corp” and “Upcoming Events.”\n\nIn testing, two of four board members found the homepage too heavy on text, and one asked who would keep the news section current. The final version has less text and more photos, and the news section is gone.\n\nWe kept the brand orange and used dark text on the buttons so they are easy to read.",
+            vid: "videos/blocal-homepage-answer.mp4",
+            poster: "videos/blocal-homepage-answer-poster.jpg",
+            still: "videos/blocal-homepage-answer-still.jpg", aspect: "1 / 1",
+            alt: "The homepage scrolling from the header to a section that explains what a B Local is, then on to events" },
+          { title: "Cutting a filter the client asked for",
+            stance: "A filter is only worth its label if it helps someone choose.",
+            body: "The client wanted visitors to filter businesses by both Industry and Sector. In testing, three of four board members found the two redundant or confusing. We took that finding back to the client, and the final directory leaves Sector out.\n\nTesting changed two more things. After the first session we replaced a large search bar with a simple name search, and the other three sessions tested that version. One person did not realize the cards opened, so each now has a “View profile” button.",
+            vid: "videos/blocal-sector-filter.mp4",
+            poster: "videos/blocal-sector-filter-poster.jpg",
+            still: "videos/blocal-sector-filter-still.jpg", aspect: "1 / 1",
+            alt: "The filter panel as tested, with Industry and Sector outlined, then with Sector removed so Region of LA moves up" },
+          { title: "Making a small calendar feel active",
+            stance: "Stop asking people to filter a calendar this small.",
+            body: "Early versions offered several ways to filter only a few events. After a board member questioned one of them, we cut them to a single choice, in person or virtual. The final page has no filters at all: each card says which it is.\n\nPast events used to sit behind a link. One board member never saw it, and another expected to find them on the Events page. They now appear directly below upcoming events, so visitors can see what B Local LA does even when little is scheduled.",
+            vid: "videos/blocal-events-page.mp4",
+            poster: "videos/blocal-events-page-poster.jpg",
+            still: "videos/blocal-events-page-still.jpg", aspect: "1 / 1",
+            alt: "The events page losing its eight filters, then showing past events below the upcoming one" },
+          { title: "Keeping the directory usable on a phone",
+            stance: "Results first, filters when you need them.",
+            body: "The directory has 32 industries and nine regions to filter by. On a desktop they fit beside the results. On a phone they would push every business off the screen.\n\nI moved them into a panel that opens from one button and closes with “Show results.” It costs an extra tap, but the first thing people see is businesses.",
+            vid: "videos/blocal-phone-filters.mp4",
+            poster: "videos/blocal-phone-filters-poster.jpg",
+            still: "videos/blocal-phone-filters-still.jpg", aspect: "1 / 1",
+            alt: "Filtering the directory on a phone: the filter panel opens, Food products is picked, and the list drops from 64 businesses to 7" }
         ]
       },
 
-      { impact: true, n:"06", t:"RESULTS", tocLabel:"Results",
-        lead: "[PLACEHOLDER — SECTION MISSING FROM THE DRAFT. What changed because this work exists?]",
+      { impact: true, n:"05", t:"RESULTS", tocLabel:"Results",
+        lead: "A finished website, delivered with the tools to keep it running.",
         metrics: [
-          { v: "—", label: "[A number you can defend — pages shipped, listings migrated, events in the CMS, participants tested]" },
-          { v: "—", label: "[A second number — contrast ratios brought to AA, filters removed, rounds of client review]" },
-          { v: "—", label: "[A third, or delete this one entirely rather than padding it]" }
+          { v: "64", label: "LA businesses in a directory that did not exist before" },
+          { v: "34", label: "Past and upcoming events in a CMS the board can edit" },
+          { v: "3 of 4", label: "Board members who found the prototype intuitive and professional" }
         ],
-        statement: "[PLACEHOLDER — WRITE BEFORE PUBLISHING. One paragraph on what was actually delivered and to whom: the three pages, the Framer build, the CMS the client now operates, what the client said at the December 14 presentation. Then one honest sentence on what this does NOT show — the website has not been live long enough to report traffic, engagement, or whether maintenance actually held up. The Her-Way outcome section in this same file ends that way and it is the most credible paragraph in it.]",
+        statement: "We delivered six main pages, a profile page for every business, and an editing guide. The board can now add a business or an event without a designer.\n\nThe site has not launched yet, so its real impact is still to be measured. Our testing involved four board members, not the public or the listed businesses. It showed that the structure works. It did not show whether more people will join, attend, or find a business through it. The member story pages are built and waiting for real stories from the client.",
         img: "images/blocal-results.jpg",
         alt: "The delivered directory and events pages"
       },
 
-      { reflection: true, n:"07", tocLabel:"Reflection",
-        body: "[PLACEHOLDER — SECTION MISSING FROM THE DRAFT. Two or three sentences on what this project changed about how you work. The constraint you could not design your way out of was the palette; the thing you did not expect to be a design problem was maintenance. Both are worth saying plainly.]",
+      { reflection: true, n:"06", tocLabel:"Reflection",
+        body: "This project taught me as much about managing expectations as it did about design. I agreed to requests before explaining what they would take. We delivered a complete site, but a clearer plan would have made it a better one.",
         prompts: [
-          { q: "[What constraints taught you]",
-            a: "[PLACEHOLDER — The palette could not change and you still had to make it readable. What did arguing from contrast measurements rather than taste teach you about working with a client?]" },
-          { q: "[What you removed and why it was hard]",
-            a: "[PLACEHOLDER — You cut sector filters and most of the event controls. Write about deciding that less was correct, and how you knew.]" },
-          { q: "[Designing for the person who maintains it]",
-            a: "[PLACEHOLDER — Handoff became a design input rather than a final step. What would you do differently on the next project because of that?]" },
-          { q: "[What you would do with more time]",
-            a: "[PLACEHOLDER — Name the specific thing: usability testing on the directory, real listing data behind the filters, checking whether the client is actually using the CMS.]" }
+          { q: "On scoping honestly",
+            a: "Each request sounded reasonable on its own, and I did not explain how much work they added up to in the time we had. Next time I would start with a realistic proposal: what fits, what it takes, and what waits for a second phase. That protects the client as much as it protects me." },
+          { q: "On standing firm",
+            a: "Being easy to work with is not the same as agreeing with everything. Sometimes a designer has to say plainly that something is not working. The Sector filter showed me how: bring evidence, explain the trade-off, and offer a better option." },
+          { q: "What comes next",
+            a: "Launch. After that, I want to know whether the board keeps the directory and events current on its own, and whether visitors use the filters to find a business." }
         ]
       }
     ]
@@ -5056,14 +5174,15 @@ function drawJittered(stroke) {
     ]
   },
   dreamwave: {
-    contribution: "Conceptualized, designed, and built DreamWave Studio, a free browser-based tool for turning 3D models into retro-styled images and animations. Developed the interface, rendering effects, model editing tools, and export system, along with Glitter, an original 3D character used to introduce the experience.",
+    contribution: "Designed and built DreamWave Studio, a free browser tool for giving 3D models a retro look, with AI coding assistance. Modeled Glitter, the original character that introduces the app, and used feedback from early testing to reshape how new users get started.",
     tag: "Creative Tools - 3D - Web Application",
     title: "DREAMWAVE STUDIO",
     year: "2026",
     role: "Designer / Developer",
-    tools: "Three.js, JavaScript, HTML",
+    tools: "Figma, Blender, JavaScript, Three.js, Claude Code",
     context: "Creative Tools / 3D / Web Application",
     status: "Functional Browser App",
+    live: "https://rehsari.github.io/dreamwave-studio/", liveLabel: "Try DreamWave",
     accent: "linear-gradient(90deg,#003d10,#00aa33)",
     cover: {
       subtitle: "A free browser tool for making 3D models look like they came out of an old game console."
@@ -5081,41 +5200,41 @@ function drawJittered(stroke) {
     sections: [
 
       { context: true, n:"01", t:"WHY THIS EXISTS", tocLabel:"Overview",
-        lead: "Making a 3D model look like an old video game was harder than it should have been.",
-        body: "When I started learning 3D modeling, I wanted my projects to look like they belonged in an old PlayStation game or a worn-out VHS recording. Getting there took far more work than I expected.\n\nBlender add-ons could do parts of it, but they came with complicated settings, tutorials, and a lot of trial and error. Sometimes getting the look right took longer than making the model itself.\n\nThat frustration eventually became DreamWave Studio. A free browser app where you can drop in a 3D model, mess around with retro effects, and export the result without installing anything.",
-        why: "The goal was to make retro rendering something you could experiment with, even if you had never opened Blender or written a line of code. The effects could stay complicated behind the scenes. Using them didn't have to be."
+        lead: "The model was the easy part.",
+        body: "Low poly is where a lot of people start in 3D. The shapes are simple, the textures are small, and a finished model feels within reach. Making it look like it belongs in an old PlayStation game is where things get hard.\n\nBlender add-ons could do parts of it, but they came with complicated settings, tutorials, and a lot of trial and error. Getting the look right could take longer than making the model.\n\nDreamWave started as a personal way around that problem. It only had to make sense to one person. Then it became clear that anyone learning 3D could run into the same wall, and the project changed.",
+        why: "The project became about turning a tool only its maker understood into something other people could pick up and find useful."
       },
 
       { context: true, n:"02", t:"HOW THE SYSTEM WORKS", tocLabel:"The system",
-        lead: "Import a model, pick a preset, adjust the effects, export the result.",
-        body: "DreamWave takes a 3D model and lets users experiment with its appearance in real time. Every change shows up in the preview instead of in a render queue.\n\nThe app supports GLB, GLTF, FBX, and OBJ files, with tools for positioning, posing, backgrounds, lighting, and animation playback. Everything runs locally in the browser, so models never need to leave the user's computer.\n\nThe experience starts with a few simple actions, but leaves room for people who want to get specific about every setting.",
+        lead: "Every look is built from three parts: a machine, a tape, and a screen.",
+        body: "An old picture went through several devices before anyone saw it. A console drew it, a tape might have recorded it, and a television showed it. Each one left its own marks.\n\nDreamWave works in the same order. Choose a PS1, record it to VHS, and play it on a tube TV. The 12 looks are ready-made starting points, and the parts underneath can be changed.\n\nEverything runs in the browser. There is nothing to install, and models never leave the user's computer.",
         midVid: "videos/dreamwave-demo.mp4",
         midPoster: "videos/dreamwave-demo-poster.jpg",
-        midAspect: "1080 / 586",
-        midAlt: "A full pass through the DreamWave workspace, from import to export",
-        midCaption: "The full workspace: importing a model, switching presets, adjusting effects, and exporting the result"
+        midAspect: "1440 / 780",
+        midAlt: "A red Porsche turning on an old TV screen while the cursor moves through the Look, Model, Scene and Export controls",
+        midCaption: "The full workspace: look, model, scene, and export controls beside a live preview. Porsche model: <a href='https://sketchfab.com/3d-models/porsche-911-32-carrera-coupe-26953936409c4ee7b9de11caa37e52f1' target='_blank' rel='noopener'>cepela</a>, <a href='https://creativecommons.org/licenses/by/4.0/' target='_blank' rel='noopener'>CC BY 4.0</a>"
       },
 
       { showcase: true, n:"03", t:"THE CORE FLOWS", tocLabel:"Core flows",
-        lead: "Three parts carry the experience. Users can go through all of them or just drop in a model and start playing.",
+        lead: "Three steps carry the experience. People can follow all of them or just start pressing buttons.",
         items: [
           { label:"Flow 01 - Import",
             title:"Bring your own model",
-            caption:"Drag and drop a 3D file into the workspace or start with Glitter, the included sample character. No scene setup required to get started.",
+            caption:"Drag a 3D file into the window and it appears, ready to turn around. No scene to set up.",
             vid: "videos/dreamwave-flow-01.mp4",
             poster: "videos/dreamwave-flow-01-poster.jpg",
-            aspect: "1080 / 914" },
+            aspect: "1080 / 912" },
 
           { label:"Flow 02 - Experiment",
             title:"Make it look old",
-            caption:"Start with a preset like VHS, PS1, Game Boy, Arcade, or ASCII. Adjust the effects, change the palette, move the camera, or pose the model. Every change appears in the preview.",
+            caption:"Each button is a different kind of old: ASCII, arcade, a bootleg tape. This one ends on Handheld, which redraws the apple as pixel art, shown on a curved TV.",
             vid: "videos/dreamwave-flow-02.mp4",
             poster: "videos/dreamwave-flow-02-poster.jpg",
-            aspect: "1080 / 914" },
+            aspect: "1080 / 912" },
 
           { label:"Flow 03 - Export",
             title:"Take it with you",
-            caption:"Export a PNG, GIF, or video. Capture an animated model, create a looping GIF, or render a turntable spin. Custom looks can be saved for another session.",
+            caption:"Choose a shape and save a picture, a GIF, or a video. Export stays at the bottom of the panel, whatever else is open.",
             vid: "videos/dreamwave-flow-03.mp4",
             poster: "videos/dreamwave-flow-03-poster.jpg",
             aspect: "1080 / 912" }
@@ -5124,71 +5243,76 @@ function drawJittered(stroke) {
 
       { triad: true, n:"04", t:"RESEARCHING THE IMPERFECTIONS", tocLabel:"Research",
         lead: "A pixelated image doesn't automatically look like a PS1 game.",
-        body: "The original hardware had limitations that affected how objects moved, how textures behaved, and how colors appeared. Understanding where those imperfections came from is what made them worth turning into controls, instead of making a modern render look vaguely vintage.",
+        body: "This was the hard part. Each flaw had a cause, and knowing the cause made it possible to turn it into a control.",
         items: [
           { n:"H / 01", title:"The PS1 couldn't keep still",
-            img:"[DETAIL - a close crop of a textured surface warping and vertices snapping as the camera moves]",
-            hint:"4:3",
-            body:"The original PlayStation used limited precision when positioning vertices on screen. As objects moved, points snapped between pixel positions instead of moving perfectly smoothly. Its texture mapping also ignored perspective correction, making textures appear to bend and slide across surfaces. DreamWave recreates both behaviors intentionally, turning old hardware limitations into adjustable effects." },
+            vid:"videos/dreamwave-research-ps1.mp4", poster:"videos/dreamwave-research-ps1-poster.jpg",
+            alt:"A low-polygon skeleton turning in a stone dungeon, its edges snapping in small steps",
+            credit:'PS1-style render: <a href="https://github.com/TotesNotJosh/PS1-3D-Shader" target="_blank" rel="noopener">TotesNotJosh</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, slowed down',
+            body:"The PlayStation placed points on screen with limited precision, so edges snapped from pixel to pixel as things moved. It also ignored perspective when drawing textures, which made them bend and slide. DreamWave recreates both on purpose." },
           { n:"H / 02", title:"VHS had a color problem",
-            img:"[DETAIL - a close crop of color bleeding past an edge, with tracking distortion across the frame]",
-            hint:"4:3",
-            body:"Analog video treated brightness and color differently. VHS preserved more detail in brightness than in color, leaving colored edges softer and sometimes slightly displaced from the shapes they belonged to. DreamWave uses color bleed, tracking distortion, and image jitter to recreate those familiar tape imperfections." },
+            vid:"videos/dreamwave-research-vhs.mp4", poster:"videos/dreamwave-research-vhs-poster.jpg",
+            alt:"An early computer animation of a desk and keyboard, with bands of tracking noise rolling through the tape",
+            credit:'VHS footage: <a href="https://archive.org/details/tracking_201702" target="_blank" rel="noopener">Stanford Media Lab</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>, cropped',
+            body:"Tape kept more detail in brightness than in color. That's why colored edges look soft and sit slightly beside the shape they belong to. DreamWave treats the two separately, then adds tracking noise and jitter." },
           { n:"H / 03", title:"Fewer colors, more tricks",
-            img:"[DETAIL - a close crop of a dithered gradient, with the PICO-8 and CGA palettes beside it]",
-            hint:"4:3",
-            body:"Limited color palettes meant older graphics hardware had to work with what it had. Dithering used patterns of different colored pixels to suggest shades the hardware couldn't display directly. DreamWave includes dithering controls and palettes like PICO-8 and CGA, with the option to import custom colors." }
+            vid:"videos/dreamwave-research-dither.mp4", poster:"videos/dreamwave-research-dither-poster.jpg",
+            alt:"Jupiter's Great Red Spot dithered in PICO-8 oranges, then CGA cyan and magenta, then Game Boy greens",
+            credit:'Voyager 1 footage: <a href="https://photojournal.jpl.nasa.gov/catalog/PIA02259" target="_blank" rel="noopener">NASA/JPL</a>',
+            body:"Old hardware mixed patterns of pixels to suggest colors it couldn't show. DreamWave includes those patterns, palettes like PICO-8 and CGA, and the option to import custom ones." }
         ]
       },
 
       { moments: true, sideMedia: true, n:"05", t:"KEY DESIGN DECISIONS", tocLabel:"Design decisions",
-        lead: "The early version worked, but testing exposed a more basic problem: people opened the app and couldn't tell what it was for. Three decisions came out of that, and they shaped how DreamWave went from a personal experiment to a tool other people could use.",
+        lead: "Testing started with friends, six people in all. The effects weren't the problem. People opened the app and didn't realize what it was.",
         items: [
           { title: "Give people something to break",
-            stance: "Created Glitter as the starting point for experimentation.",
-            body: "The interface assumed users already knew what the effects meant. Every control was available immediately, but nothing explained what moving a slider would actually do.\n\nThe deeper issue was that there was nothing on screen to do it to. An empty workspace gave people no reason to touch anything, and no way to tell whether a change had worked.\n\nInstead of adding more instructions, Glitter was created as a sample character inspired by late 90s and early 2000s games. The exaggerated shapes, the flat textures, and the hard edges are all things the effects act on visibly, so the difference between one preset and the next reads at a glance.\n\nLoading her by default turned the first interaction from reading into pressing buttons. Users can start experimenting the moment the app opens, without needing to find or import a model first.",
+            stance: "Answered the confusion with a character instead of instructions.",
+            body: "To the person who built it, an empty window with a panel of sliders was obviously a retro effects tool. To everyone else it was an empty window with a panel of sliders. Nothing on screen said what the app was for, or gave anyone a reason to touch it.\n\nA written explanation would have been one more thing to get through. Glitter shows it instead. She is an original character modeled in Blender, inspired by late 90s and early 2000s games, and her big shapes, flat textures, and hard edges make every effect easy to see.\n\nThe app now opens with her already on screen. Press a button, she changes, and the purpose is clear. Bringing in another model can come later.",
             vid: "videos/dreamwave-moment-01.mp4",
             poster: "videos/dreamwave-moment-01-poster.jpg",
             aspect: "828 / 1080",
-            caption: "The same character cycling through different effects, each one adjustable in the app" },
+            caption: "One model, eight looks" },
 
           { title: "Make the controls feel at home",
-            stance: "Used the visual language of old desktop software to organize a complicated tool.",
-            body: "The first interface was functional, but generic. Rows of sliders gave users control over the effects, yet the number of options made the workspace feel overwhelming.\n\nRemoving controls would have made the interface look simpler, but it also meant losing the customization that made the tool useful.\n\nA different direction emerged: an interface inspired by older desktop applications, with gray panels, grouped controls, and familiar window details. The aesthetic gave the app more character, but it also helped establish a structure. Settings could be organized by purpose instead of appearing as one long collection of sliders.\n\nDreamWave was already recreating the look of older technology. It made sense for the tool itself to feel like it came from that world too.",
-            img: "[COMPARISON - the original slider interface beside the redesigned desktop-inspired UI]",
-            aspect: "4 / 3",
-            caption: "Same controls, grouped by purpose instead of stacked in one column" },
+            stance: "Used old desktop software to organize a complicated tool.",
+            body: "The first draft was a dark panel with every slider open. That works when the person using it is also the person who made it.\n\nVersion 1 borrowed the gray windows and boxed groups of old desktop software. The app finally looked like the era it was recreating, but new features kept piling into one column. The save button ended up more than three screens down.\n\nThe current version keeps the style and fixes the structure. Look, Model, and Scene each have a tab, sections fold away, and Export never leaves the screen. There are more looks than before, and less to scroll past.",
+            vid: "videos/dreamwave-moment-02.mp4",
+            poster: "videos/dreamwave-moment-02-poster.jpg",
+            aspect: "828 / 1200",
+            caption: "The same three jobs in each version: picking a look, adjusting it, and exporting" },
 
           { title: "It got bigger than one model",
-            stance: "Turned a personal rendering experiment into a general-purpose creative tool.",
-            body: "The first version was built around a single model. It achieved the intended look, but wasn't designed for anyone else's workflow. Recreating those effects from scratch still required technical knowledge, even after the initial experiment had proven they could work in the browser.\n\nThe project expanded to support multiple 3D formats, animations, posing, scene controls, backgrounds, and exports. Familiar Blender-style transformation shortcuts made the workflow recognizable to people with 3D experience, while drag-and-drop and presets kept it accessible to beginners.\n\nSome people just want to see what happens when they press the VHS button.",
-            img: "[LOOP - an imported model in the workspace, showing transformation controls and animation playback]",
-            aspect: "4 / 3",
-            caption: "Someone else's model, posed and played back inside the same workspace" }
+            stance: "Turned a personal experiment into a tool for other people's work.",
+            body: "A personal tool only has to handle its maker's files. Opening it up meant handling everyone else's: different formats, sizes, and animations.\n\nIt also raised the question of what happens after the look is right. A good picture of a sprite isn't much use in a game, so DreamWave can also save a full sprite sheet, with every direction and every frame. Someone who starts with a simple low poly model can leave with something to put in a game.",
+            vid: "videos/dreamwave-moment-03.mp4",
+            poster: "videos/dreamwave-moment-03-poster.jpg",
+            aspect: "1 / 1",
+            caption: "Three models, three looks: Handheld, Comic, and VHS. <a href='https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Fox' target='_blank' rel='noopener'>Fox</a>: PixelMannen, animated by tomkranis, converted by AsoboStudio and scurest, <a href='https://creativecommons.org/licenses/by/4.0/' target='_blank' rel='noopener'>CC BY 4.0</a>. <a href='https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf/RobotExpressive' target='_blank' rel='noopener'>Robot</a>: Tomás Laulhé, CC0. <a href='https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/BoomBox' target='_blank' rel='noopener'>Boombox</a>: Microsoft, CC0" }
         ]
       },
 
       { diagram: true, n:"06", t:"WHERE IT STANDS", tocLabel:"Where it stands",
-        lead: "DreamWave Studio has just launched as a free, functional browser application. It runs locally without accounts or server-side model processing, and can work offline once its required files are loaded. What began as an experiment for a single character is now publicly available for anyone to import, edit, style, and export their own 3D models. The project is still in its early stages, so usage data and feedback are being collected. There isn't enough information yet to make claims about adoption or how much time the tool saves.",
-        diagramLabel: "What the next phase measures",
-        diagramSub: "3 areas - 5 measures",
+        lead: "DreamWave is free, live, and works without an account. How well the new version explains itself is the next thing to find out. Testing with friends came before version 2, so the next round should include people who have never heard of the project, starting with three to five.",
+        diagramLabel: "What the next round of testing looks for",
+        diagramSub: "3 areas - 5 questions",
         layers: [
-          { title:"First use", items:["Whether a beginner can create and export a look without guidance","Where people stop before their first export"] },
-          { title:"Usage",     items:["Which presets get picked first","Which effects get adjusted and which get ignored"] },
-          { title:"Friction",  items:["Where imported models fail or render wrong"] }
+          { title:"First impression", items:["Can people say what the app is for without being told?","Can a beginner save a picture without help?"] },
+          { title:"Finding a look",     items:["Which looks do people try first?","Do machine, tape, and screen make sense without an explanation?"] },
+          { title:"Their own files",  items:["Which models load wrong?"] }
         ],
-        caption: "The next step is understanding how people actually use DreamWave, not proving that they do."
+        caption: "The next round tests whether the app explains itself."
       },
 
       { reflection: true, n:"07", tocLabel:"Reflection",
-        body: "DreamWave started because I wanted an easier way to make my own 3D work look like an old video game. I didn't originally set out to build an entire editing tool.",
+        body: "DreamWave began as a personal shortcut for making 3D work look like an old video game. Building an editing tool for other people was never the plan.",
         prompts: [
-          { q: "What I underestimated",
-            a: "How different building an effect is from making that effect usable. A slider can work perfectly and still mean nothing to someone who doesn't know what it controls." },
+          { q: "What was underestimated",
+            a: "How different building an effect is from making it usable. A slider can work perfectly and still mean nothing to someone who doesn't know what it controls." },
           { q: "What changed along the way",
-            a: "The project stopped being about one model. Supporting different files, workflows, and skill levels meant designing around how people would use the tool, rather than one specific result." },
-          { q: "What this taught me about design",
-            a: "Giving people more control doesn't always mean making them do more work. Sometimes it means giving them a good starting point, letting them experiment, and keeping the complicated parts out of the way until they need them." }
+            a: "The hard part moved. At first it was recreating the effects. Once those worked, it was making them make sense to someone who hadn't spent weeks building them." },
+          { q: "What would be different next time",
+            a: "Bringing other people in sooner. At first the only test was whether the app made sense to the person making it, so nobody noticed that it never said what it was." }
         ]
       }
     ]
@@ -5587,7 +5711,7 @@ function afterBoot() {
   /* Any leftover project address is tidied back to the homepage */
   resetProjectUrl();
   /* Now the page is visible, background-fetch the larger videos */
-  ['images/glitterbomb-thumb.mp4'].forEach(function(src) {
+  (isTouchDevice ? [] : ['images/glitterbomb-thumb.mp4']).forEach(function(src) {
     fetch(src).then(function(res) {
       var reader = res.body.getReader();
       function drain() { return reader.read().then(function(c) { if (!c.done) return drain(); }); }
@@ -5596,10 +5720,10 @@ function afterBoot() {
   });
 }
 
-/* Prefetch above-fold videos during boot so they're cached before reveal.
-   Resolves either way: a failed prefetch must never hold the boot screen. */
+/* The first two cards' videos, fetched during the boot screen, behind whatever
+   the page itself still needs. */
 function prefetchPriority(src) {
-  return fetch(src).then(function(res) {
+  return fetch(src, { priority: 'low' }).then(function(res) {
     var reader = res.body.getReader();
     function drain() {
       return reader.read().then(function(chunk) {
@@ -5610,11 +5734,8 @@ function prefetchPriority(src) {
   }).catch(function(){});
 }
 
-/* The boot screen's readiness check waits on these. */
-window.priorityVideos = Promise.all([
-  prefetchPriority('images/shiroi-thumb.mp4'),
-  prefetchPriority('images/callisto-thumb.mp4')
-]);
+var isTouchDevice = !matchMedia('(hover: hover) and (pointer: fine)').matches;
+if (!isTouchDevice) ['images/shiroi-thumb.mp4', 'images/callisto-thumb.mp4'].forEach(prefetchPriority);
 
 /* ═══════════════════════════════
    HAMBURGER MENU
@@ -5648,119 +5769,6 @@ document.querySelectorAll('.mob-link').forEach(function(a) {
 });
 document.getElementById('mob-close').addEventListener('click', closeMobileMenu);
 
-/* ═══════════════════════════════
-   CURSOR
-═══════════════════════════════ */
-var isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
-var cdot = document.getElementById('cursor-dot');
-var cring = document.getElementById('cursor-ring');
-var mx = 0, my = 0, rx = 0, ry = 0;
-var cready = false;
-
-if (isTouchDevice) {
-  cdot.style.display = 'none';
-  cring.style.display = 'none';
-}
-
-function updateBodyCursor() {
-  if (!isTouchDevice && window.innerWidth > 1024) {
-    document.body.style.cursor = 'none';
-  } else {
-    document.body.style.cursor = '';
-  }
-}
-window.addEventListener('resize', updateBodyCursor);
-
-if (!isTouchDevice) document.addEventListener('mousemove', function(e) {
-  mx = e.clientX; my = e.clientY;
-  cdot.style.transform = 'translate3d(' + mx + 'px,' + my + 'px,0) translate(-50%,-50%)';
-  if (!cready) {
-    cready = true;
-    updateBodyCursor();
-  }
-  cdot.style.opacity = '1';
-  cring.style.opacity = '1';
-  addTrail(mx, my);
-  showCursor();
-  startCursor();
-  clearTimeout(cursorHideTimer);
-  cursorHideTimer = setTimeout(hideCursor, 300);
-});
-
-if (!isTouchDevice) {
-
-function hideCursor() {
-  cdot.style.opacity = '0';
-  cring.style.opacity = '0';
-  trailEls.forEach(function(el) { el.style.opacity = '0'; });
-  trailPos = [];
-}
-function showCursor() {
-  if (!cready) return;
-  cdot.style.opacity = '1';
-  cring.style.opacity = '1';
-}
-
-var cursorHideTimer;
-
-/* The ring eases toward the pointer, so it needs a frame loop. It does not
-   need one forever. This ran unconditionally for the life of the page,
-   writing left and top on every frame whether the mouse had moved or not,
-   which is a layout per frame on a page that is otherwise sitting still, and
-   on this page the CRT warp canvas is drawing on those same frames. Now the
-   loop starts on a move and parks itself once the ring has caught up, to
-   within half a pixel: below that nobody can see it arrive. */
-var cursorRunning = false;
-function placeRing() {
-  cring.style.transform = 'translate3d(' + rx + 'px,' + ry + 'px,0) translate(-50%,-50%)';
-}
-function animCursor() {
-  var dx = mx - rx, dy = my - ry;
-  if (dx * dx + dy * dy < 0.25) {
-    rx = mx; ry = my;
-    placeRing();
-    cursorRunning = false;
-    return;
-  }
-  rx += dx * 0.11;
-  ry += dy * 0.11;
-  placeRing();
-  requestAnimationFrame(animCursor);
-}
-function startCursor() {
-  if (cursorRunning) return;
-  cursorRunning = true;
-  requestAnimationFrame(animCursor);
-}
-
-document.querySelectorAll('a,button,.pcard').forEach(function(el) {
-  el.addEventListener('mouseenter', function() { cring.classList.add('big'); });
-  el.addEventListener('mouseleave', function() { cring.classList.remove('big'); });
-});
-
-} // end !isTouchDevice
-
-/* Trail */
-var trailPos = [];
-var trailEls = [];
-if (!isTouchDevice) for (var i = 0; i < 10; i++) {
-  var t = document.createElement('div');
-  t.className = 'trail';
-  t.style.cssText = 'position:fixed;left:0;top:0;width:3px;height:3px;background:#e00000;border-radius:50%;pointer-events:none;z-index:9998;will-change:transform;opacity:0;';
-  document.body.appendChild(t);
-  trailEls.push(t);
-}
-
-function addTrail(x, y) {
-  trailPos.push({ x: x, y: y });
-  if (trailPos.length > 10) trailPos.shift();
-  trailEls.forEach(function(el, i) {
-    var p = trailPos[i];
-    if (!p) return;
-    el.style.transform = 'translate3d(' + p.x + 'px,' + p.y + 'px,0) translate(-50%,-50%)';
-    el.style.opacity = String((i / 10) * 0.35);
-  });
-}
 
 /* ═══════════════════════════════
    HERO CANVAS — Interactive particle field
@@ -6400,17 +6408,28 @@ if (isTouchDevice) {
    is re-exported. These are the only captures with the band in
    them — Callisto's are clean, its card needed framing instead. */
 var MEDIA_TOP_TRIM = {
-  'dreamwave-demo.mp4':      6,
-  'dreamwave-flow-01.mp4':   8,
-  'dreamwave-flow-02.mp4':   8,
-  'dreamwave-flow-03.mp4':  10,
-  'dreamwave-moment-01.mp4': 12
+  'dreamwave-demo.mp4':      10,
+  'dreamwave-flow-01.mp4':   9,
+  'dreamwave-flow-02.mp4':   9,
+  'dreamwave-flow-02-card.mp4': 9,
+  'dreamwave-flow-03.mp4':   9,
+  'dreamwave-moment-01.mp4': 8,
+  'dreamwave-moment-03.mp4': 9
 };
 function mediaTopTrim(src) {
   return MEDIA_TOP_TRIM[String(src || '').split('/').pop()] || 0;
 }
 
 (function() {
+  /* js/signal.js brings the first clip in. It loads before this and is simply
+     not there on anything that can't run it, where the fade below does it. */
+  var signal = window.cardSignal;
+  function arrive(card, state) {
+    if (!signal || state.arrived || !card.classList.contains('is-previewing') || state.index < 0) return;
+    state.arrived = true;
+    signal.cut(card, card.querySelector('.card-bg'), state.nodes[state.index]);
+  }
+
   var PREVIEWS = {
     /* 3 videos, 1080x1080 — the tab, the org page, the testimonials. */
     resources:   ['videos/snap-entry-points.mp4', 'videos/snap-resources-tab.mp4', 'videos/snap-testimonials.mp4'],
@@ -6420,12 +6439,14 @@ function mediaTopTrim(src) {
     nibble:      ['videos/nibble-flow-01.mp4', 'videos/nibble-flow-02.mp4', 'videos/nibble-flow-03.mp4'],
     /* The one still in a video playlist — see the mix note above. */
     herway:      ['videos/herway-moment-01.mp4', 'images/herway-moment-02.jpg', 'videos/herway-moment-05.mp4'],
-    /* Relaxed tier. Every other DreamWave clip is 1.8 wide or wider, so the
-       editor leads and the finished render answers it. */
-    dreamwave:   ['videos/dreamwave-flow-02.mp4', 'videos/dreamwave-moment-01.mp4'],
-    /* Relaxed tier for the lettering clip; the folded render is the only
-       qualifying still in the project. */
-    shiroiblock: ['images/shiroi-thumb.mp4', 'images/shiroi-folded.png'],
+    /* The editor leads and Glitter answers it. The full editor clip is over the
+       weight limit since version 2, so the card has a shorter cut of it. */
+    dreamwave:   ['videos/dreamwave-flow-02-card.mp4', 'videos/dreamwave-moment-01.mp4'],
+    /* Relaxed tier for the lettering clip, which is also the thumbnail, so the
+       folded render, the only qualifying still, goes first. */
+    shiroiblock: ['images/shiroi-folded-card.jpg', 'images/shiroi-thumb.mp4'],
+    /* The first and last both show the homepage, so the directory parts them. */
+    blocal:      ['videos/blocal-flow-home.mp4', 'videos/blocal-flow-directory.mp4', 'videos/blocal-homepage-answer.mp4'],
     /* Escape hatch: no footage at all. Chair in use, then how it was made. */
     modulecraft: ['images/modulecraft-outdoor.jpg', 'images/modulecraft-lasercut.jpg', 'images/modulecraft-pieces.jpg']
   };
@@ -6434,7 +6455,7 @@ function mediaTopTrim(src) {
   var FADE_MS = 600;
 
   if (!window.matchMedia) return;
-  if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  var touch = !matchMedia('(hover: hover) and (pointer: fine)').matches;
 
   var cards = Array.prototype.slice.call(document.querySelectorAll('.pcard'));
   if (!cards.length) return;
@@ -6479,9 +6500,53 @@ function mediaTopTrim(src) {
   /* ── 2. Clip rotation ──
      Looping video is decorative motion, so reduced-motion and metered or
      slow connections get the lockup reveal and nothing else. */
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   var conn = navigator.connection;
-  if (conn && (conn.saveData || /(^|-)2g$/.test(conn.effectiveType || ''))) return;
+  var clips = !matchMedia('(prefers-reduced-motion: reduce)').matches &&
+              !(conn && (conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '')));
+
+  /* ── No pointer, no hover ──
+     On a phone the card passing the middle of the screen is the one being
+     looked at, so that is the one that comes alive: same line, same clips,
+     same sentence as a hover. It has to stay there a moment first, so
+     scrolling past sets nothing off. */
+  if (touch) {
+    var middle = [], panel = document.getElementById('modal');
+    var on = function(card) {
+      card.classList.add('is-live');
+      if (clips) enter(card);
+    };
+    var off = function(card) {
+      clearTimeout(card._live);
+      if (!card.classList.contains('is-live')) return;
+      card.classList.remove('is-live');
+      leave(card);
+    };
+    var settle = function(card) { clearTimeout(card._live); card._live = setTimeout(on, 220, card); };
+    var idle = function() { return panel.classList.contains('open') || document.hidden; };
+    var line = new IntersectionObserver(function(entries) {
+      entries.forEach(function(e) {
+        middle = middle.filter(function(c) { return c !== e.target; });
+        if (!e.isIntersecting) { off(e.target); return; }
+        middle.push(e.target);
+        if (!idle()) settle(e.target);
+      });
+    }, { rootMargin: '-52% 0px -47.9% 0px' });
+    cards.forEach(function(card) { line.observe(card); });
+    /* Nothing runs behind an open case study, or in a tab nobody is on. */
+    var check = function() { middle.forEach(idle() ? off : settle); };
+    new MutationObserver(check).observe(panel, { attributes: true, attributeFilter: ['class'] });
+    document.addEventListener('visibilitychange', check);
+    /* Refused part-way: build the stack again out of pictures. */
+    if (clips) Reel.onrefuse(function() {
+      cards.forEach(function(card) {
+        var state = states.get(card), wrap = card.querySelector('.card-preview');
+        if (!state) return;
+        off(card); clearTimeout(state.teardown); states.delete(card); wrap.remove();
+      });
+      check();
+    });
+  }
+  if (!clips) return;
 
   function isVideo(src) { return /\.mp4$/i.test(src); }
 
@@ -6501,11 +6566,12 @@ function mediaTopTrim(src) {
      so this stays right at every breakpoint and card size. */
   function applyTrim(v) {
     var rows = +v.dataset.trim;
-    if (!rows || !v.videoWidth || !v.videoHeight) return;
+    var vw = v.videoWidth || v.naturalWidth, vh = v.videoHeight || v.naturalHeight;
+    if (!rows || !vw || !vh) return;
     var w = v.clientWidth, h = v.clientHeight;
     if (!w || !h) return;
-    var cover = Math.max(w / v.videoWidth, h / v.videoHeight);
-    var fill  = cover * (v.videoHeight - rows);
+    var cover = Math.max(w / vw, h / vh);
+    var fill  = cover * (vh - rows);
     var grow  = fill < h ? h / fill : 1;
     v.style.objectPosition  = '50% ' + (-(rows * cover)).toFixed(2) + 'px';
     v.style.transform       = grow > 1 ? 'scale(' + grow.toFixed(5) + ')' : '';
@@ -6514,7 +6580,7 @@ function mediaTopTrim(src) {
 
   addEventListener('resize', function() {
     Array.prototype.forEach.call(
-      document.querySelectorAll('.card-preview video[data-trim]'), applyTrim);
+      document.querySelectorAll('.card-preview [data-trim]'), applyTrim);
   });
 
   function buildStack(card, list) {
@@ -6526,6 +6592,13 @@ function mediaTopTrim(src) {
         img.style.backgroundImage = 'url("' + src + '")';
         wrap.appendChild(img);
         return img;
+      }
+      if (Reel.refused) {
+        var film = Reel.picture(src, src.replace(/\.mp4$/i, '-poster.jpg'));
+        film.dataset.trim = mediaTopTrim(src) || '';
+        film.addEventListener('load', function() { applyTrim(film); });
+        wrap.appendChild(film);
+        return film;
       }
       var v = document.createElement('video');
       v.muted = true;
@@ -6567,10 +6640,12 @@ function mediaTopTrim(src) {
   function warm(node) {
     if (node.tagName === 'VIDEO') {
       if (node.preload !== 'auto') { node.preload = 'auto'; node.load(); }
+    } else if (node.roll) {
+      node.still = node; node.roll();
     } else if (!node.dataset.warm) {
       node.dataset.warm = '1';
       var url = /url\("(.+)"\)/.exec(node.style.backgroundImage);
-      if (url) { var pre = new Image(); pre.src = url[1]; }
+      if (url) { node.still = new Image(); node.still.src = url[1]; }
     }
   }
 
@@ -6590,7 +6665,7 @@ function mediaTopTrim(src) {
        is a real frame to swap to. The timeout is a floor, not a target: if
        the file is genuinely that slow the poster is the honest fallback, and
        the rotation shouldn't stall on it forever. */
-    if (!force && node.tagName === 'VIDEO' && node.readyState < 2) {
+    if (!force && !touch && node.tagName === 'VIDEO' && node.readyState < 2) {
       warm(node);
       clearTimeout(state.timer);
       clearTimeout(state.wait);
@@ -6619,11 +6694,13 @@ function mediaTopTrim(src) {
     }
     node.classList.remove('is-prev');
     node.classList.add('is-active');
+    arrive(card, state);
 
     if (node.tagName === 'VIDEO') {
-      node.currentTime = 0;
-      var playing = node.play();
-      if (playing && playing.catch) playing.catch(function() {});
+      /* Only if it has moved: a seek, even to where it already is, leaves the
+         clip with no frame to show, and enter() then sat out its full 700ms. */
+      if (node.currentTime) node.currentTime = 0;
+      Reel.play(node);
     }
     /* Stop decoding whatever just faded out. */
     if (prev >= 0 && state.nodes[prev].tagName === 'VIDEO') {
@@ -6654,14 +6731,19 @@ function mediaTopTrim(src) {
     /* Hold the fade-in until there is a real frame to show. Until then the
        card's own thumbnail stays visible, so a cold hover reads as a slower
        dissolve rather than a flash of nothing. */
-    var first = state.nodes[0];
-    if (first.tagName === 'VIDEO' && first.readyState < 2) {
-      var show = function() { if (state.hovering) card.classList.add('is-previewing'); };
-      first.addEventListener('loadeddata', show, { once: true });
+    var first = state.nodes[0], video = first.tagName === 'VIDEO';
+    if (!video) warm(first);
+    if (video ? first.readyState < 2 : !(first.still.complete && first.still.naturalWidth)) {
+      var show = function() { if (state.hovering) { card.classList.add('is-previewing'); arrive(card, state); } };
+      (video ? first : first.still).addEventListener(video ? 'loadeddata' : 'load', show, { once: true });
       setTimeout(show, 700);
     } else {
       card.classList.add('is-previewing');
+      arrive(card, state);
     }
+    /* The clip is still on its way: the line runs over the thumbnail alone, so
+       the card answers the pointer at once either way. */
+    if (signal && !state.arrived) signal.cut(card, card.querySelector('.card-bg'), card.querySelector('.card-bg'));
   }
 
   function leave(card) {
@@ -6671,6 +6753,8 @@ function mediaTopTrim(src) {
     clearTimeout(state.timer);
     clearTimeout(state.wait);
     card.classList.remove('is-previewing');
+    state.arrived = false;
+    if (signal) signal.stop(card);
     /* Let the stack finish fading before tearing it down, otherwise the last
        clip visibly cuts out mid-fade. */
     state.teardown = setTimeout(function() {
@@ -6683,8 +6767,16 @@ function mediaTopTrim(src) {
     }, 520);
   }
 
-  cards.forEach(function(card) {
-    if (!PREVIEWS[card.getAttribute('data-project')]) return;
+  if (!touch) cards.forEach(function(card) {
+    if (!PREVIEWS[card.getAttribute('data-project')]) {
+      /* No clips to change to: the line, and the thumbnail as it was. */
+      var bg = card.querySelector('.card-bg');
+      if (signal && bg) {
+        card.addEventListener('pointerenter', function() { signal.cut(card, bg, bg); });
+        card.addEventListener('pointerleave', function() { signal.stop(card); });
+      }
+      return;
+    }
     card.addEventListener('pointerenter', function() { enter(card); });
     card.addEventListener('pointerleave', function() { leave(card); });
   });
@@ -6709,7 +6801,7 @@ if ('IntersectionObserver' in window) {
       var v = entry.target;
       if (entry.isIntersecting) {
         if (v.duration && v.currentTime >= v.duration - 0.3) v.currentTime = 0;
-        v.play().then(function() { setVideoSpeed(v); }).catch(function(){});
+        Reel.play(v).then(function() { setVideoSpeed(v); });
       } else {
         v.pause();
       }
@@ -6718,17 +6810,18 @@ if ('IntersectionObserver' in window) {
 
   cardVideos.forEach(function(v) {
     if (isTouchDevice) {
-      /* On mobile: only swap to static image if data-mobile-bg is set */
+      /* On mobile a card with its own still shows that. The clip behind it goes
+         altogether: hidden, it went on downloading and playing unseen. */
       var pcard = v.closest('.pcard');
       var mobileBg = pcard ? pcard.getAttribute('data-mobile-bg') : null;
       if (mobileBg && pcard) {
-        pcard.style.backgroundImage = 'url(' + mobileBg + ')';
-        pcard.style.backgroundSize = 'cover';
-        pcard.style.backgroundPosition = pcard.getAttribute('data-mobile-bg-pos') || 'center';
-        v.style.display = 'none';
-        return;
+        var stillBg = document.createElement('div'), oldBg = v.closest('.card-bg');
+        stillBg.className = 'card-bg';
+        stillBg.style.backgroundImage = 'url(' + mobileBg + ')';
+        stillBg.style.backgroundPosition = pcard.getAttribute('data-mobile-bg-pos') || 'center';
+        v.removeAttribute('autoplay'); v.pause(); v.removeAttribute('src'); v.textContent = ''; v.load();
+        oldBg.replaceWith(stillBg);
       }
-      /* No static thumbnail — keep autoplay/loop, let video play natively on mobile */
       return;
     }
 
@@ -6760,6 +6853,8 @@ if ('IntersectionObserver' in window) {
   });
 }
 
+if (isTouchDevice) Reel.scan(document.querySelector('.projects-grid'));
+
 function scramble(el) {
   var orig = el.getAttribute('data-orig') || el.textContent;
   el.setAttribute('data-orig', orig);
@@ -6785,7 +6880,9 @@ function scramble(el) {
     }
   }, 28);
 }
-document.querySelectorAll('.pcard').forEach(function(card) {
+/* Never on touch: a phone sends this on the way to a tap, sees the page change
+   under it, takes it for a menu opening, and holds the tap back. */
+if (!isTouchDevice) document.querySelectorAll('.pcard').forEach(function(card) {
   card.addEventListener('mouseenter', function() {
     var n = card.querySelector('.card-name');
     if (n) scramble(n);
@@ -6957,6 +7054,13 @@ document.querySelectorAll('.pcard').forEach(function(card) {
       contribution.append(contributionLabel, contributionText);
       mmeta.appendChild(contribution);
     }
+    /* A project people can open and use gets its link right under the contribution. */
+    if (d.live) {
+      var liveItem = document.createElement('div');
+      liveItem.className = 'mmeta-item mmeta-live';
+      liveItem.innerHTML = '<a class="cs-btn" href="' + d.live + '" target="_blank" rel="noopener">' + (d.liveLabel || 'Open Live Project') + '<span class="cs-btn-arrow">↗&#xFE0E;</span></a>';
+      mmeta.appendChild(liveItem);
+    }
 
     /* Cover subtitle — one editorial line under the huge title */
     if (msubtitle) {
@@ -7095,7 +7199,9 @@ document.querySelectorAll('.pcard').forEach(function(card) {
         // a bare autoplaying <video>, so a long capture costs nothing until it
         // scrolls into view.
         midImg = '<div class="ctx-mid-media">' + buildPlayerHTML({
-          vid: s.midVid, poster: s.midPoster, aspect: s.midAspect, alt: s.midAlt
+          vid: s.midVid,
+          poster: s.midPoster, still: s.midStill,
+          aspect: s.midAspect, alt: s.midAlt
         }, s.midCaption) + '</div>';
       }
       else if (isSlot(s.midVid || s.midImg)) midImg = buildSlot(s.midVid || s.midImg, 'wide', s.midHint);
@@ -7161,7 +7267,10 @@ document.querySelectorAll('.pcard').forEach(function(card) {
        downloaded up front. The poster covers the gap. */
     function buildPlayerHTML(item, caption) {
       var ar     = item.aspect || '16 / 9';
-      var poster = item.poster ? ' poster="' + item.poster + '"' : '';
+      // With motion turned off a clip waits on its poster, so an item can name
+      // a `still` that shows the point of it better than its first frame does.
+      var frame = (item.still && matchMedia('(prefers-reduced-motion: reduce)').matches) ? item.still : item.poster;
+      var poster = frame ? ' poster="' + frame + '"' : '';
       var narrow = item.narrow ? ' vfig--narrow' : '';
       var label  = escHtml(item.alt || item.label || 'Case study video');
       var cap    = caption ? '<figcaption class="vfig-cap">' + caption + '</figcaption>' : '';
@@ -7361,7 +7470,8 @@ document.querySelectorAll('.pcard').forEach(function(card) {
       // item may have { img, vid, alt } — string values in [] become slots
       if (item.vid && isSlot(item.vid)) return buildSlot(item.vid, wrapCls, aspectHint);
       if (item.img && isSlot(item.img)) return buildSlot(item.img, wrapCls, aspectHint);
-      if (item.vid) return '<div class="' + wrapCls + '"><video autoplay muted loop playsinline><source src="' + item.vid + '" type="video/mp4"></video></div>';
+      if (item.vid) return '<div class="' + wrapCls + '"><video autoplay muted loop playsinline' + (item.poster ? ' poster="' + item.poster + '"' : '') +
+        (item.alt ? ' aria-label="' + escHtml(item.alt) + '"' : '') + '><source src="' + item.vid + '" type="video/mp4"></video></div>';
       if (item.img) return '<div class="' + wrapCls + '"><img src="' + item.img + '" alt="' + escHtml(item.alt || item.label || '') + '" loading="lazy"></div>';
       return '';
     }
@@ -7446,12 +7556,13 @@ document.querySelectorAll('.pcard').forEach(function(card) {
       var cells = (s.items || []).map(function(item, i) {
         var num = item.n || 'P / 0' + (i + 1);
         var media = (item.img || item.vid)
-          ? buildMedia({ img: item.img, vid: item.vid, alt: item.alt || item.title }, 'triad-media', item.hint)
+          ? buildMedia({ img: item.img, vid: item.vid, poster: item.poster, alt: item.alt || item.title }, 'triad-media', item.hint)
           : '';
         return '<div class="triad-cell">' + media +
           '<span class="triad-n">' + num + '</span>' +
           (item.title ? '<h4 class="triad-title">' + item.title + '</h4>' : '') +
           (item.body  ? '<p class="triad-body">' + item.body + '</p>' : '') +
+          (item.credit ? '<p class="triad-credit">' + item.credit + '</p>' : '') +
         '</div>';
       }).join('');
       return '<div class="case-block case-triad">' +
@@ -7835,6 +7946,7 @@ document.querySelectorAll('.pcard').forEach(function(card) {
     }
 
     msections.innerHTML = sectionsHtml;
+    Reel.scan(msections);
 
     /* Move the meta strip to sit right under the hero cover (Template 2.5) */
     var heroEl = msections.querySelector('.modal-hero, .slot.hero');
@@ -7981,6 +8093,7 @@ document.querySelectorAll('.pcard').forEach(function(card) {
       tocList.querySelectorAll('.toc-item').forEach(function(btn) {
         btn.addEventListener('click', function() {
           var el = document.getElementById(btn.getAttribute('data-target'));
+          openToc(false);
           if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
       });
@@ -7988,6 +8101,7 @@ document.querySelectorAll('.pcard').forEach(function(card) {
       var first = tocList.querySelector('.toc-item');
       if (first) first.classList.add('active');
     }
+    tocNow.firstChild.textContent = 'Contents';
     if (tocBackBtn) {
       // Rebind (safe against duplicate listeners since the node is stable in DOM)
       tocBackBtn.onclick = function() { closeModal(); };
@@ -8003,7 +8117,9 @@ document.querySelectorAll('.pcard').forEach(function(card) {
           if (entry.isIntersecting) {
             var id = entry.target.id;
             tocItems.forEach(function(b) {
-              b.classList.toggle('active', b.getAttribute('data-target') === id);
+              var here = b.getAttribute('data-target') === id;
+              b.classList.toggle('active', here);
+              if (here) tocNow.firstChild.textContent = entry.target.getAttribute('data-toc-label');
             });
           }
         });
@@ -8119,8 +8235,6 @@ document.querySelectorAll('.pcard').forEach(function(card) {
     modal.classList.add('open');
     document.body.style.overflow = 'hidden';
     modal.scrollTop = 0;
-    cdot.style.background = accentColor;
-    cring.style.borderColor = accentColor.replace(')', ',0.4)').replace('rgb', 'rgba');
 
     /* ── Case-study entry polish ──
        Hero + meta strip animate via CSS keyframes (see .modal-hero / .modal-meta--below-hero). */
@@ -8329,7 +8443,7 @@ document.querySelectorAll('.pcard').forEach(function(card) {
         }
         function loadSrc() {
           var src = video.getAttribute('data-src');
-          if (!src) return;
+          if (!src || video._stand) return;
           /* preload="none" keeps the file off the wire until it is wanted,
              but it also means nothing fetches on its own once src is set.
              Flipping to auto here is what actually starts the download, so
@@ -8339,8 +8453,7 @@ document.querySelectorAll('.pcard').forEach(function(card) {
           video.removeAttribute('data-src');
         }
         function start() {
-          var p = video.play();
-          if (p && p.catch) p.catch(function() {});
+          Reel.play(video).then(function() { if (Reel.refused) fig.classList.add('is-picture'); });
         }
         function play() {
           loadSrc();
@@ -8353,7 +8466,9 @@ document.querySelectorAll('.pcard').forEach(function(card) {
              loadeddata keeps the poster up until there is a real frame to
              replace it with. If the file never arrives the poster simply
              stays, which is the right failure too. */
-          if (video.readyState >= 2) { start(); return; }
+          /* A phone never gets there: it fetches nothing until it is told to
+             play. Reel.play keeps the poster up behind the video instead. */
+          if (isTouchDevice || Reel.refused || video.readyState >= 2) { start(); return; }
           video.addEventListener('loadeddata', function onData() {
             video.removeEventListener('loadeddata', onData);
             if (!userPaused) start();
@@ -8660,8 +8775,15 @@ function normalizeClosedUrl() {
 
 var modalBackTimer = null;
 
+/* The contents, on small screens, drop down from the bar. */
+var toc = document.getElementById('mtoc'), tocNow = document.getElementById('mtoc-now');
+function openToc(yes) { toc.classList.toggle('is-open', yes); tocNow.setAttribute('aria-expanded', yes); }
+tocNow.addEventListener('click', function() { openToc(!toc.classList.contains('is-open')); });
+modal.addEventListener('click', function(e) { if (!toc.contains(e.target)) openToc(false); });
+
 function closeModal(fromHistory) {
   if (!modal.classList.contains('open')) return;
+  openToc(false);
   var entry = history.state && history.state.portfolio;
   var rewind = !fromHistory && modalHistoryOpen && entry && entry.view === 'caseStudy';
   modalHistoryOpen = false;
@@ -8669,8 +8791,6 @@ function closeModal(fromHistory) {
   disposeCaseStudy();
   modal.classList.remove('open');
   document.body.style.overflow = '';
-  cdot.style.background = '';
-  cring.style.borderColor = '';
   modal.style.removeProperty('--project-accent');
   restoreProjectPosition();
   // Close immediately. History is bookkeeping, not the trigger for dismissal.
@@ -8758,18 +8878,27 @@ function resetProjectUrl() {
 
 /* ═══════════════════════════════
    PARALLAX HERO TEXT
+   Eased toward the pointer. It used to be set straight from each mousemove,
+   which made the lockup jitter with the hand instead of having any weight.
+   Parks itself once it has arrived.
 ═══════════════════════════════ */
-var heroTitle = document.querySelector('.hero-lockup');
-if (heroTitle) {
-  document.getElementById('hero').addEventListener('mousemove', function(e) {
-    var x = (e.clientX / window.innerWidth - 0.5) * 14;
-    var y = (e.clientY / window.innerHeight - 0.5) * 7;
-    heroTitle.style.transform = 'translate(' + x + 'px,' + y + 'px)';
-  });
-  document.getElementById('hero').addEventListener('mouseleave', function() {
-    heroTitle.style.transform = 'translate(0,0)';
-  });
-}
+(function() {
+  var title = document.querySelector('.hero-lockup'), hero = document.getElementById('hero');
+  if (!title || isTouchDevice || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var x = 0, y = 0, tx = 0, ty = 0, raf = 0, last = 0;
+  function frame(now) {
+    var k = 1 - Math.exp(-Math.min(50, now - last) / 160);
+    last = now; x += (tx - x) * k; y += (ty - y) * k;
+    if (Math.abs(tx - x) + Math.abs(ty - y) < 0.05) { x = tx; y = ty; raf = 0; } else raf = requestAnimationFrame(frame);
+    title.style.transform = 'translate3d(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px,0)';
+  }
+  function to(a, b) { tx = a; ty = b; if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+  hero.addEventListener('mousemove', function(e) {
+    to((e.clientX / window.innerWidth - 0.5) * 14, (e.clientY / window.innerHeight - 0.5) * 7);
+  }, { passive: true });
+  hero.addEventListener('mouseleave', function() { to(0, 0); });
+})();
+
 /* BG CANVAS */
 (function() {
   var canvas = document.getElementById('bg-canvas');
@@ -8778,7 +8907,8 @@ if (heroTitle) {
   var glitchActive = false, glitchSlices = [];
   var rollY = 0;
 
-  function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; drawnAt = 0; }
+  var drawnAt = 0, drawnGlitch = null;
   resize();
   /* Setting width/height wipes the canvas, so when there's no loop running
      (reduced motion, or the boot screen still up) the still frame is repainted
@@ -8843,8 +8973,14 @@ if (heroTitle) {
   document.addEventListener('visibilitychange', schedule);
   window.startBackdrop = function() { booted = true; schedule(); };
 
-  function draw() {
+  /* The band drifts 13px a second and is almost invisible, so ten pictures a
+     second carry it. A glitch starting or ending is drawn on the spot. */
+  function draw(now) {
     rafId = null;
+    var glitch = glitchActive ? glitchSlices : null;
+    if (now && drawnAt && now - drawnAt < 95 && glitch === drawnGlitch) { schedule(); return; }
+    var step = now && drawnAt ? Math.min(now - drawnAt, 250) / 1000 : 1 / 60;
+    drawnAt = now || 0; drawnGlitch = glitch;
     var w = canvas.width, h = canvas.height;
     ctx.clearRect(0, 0, w, h);
 
@@ -8866,7 +9002,7 @@ if (heroTitle) {
     ctx.fillRect(0, 0, w, h);
 
     // Slow CRT roll band — phosphor refresh line drifting down
-    rollY = (rollY + 0.22) % h;
+    rollY = (rollY + 13.2 * step) % h;
     var roll = ctx.createLinearGradient(0, rollY - 60, 0, rollY + 60);
     roll.addColorStop(0,    'rgba(255,255,255,0)');
     roll.addColorStop(0.3,  'rgba(255,240,220,0.012)');
@@ -8918,53 +9054,43 @@ if (heroTitle) {
 <!-- The label is wrapped in a span so the boot screen can measure and paint it.
      The button is an inline-flex container, so the bare text node was already
      its own anonymous flex item — this renders identically. -->
-<button id="nibble-trigger" type="button" aria-label="Open NibbleLM assistant" data-crt="box">
-  <span class="nibble-dots is-md" data-state="idle" aria-hidden="true">
+<button id="nibble-trigger" type="button" aria-label="Ask NibbleLM, the assistant" data-crt="box">
+  <span class="nibble-dots is-md" data-state="idle" aria-hidden="true" data-crt="dots">
     <span class="ndr"><i></i><i></i><i></i><i></i></span>
     <span class="ndr"><i></i><i></i><i></i></span>
     <span class="ndr"><i></i><i></i></span>
     <span class="ndr"><i></i></span>
   </span>
-  <span data-crt>Ask NIBBLE-LM</span>
+  <span data-crt>Ask<span class="nib-long"> NIBBLE-LM</span></span>
 </button>
 
 <div id="nibble-backdrop"></div>
 
 <aside id="nibble-panel" aria-hidden="true" aria-label="NibbleLM assistant panel">
-  <div class="nibble-sweep" aria-hidden="true"></div>
-  <span class="nibble-bezel tl" aria-hidden="true"></span>
-  <span class="nibble-bezel tr" aria-hidden="true"></span>
-  <span class="nibble-bezel bl" aria-hidden="true"></span>
-  <span class="nibble-serial" aria-hidden="true">NBL-LM - UNIT 001 - REV.A</span>
   <div class="nibble-header">
-    <div class="nibble-header-row">
-      <span class="nibble-title-group">
-        <span class="nibble-dots is-lg" data-state="idle" role="img" aria-label="NibbleLM">
-          <span class="ndr"><i></i><i></i><i></i><i></i></span>
-          <span class="ndr"><i></i><i></i><i></i></span>
-          <span class="ndr"><i></i><i></i></span>
-          <span class="ndr"><i></i></span>
-        </span>
-        <button type="button" class="nibble-info" aria-label="About NibbleLM">
-          i
-          <span class="nibble-info-tip" role="tooltip">NibbleLM is an AI assistant. It can make mistakes about Rafael's work. Verify anything important.</span>
-        </button>
+    <span class="nibble-title-group">
+      <span class="nibble-dots is-lg" data-state="idle" aria-hidden="true">
+        <span class="ndr"><i></i><i></i><i></i><i></i></span>
+        <span class="ndr"><i></i><i></i><i></i></span>
+        <span class="ndr"><i></i><i></i></span>
+        <span class="ndr"><i></i></span>
       </span>
-      <button class="nibble-close" id="nibble-close" type="button" aria-label="Close">
-      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <line x1="3" y1="3" x2="17" y2="17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-        <line x1="17" y1="3" x2="3" y2="17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-      </svg>
+      <span class="nibble-name">NIBBLE-LM</span>
+    </span>
+    <button class="nibble-close" id="nibble-close" type="button">
+      <span class="nibble-close-x" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l14 14M17 3L3 17"/></svg>
+      </span><span>Close</span>
     </button>
-    </div>
   </div>
   <div class="nibble-body" id="nibble-body"></div>
+  <div class="nibble-live" id="nibble-live" aria-live="polite"></div>
   <div class="nibble-input-wrap">
     <div class="nibble-input-row">
-      <textarea class="nibble-input" id="nibble-input" rows="1" placeholder="ASK ANYTHING..."></textarea>
-      <button class="nibble-send" id="nibble-send" type="button" aria-label="Send">SEND</button>
+      <textarea class="nibble-input" id="nibble-input" rows="1" placeholder="Ask anything..." aria-label="Ask NibbleLM anything"></textarea>
+      <button class="nibble-send" id="nibble-send" type="button">Send</button>
     </div>
-    <div class="nibble-hint">PRESS ENTER TO SEND, SHIFT + ENTER FOR NEW LINE</div>
+    <p class="nibble-note">NibbleLM is an AI assistant. It can make mistakes about Rafael's work.</p>
   </div>
 </aside>
 
@@ -8973,9 +9099,6 @@ if (heroTitle) {
 ════════════════════════════════════════════════════════════════════ -->
 <div id="nibble-snake-backdrop"></div>
 <div id="nibble-snake" aria-hidden="true" role="dialog" aria-label="Nibble Snake">
-  <span class="ns-bezel tl"></span>
-  <span class="ns-bezel tr"></span>
-  <span class="ns-bezel br"></span>
   <div class="ns-header">
     <div class="ns-title-group"><span>SNAKE</span></div>
     <div class="ns-controls">
@@ -9039,6 +9162,7 @@ if (heroTitle) {
   function load(src) {
     return new Promise(function (res, rej) {
       var img = new Image();
+      if (src.indexOf('blob:')) img.crossOrigin = 'anonymous';   // matches its preload in <head>
       img.onload = function () { res(img); };
       img.onerror = function () { rej(new Error('could not load ' + src)); };
       img.src = src;
@@ -9047,15 +9171,18 @@ if (heroTitle) {
 
   function start() {
     import('./js/paper-liquid-metal.js').then(function (paper) {
-      // One-off CPU pass. It solves a distance-to-edge field inside every glyph
-      // and packs it into a texture, which is how the shader knows where each
-      // letter's bevel runs. Expensive enough to matter, so it happens once,
-      // here, and never again per frame.
-      return paper.toProcessedLiquidMetal('images/lockup-shape.svg')
-        .then(function (out) {
+      // The shader reads each letter's bevel out of a texture: a distance-to-edge
+      // field solved inside every glyph. That solve is a heavy CPU pass, a few
+      // hundred milliseconds on a phone, and it always gives the same answer, so
+      // the answer is kept in lockup-metal.webp. If lockup-shape.svg ever changes,
+      // delete that file (this then solves it live) and save a new one from
+      // paper.toProcessedLiquidMetal('images/lockup-shape.svg').
+      return load('images/lockup-metal.webp').catch(function () {
+        return paper.toProcessedLiquidMetal('images/lockup-shape.svg').then(function (out) {
           var url = URL.createObjectURL(out.pngBlob);
           return load(url).finally(function () { URL.revokeObjectURL(url); });
-        })
+        });
+      })
         .then(function (img) {
           window.heroMetal = new paper.ShaderMount(
             host,
@@ -9093,8 +9220,11 @@ if (heroTitle) {
             // isn't animating behind a cover nobody can see through. The real
             // speed is handed back in the boot screen's onReveal. Without the
             // boot screen (replays, a failed load) it starts straight away.
+            // 5200 is also the moment lockup-still.webp was taken at, so the
+            // live metal carries on from the still, whether that was on the
+            // page or on the boot screen's glass.
             0,
-            reduce ? 5200 : 0,
+            5200,
             // The shader reads each bevel with screen-space derivatives, so the
             // bevel widens as the canvas shrinks. Left at 1, the lockup on a
             // phone renders coarse enough that the dark band swallows the
@@ -9108,6 +9238,31 @@ if (heroTitle) {
             ['u_image']
           );
 
+          // The most expensive thing in the hero, and it flows slowly, so it is
+          // drawn 30 times a second. The flow runs on the clock, so its speed
+          // is unchanged; the resolution is left alone because the bevel
+          // depends on it.
+          var metal = window.heroMetal;
+
+          // A phone takes the GPU back from a page left in the background, and
+          // the canvas comes back blank. The still steps in until it is rebuilt.
+          var pane = host.querySelector('canvas');
+          pane.addEventListener('webglcontextlost', function (e) {
+            e.preventDefault();
+            lockup.classList.remove('is-metal', 'is-live');
+            window.heroStill();
+          });
+          pane.addEventListener('webglcontextrestored', function () {
+            metal.dispose(); pane.remove(); start();
+          });
+          metal.requestRender = function () {
+            if (metal.rafId !== null) cancelAnimationFrame(metal.rafId);
+            metal.rafId = requestAnimationFrame(function (now) {
+              if (now - metal.lastRenderTime < 32) metal.requestRender();
+              else metal.render(now);
+            });
+          };
+
           // The flat lockup is only retired once the shader canvas has actually
           // been given a size. Mounting can succeed while the canvas never gets
           // measured — Safari is where that happens — and hiding the artwork on
@@ -9118,6 +9273,9 @@ if (heroTitle) {
             var c = host.querySelector('canvas');
             if (c && c.width > 0 && c.height > 0) {
               lockup.classList.add('is-metal');
+              // Two layers of the same edge look bolder than one, so the still
+              // leaves once the live metal has finished fading in over it.
+              setTimeout(function () { if (lockup.classList.contains('is-metal')) lockup.classList.add('is-live'); }, 520);
               // If the tear has already started (or there was never a boot
               // screen) the shader has to pick up its own speed, because
               // onReveal has been and gone.
@@ -9135,7 +9293,8 @@ if (heroTitle) {
           })();
         });
     }).catch(function (err) {
-      console.warn('Liquid metal unavailable, keeping the flat lockup.', err);
+      console.warn('Liquid metal unavailable, keeping the still.', err);
+      window.heroStill();
       settle();
     });
   }
@@ -9147,7 +9306,7 @@ if (heroTitle) {
   // the one moment where the solve is free, since nothing of the page is
   // visible yet, so start it immediately instead.
   if (window.RCSBoot) start();
-  else if (window.requestIdleCallback) requestIdleCallback(start, { timeout: 2500 });
+  else if (window.requestIdleCallback) requestIdleCallback(function () { start(); }, { timeout: 2500 });
   else addEventListener('load', function () { setTimeout(start, 300); });
 })();
 </script>
@@ -9157,6 +9316,9 @@ if (heroTitle) {
      the time this runs, and without WebGL2 the particle field keeps the hero
      instead, so there is always a backdrop. -->
 <script src="./js/crt-warp.js"></script>
+<script src="./js/pointer.js"></script>
+<script src="./js/tube.js"></script>
+<script src="./js/effects.js"></script>
 <script>
 (function () {
   /* The switch is data-fx on <section id="hero"> in the markup: 'crt' for the
@@ -9177,12 +9339,19 @@ if (heroTitle) {
      changeOnClick is off: the hero is something to read, not a screen to play
      with, and a full-page roll and static burst on any stray click in the
      headline area was more interruption than it was worth. */
+  /* No power-on of its own: on a first visit the boot screen breaks away onto this
+     picture, and coming back it carries on from where it was left. */
+  var back = !!window.rcsSkipBoot, at = 0;
+  try { at = back ? parseFloat(sessionStorage.getItem('hero-at')) || 0 : 0; } catch (e) {}
+
   var crt = window.CRTWarp(host, {
     color: '#1d0005',
     backgroundColor: '#120f17',
     mask: 'aperture',
     curvature: 0.25,
     persistence: 0.4,
+    intro: false,
+    startAt: at,
     changeOnClick: false,
     /* The cursor drags the beam and pulls the red, green and blue guns apart
        as it goes, which is where the colour in this comes from. It scales the
@@ -9192,11 +9361,22 @@ if (heroTitle) {
        Held just above the stock 0.5: enough presence to read as a magnet,
        still inside the range where it stays a tint. */
     mouseStrength: 0.75,
-    dpr: 1.75
+    dpr: 1.75,
+    restFps: 30
   });
 
   if (!crt) return;
   window.heroCRT = crt;
+  addEventListener('pagehide', function () {
+    try {
+      var small = document.createElement('canvas');
+      small.width = 320; small.height = Math.round(320 * host.clientHeight / host.clientWidth) || 200;
+      crt.paintOnce();                       /* a WebGL canvas can only be read in the turn it was drawn */
+      small.getContext('2d').drawImage(crt.canvas, 0, 0, small.width, small.height);
+      sessionStorage.setItem('hero-pic', small.toDataURL('image/jpeg', 0.7));
+      sessionStorage.setItem('hero-at', crt.at().toFixed(2));
+    } catch (e) {}
+  });
 
   /* columns is a fixed cell count across the canvas, not a cell size, so the
      blocks grow with the hero: 80 reads as fine texture in the component's own
@@ -9216,12 +9396,8 @@ if (heroTitle) {
   addEventListener('resize', fit);
   fit();
 
-  /* One still frame now, so the boot screen's tear has a backdrop to copy.
-     The loop — and with it the power-on intro, which only begins once tick()
-     starts advancing the clock — waits for onDone rather than onReveal. The
-     intro is a slow fade-up of the whole picture, and running it under the
-     glitch meant two unrelated things moving at once. Held to the end, it
-     reads as the screen warming up after the loader has gone. */
+  /* One still frame now, for the boot screen to copy. The clock stays there
+     until the glass goes, so the moving picture picks up from that frame. */
   crt.paintOnce();
   var booted = !document.documentElement.classList.contains('rcs-booting');
   if (booted) crt.start();
@@ -9229,14 +9405,7 @@ if (heroTitle) {
 })();
 </script>
 
-<!-- ═══════════════════════════════════════════════════════════════════
-     BOOT SCREEN
-     The CRT loading screen that tears away to reveal the hero. Deliberately
-     a plain script rather than part of the page's own code: it has to exist
-     and start before anything else on the page runs, and it has to keep
-     working if any of the rest of this file throws.
-════════════════════════════════════════════════════════════════════ -->
-<script src="./js/rcs-boot.js"></script>
+<!-- BOOT SCREEN, the other half. The loader itself is at the top of the body. -->
 <script>
 (function () {
   /* Two ways the page runs without a loading screen: it has already played this
@@ -9255,184 +9424,17 @@ if (heroTitle) {
     return;
   }
 
+  if (window.rcsRevealed && !RCSBoot.running) afterBoot();
+
   /* The liquid metal module resolves this once the lockup is genuinely metal,
      or once it has given up and kept the flat artwork. It's created here
      because this plain script runs before that module does. */
   var metalReady = new Promise(function (res) { window.heroMetalSettled = res; });
 
-  /* ── The lockup inside the handoff frame ──────────────────────────────────
-     The frame the tube tears away used to carry one piece of the lockup: a
-     silver stand-in for PRODUCT / UX. So the flash said the loudest thing on
-     the page and nothing else, and it said it on frame one.
-     Everything the loader paints by itself lands in a single unordered pass,
-     so order has to come from the page. drawBackground is the one hook that
-     runs per handoff frame, which is enough: both halves of the lockup are
-     rasterised out of the live SVG before the handoff, and painted here on
-     their own clock. The name alone first, then the rest of the board.
-     Both go down as flat white, not as the colours the page will settle into.
-     This is a tube firing, not a preview — the letterforms are the shape the
-     light takes, and the real material arrives with the real page a moment
-     later. Rendering them in their finished colours made the frame read as
-     artwork fading up, which is a weaker thing to tear away from.
-     Nothing in the nav or the hero overlaps the name, so painting underneath
-     the loader's own items costs nothing.
-  ────────────────────────────────────────────────────────────────────────── */
-  var lockupFlash = (function () {
-    var svg = document.querySelector('svg.lockup');
-    if (!svg || !window.XMLSerializer) return null;
-
-    var NS = 'http://www.w3.org/2000/svg';
-    var SLOW = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var layers = null, t0 = 0, last = 0;
-
-    /* A detached <svg> → a white raster. Whatever the clone happens to be
-       filled with only has to be opaque: the draw below keeps its alpha, which
-       is the letterforms, and replaces every colour in it with white. That is
-       also why none of the clones bother restating the fills the page's
-       stylesheet would have given them. */
-    function bake(el, w, h) {
-      el.setAttribute('xmlns', NS);
-      el.setAttribute('width', w);
-      el.setAttribute('height', h);
-      var out = { img: null }, im = new Image();
-      im.onload = function () {
-        var c = document.createElement('canvas');
-        c.width = w; c.height = h;
-        var g = c.getContext('2d');
-        g.drawImage(im, 0, 0, w, h);
-        g.globalCompositeOperation = 'source-in';
-        g.fillStyle = '#ffffff';
-        g.fillRect(0, 0, w, h);
-        out.img = c;
-      };
-      im.src = 'data:image/svg+xml;charset=utf-8,' +
-               encodeURIComponent(new XMLSerializer().serializeToString(el));
-      return out;
-    }
-
-    function strip(el, sel) {
-      [].forEach.call(el.querySelectorAll(sel), function (n) { n.parentNode.removeChild(n); });
-    }
-
-    function build() {
-      if (layers) return true;
-      var r = svg.getBoundingClientRect();
-      if (!r.width) return false;
-      /* Twice the on-screen size. The loader's own source canvas is capped at
-         2.4Mpx, so nothing downstream can ask for more detail than that. */
-      var w = Math.round(r.width*2), h = Math.round(r.height*2);
-
-      var one = svg.cloneNode(true);          // beat one: the name, alone
-      strip(one, 'defs, .lk-art, .lk-glitch');
-
-      var two = svg.cloneNode(true);          // beat two: the rest of the board
-      strip(two, '.lk-name-wrap, .lk-glitch');
-
-      layers = [bake(one, w, h), bake(two, w, h)];
-      return true;
-    }
-
-    return {
-      build: build,
-      /* Once per handoff frame. drawLanding() calls drawBackground on the first
-         frame of the handoff and no earlier, so the first call is the clock's
-         zero — including when a keypress skips straight to it.
-         Any gap longer than a dropped frame or two means a handoff started over
-         rather than carried on, which is what RCSBoot.replay() does: left to
-         run on, the old clock would be seconds past the end and the whole board
-         would land on frame one.
-         The name is up in 0.1s and then holds alone for another 0.1s, which is
-         the whole point — it has to land inside the tear's glitch burst and
-         still be the only thing there. The board follows and is up at 0.4s,
-         inside the 0.7s the tube takes to mix this frame into the real page, so
-         nothing here is ever waited on. */
-      paint: function (ctx) {
-        if (!build()) return;
-        var r = svg.getBoundingClientRect();
-        if (!r.width) return;
-        var now = Date.now();
-        if (!t0 || now - last > 500) t0 = now;
-        last = now;
-        var t = (now - t0)/1000;
-        var a = SLOW ? [1, 1]
-                     : [Math.min(1, t/.1), Math.min(1, Math.max(0, (t - .2)/.2))];
-        layers.forEach(function (l, i) {
-          if (!l.img || a[i] <= 0) return;
-          ctx.globalAlpha = a[i];
-          ctx.drawImage(l.img, r.left, r.top, r.width, r.height);
-        });
-        ctx.globalAlpha = 1;
-      }
-    };
-  })();
-
-  /* Rasterised ahead of time so the first frame of the flash already has the
-     artwork in hand; paint() builds on demand if this hasn't run yet. */
-  if (lockupFlash) requestAnimationFrame(lockupFlash.build);
-
-  RCSBoot.init({
-    root: document.body,
-    /* --bg. Named explicitly because the handoff paints this colour before
-       the backdrop copy goes down, and a transparent body would leave it
-       guessing. */
-    background: '#080808',
-    /* The display face is listed as Dharma and Bebas both. Whichever one
-       --font-display currently names is the one the titles need before the
-       curtain lifts, and waiting on the other costs nothing once it is
-       cached — but waiting on neither means the handoff lands on a fallback
-       and every heading reflows a beat later. */
-    fonts: ['500 20px "Barlow Condensed"', '40px "dharma-gothic-e"', '40px "Bebas Neue"', '12px "Space Mono"'],
-    /* The hero's heavy parts — the shader solve and the two above-fold
-       videos — are worth waiting for, so readiness is wired by hand below.
-       maxWait is the backstop if any of it never resolves. */
-    autoReady: false,
-    maxWait: 5,
-
-    /* Both of the page's canvases are copied into the tear, so the handoff
-       lands on the real backdrop rather than flat black. Each has painted one
-       still frame by this point; neither is looping yet. */
-    drawBackground: function (ctx, W, H) {
-      var back = document.getElementById('bg-canvas');
-      if (back && back.width) {
-        /* Matching the opacity the element itself carries in CSS. */
-        ctx.globalAlpha = 0.85;
-        ctx.drawImage(back, 0, 0, W, H);
-        ctx.globalAlpha = 1;
-      }
-      /* Whichever hero backdrop is live — the particle field or the CRT warp.
-         The loser is display:none, so it has no box to copy into. */
-      var field = document.querySelector('#hero-crt > canvas') ||
-                  document.getElementById('hero-canvas');
-      if (field && field.width && field.offsetParent) {
-        var r = field.getBoundingClientRect();
-        ctx.drawImage(field, r.left, r.top, r.width, r.height);
-      }
-      /* The lockup, in two beats: the name, then the rest of the board. */
-      if (lockupFlash) lockupFlash.paint(ctx);
-    },
-
-    /* The tear is starting, so the page is about to be visible. Everything
-       that was held at rest starts now. */
-    onReveal: function () {
-      window.rcsRevealed = true;
-      if (window.startHeroMetal) window.startHeroMetal();
-      if (window.startBackdrop) window.startBackdrop();
-      if (window.startHeroField) window.startHeroField();
-    },
-
-    /* The loader is gone. afterBoot() carries the side effects the old
-       loading screen used to run on its way out, and the CRT backdrop's
-       power-on starts here so it has the settled page to itself. */
-    onDone: function () {
-      afterBoot();
-      if (window.startHeroCRT) window.startHeroCRT();
-    }
-  });
-
-  /* Readiness. The bar holds at 97% ("Waiting") until all three land:
-     the lockup has resolved one way or the other, the two above-fold videos
-     are cached — the same condition the old loader's 89% hold waited on, via
-     the same fetches — and the webfonts the boot text is drawn in are in.
+  /* Readiness. The bar holds short of 100 ("Waiting") until both land:
+     the lockup has resolved one way or the other, and the webfonts are in.
+     The first two cards' videos are fetched meanwhile but no longer waited
+     for: they are below the first screen, and their posters hold the place.
      Failures resolve rather than reject: nothing here is allowed to strand
      anyone on the loader. */
   var go = (function () {
@@ -9442,7 +9444,6 @@ if (heroTitle) {
 
   Promise.all([
     metalReady,
-    window.priorityVideos || Promise.resolve(),
     document.fonts ? document.fonts.ready : Promise.resolve()
   ]).then(go, go);
 

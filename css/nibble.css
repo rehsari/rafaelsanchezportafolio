@@ -1,0 +1,459 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   NIBBLE-LM - portfolio assistant - CRT terminal build
+═══════════════════════════════════════════════════════════════════════ */
+
+/* ──────────────────────────────────────────────────────────────────────
+   NIBBLE'S BODY — inverted-pyramid dot loader
+   4-3-2-1 = 10 dots. Four states via [data-state]:
+     idle       organic sine-wave breath (per-dot phase)
+     thinking   fast cascade — used as typing indicator
+     loading    perimeter walk — clockwise ring around the pyramid
+     speaking   lub-dub heartbeat — all dots in sync
+   Size via .is-sm | .is-md | .is-lg | .is-xl (or override --nd/--ng)
+   Transitions between states use JS opacity dip (nibble-dots-swap class)
+   so the change reads like a light re-lighting instead of a hard cut.
+   Reduced-motion: dots hold at half-lit accent.
+────────────────────────────────────────────────────────────────────── */
+.nibble-dots {
+  --nd: 5px;
+  --ng: 2px;
+  /* Rest sits close under the lit peak so the whole triangle stays legible
+     at rest and the breath passes over it as a soft swell rather than
+     lighting dots that were invisible a moment earlier. */
+  --nc-dim: rgba(224,0,0,0.6);
+  --nc-lit: var(--accent);
+  /* The bloom. Offset 0, blur 14px, no spread: a halo, not a drop shadow. */
+  --nc-glow: 0 0 14px rgba(224,0,0,0.5);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ng);
+  flex-shrink: 0;
+  line-height: 0;
+  opacity: 1;
+  transition: opacity 0.16s ease;
+}
+.nibble-dots.is-sm { --nd: 3px; --ng: 1px; }
+.nibble-dots.is-md { --nd: 5px; --ng: 2px; }
+.nibble-dots.is-lg { --nd: 8px; --ng: 3px; }
+.nibble-dots.is-xl { --nd: 12px; --ng: 4px; }
+.nibble-dots .ndr { display: flex; gap: var(--ng); line-height: 0; }
+.nibble-dots .ndr i {
+  display: block;
+  width: var(--nd);
+  height: var(--nd);
+  background: var(--nc-dim);
+  border-radius: 50%;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Reversed pyramid — used inside the conversation body. Point up, base down.
+   nth-child selectors still target DOM order, so all delay logic below
+   still works correctly with visually inverted rows. */
+.nibble-dots.is-flipped { flex-direction: column-reverse; }
+
+/* IDLE — diagonal wave with detuned per-dot durations. Every dot shares
+   the same keyframe but each has a slightly different cycle length and
+   phase offset, so the wave slowly drifts out of sync and re-syncs like
+   a living thing breathing. Base ~2.8s; ±0.35s spread. Delays roughly
+   cascade top→bottom-right for readable direction, but not perfect. */
+.nibble-dots[data-state="idle"] .ndr i {
+  animation: nd-wave 2.8s ease-in-out infinite;
+}
+.nibble-dots[data-state="idle"] .ndr:nth-child(1) i:nth-child(1) { animation-delay: 0.00s; animation-duration: 2.85s; }
+.nibble-dots[data-state="idle"] .ndr:nth-child(1) i:nth-child(2) { animation-delay: 0.19s; animation-duration: 3.05s; }
+.nibble-dots[data-state="idle"] .ndr:nth-child(1) i:nth-child(3) { animation-delay: 0.28s; animation-duration: 2.65s; }
+.nibble-dots[data-state="idle"] .ndr:nth-child(1) i:nth-child(4) { animation-delay: 0.51s; animation-duration: 2.95s; }
+.nibble-dots[data-state="idle"] .ndr:nth-child(2) i:nth-child(1) { animation-delay: 0.13s; animation-duration: 2.75s; }
+.nibble-dots[data-state="idle"] .ndr:nth-child(2) i:nth-child(2) { animation-delay: 0.34s; animation-duration: 3.15s; }
+.nibble-dots[data-state="idle"] .ndr:nth-child(2) i:nth-child(3) { animation-delay: 0.44s; animation-duration: 2.7s;  }
+.nibble-dots[data-state="idle"] .ndr:nth-child(3) i:nth-child(1) { animation-delay: 0.23s; animation-duration: 2.9s;  }
+.nibble-dots[data-state="idle"] .ndr:nth-child(3) i:nth-child(2) { animation-delay: 0.39s; animation-duration: 2.55s; }
+.nibble-dots[data-state="idle"] .ndr:nth-child(4) i:nth-child(1) { animation-delay: 0.32s; animation-duration: 3.1s;  }
+@keyframes nd-wave {
+  0%, 100% { background: var(--nc-dim); box-shadow: none; }
+  50%      { background: var(--nc-lit); box-shadow: var(--nc-glow); }
+}
+
+/* THINKING — fast cascade for the in-line typing indicator */
+.nibble-dots[data-state="thinking"] .ndr i { animation: nd-think 0.9s ease-in-out infinite; }
+.nibble-dots[data-state="thinking"] .ndr:nth-child(4) i { animation-delay: 0s; }
+.nibble-dots[data-state="thinking"] .ndr:nth-child(3) i { animation-delay: 0.08s; }
+.nibble-dots[data-state="thinking"] .ndr:nth-child(2) i { animation-delay: 0.16s; }
+.nibble-dots[data-state="thinking"] .ndr:nth-child(1) i { animation-delay: 0.24s; }
+@keyframes nd-think {
+  0%, 100% { background: var(--nc-dim); }
+  50%      { background: var(--nc-lit); box-shadow: var(--nc-glow); }
+}
+
+/* LOADING — perimeter walk, clockwise. 9 perimeter dots, interior dot
+   (row 2 middle) stays dim. Cycle 1.35s, 0.15s step between neighbours.
+   Order: top row L→R, right side down, bottom point, left side up. */
+.nibble-dots[data-state="loading"] .ndr i { animation: nd-walk 1.35s ease-in-out infinite; }
+.nibble-dots[data-state="loading"] .ndr:nth-child(1) i:nth-child(1) { animation-delay: 0.00s; }
+.nibble-dots[data-state="loading"] .ndr:nth-child(1) i:nth-child(2) { animation-delay: 0.15s; }
+.nibble-dots[data-state="loading"] .ndr:nth-child(1) i:nth-child(3) { animation-delay: 0.30s; }
+.nibble-dots[data-state="loading"] .ndr:nth-child(1) i:nth-child(4) { animation-delay: 0.45s; }
+.nibble-dots[data-state="loading"] .ndr:nth-child(2) i:nth-child(3) { animation-delay: 0.60s; }
+.nibble-dots[data-state="loading"] .ndr:nth-child(3) i:nth-child(2) { animation-delay: 0.75s; }
+.nibble-dots[data-state="loading"] .ndr:nth-child(4) i:nth-child(1) { animation-delay: 0.90s; }
+.nibble-dots[data-state="loading"] .ndr:nth-child(3) i:nth-child(1) { animation-delay: 1.05s; }
+.nibble-dots[data-state="loading"] .ndr:nth-child(2) i:nth-child(1) { animation-delay: 1.20s; }
+/* row 2 middle dot — interior, no animation */
+.nibble-dots[data-state="loading"] .ndr:nth-child(2) i:nth-child(2) { animation: none; background: var(--nc-dim); }
+@keyframes nd-walk {
+  0%, 100%  { background: var(--nc-dim); box-shadow: none; }
+  10%, 20%  { background: var(--nc-lit); box-shadow: var(--nc-glow); }
+}
+
+/* TYPING — no CSS auto-loop. Dots hold dim; JS pulses them ONCE per
+   word as the response is being written. The rhythm of the pulses is
+   the rhythm of the words, so when the typing pauses (comma, period)
+   the pulse pauses with it. Semantic tie to what's being spoken. */
+.nibble-dots[data-state="typing"] .ndr i {
+  animation: none !important;
+  background: var(--nc-dim);
+  transition: background 0.14s ease, box-shadow 0.14s ease;
+}
+.nibble-dots[data-state="typing"] .ndr i.spk {
+  background: var(--nc-lit);
+  box-shadow: var(--nc-glow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nibble-dots .ndr i {
+    animation: none !important;
+    background: var(--nc-lit);
+    opacity: 0.5;
+  }
+}
+
+/* Also the "coming soon" badge on a project card (index.html). */
+@keyframes nibble-dot-blink { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+
+/* Trigger — hard rectangle, mono uppercase, pyramid body */
+#nibble-trigger {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 9500;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  cursor: var(--cur-hand, pointer);
+  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.55);
+}
+#nibble-trigger .nibble-dots.is-md { --nd: 5px; --ng: 2px; }
+#nibble-trigger:hover {
+  border-color: var(--accent);
+  background: rgba(224,0,0,0.05);
+  color: var(--text);
+}
+#nibble-trigger:hover .nibble-dots { --nc-lit: var(--accent); }
+body.nibble-open #nibble-trigger { opacity: 0; pointer-events: none; }
+
+/* ── The panel ──
+   The rest of the site, 420px wide: its bar lines up with the nav, and what
+   you press lights cream the way the archive's filters do. Everything said in
+   it is the one size, and the ground stays black: it is a chat. */
+#nibble-panel {
+  --line: rgba(232,228,220,0.2);
+  --lit: 0 0 0 1px rgba(232,228,220,0.35), 0 0 18px rgba(232,228,220,0.4);
+  --pad: 24px;
+  --in: 16px;
+  position: fixed; top: 0; right: 0; z-index: 9500;
+  width: 420px; max-width: 100vw; height: 100vh;
+  display: flex; flex-direction: column; overflow: hidden; isolation: isolate;
+  background: var(--bg); border-left: 1px solid var(--border);
+  color: var(--text); font-family: var(--font-body);
+  transform: translateX(100%); visibility: hidden;
+  transition: transform 0.36s cubic-bezier(0.22, 0.61, 0.36, 1), visibility 0s 0.36s;
+}
+body.nibble-open #nibble-panel { transform: none; visibility: visible; transition-delay: 0s; }
+/* The page's scanlines. Faint: the lettering has its own. */
+#nibble-panel::after {
+  content: ''; position: absolute; inset: 0; z-index: 5; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,0.22) 0 1px, transparent 1px 3px);
+  mix-blend-mode: multiply; opacity: 0.18;
+}
+#nibble-backdrop {
+  position: fixed; inset: 0; z-index: 9499; background: rgba(0,0,0,0.55);
+  opacity: 0; pointer-events: none; transition: opacity 0.28s ease;
+}
+body.nibble-open #nibble-backdrop { opacity: 1; pointer-events: auto; }
+html.nav-keys #nibble-panel button:focus { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* The bar: a mark on the left, a way out on the right, like the nav's. */
+.nibble-header {
+  position: relative; z-index: 4; flex: none; box-sizing: border-box; height: var(--nav-h);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 0 var(--pad); background: var(--bg); border-bottom: 1px solid var(--border);
+}
+.nibble-title-group { display: inline-flex; align-items: center; gap: 16px; }
+.nibble-name, .nibble-close {
+  font-family: var(--font-mono); font-size: 11px; line-height: 1; letter-spacing: 0.2em; text-transform: uppercase;
+}
+.nibble-name { color: var(--text); }
+/* The case studies' and the archive viewer's own Close. */
+.nibble-close {
+  display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none;
+  color: rgba(232,228,220,0.65); cursor: var(--cur-hand, pointer); outline: none; transition: color 0.2s ease;
+  flex-direction: row-reverse;
+}
+.nibble-close:hover { color: var(--text); }
+.nibble-close-x {
+  width: 42px; height: 42px; flex: none; display: grid; place-items: center;
+  border: 1px solid rgba(232,228,220,0.3); transition: border-color 0.2s ease, transform 0.3s ease;
+}
+.nibble-close:hover .nibble-close-x { border-color: var(--accent); transform: rotate(90deg); }
+
+/* The conversation */
+.nibble-body {
+  position: relative; z-index: 1; flex: 1; min-height: 0;
+  overflow: hidden auto; overscroll-behavior: contain;
+  padding: 28px var(--pad); display: flex; flex-direction: column;
+  scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+}
+.nibble-body > * { flex: none; }
+.nibble-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Two people talking, on a terminal. Each has their name over what they said
+   and a line down the side of it: cream for you, red for Nibble. Whoever is
+   talking is lit, so the line glows while the answer is being typed. */
+.nibble-msg, .nibble-typing { padding-left: var(--in); border-left: 1px solid var(--rail); --rail: color-mix(in srgb, var(--accent) 60%, transparent); }
+.nibble-msg {
+  margin: 0; font-size: 17px; font-weight: 400; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere;
+  color: rgba(232,228,220,0.86); transition: border-color 0.5s, box-shadow 0.5s;
+}
+.nibble-msg::before, .nibble-typing::before {
+  content: '> Nibble-LM'; content: '> Nibble-LM' / 'NibbleLM:';
+  display: block; margin-bottom: 7px; font-family: var(--font-mono); font-size: 11px; line-height: 1.4;
+  letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent);
+}
+.nibble-msg.user { --rail: rgba(232,228,220,0.4); margin-top: 32px; color: var(--text); }
+.nibble-msg.user::before { content: '> You'; content: '> You' / 'You:'; color: rgba(232,228,220,0.62); }
+.nibble-msg.user, .nibble-typing { animation: nibble-in 0.24s ease-out; }
+@keyframes nibble-in { from { opacity: 0; transform: translateY(4px); } }
+.nibble-typing, .nibble-msg.is-typing, .nibble-msg:has(> .is-typing) {
+  --rail: var(--accent); box-shadow: -7px 0 12px -8px var(--accent);
+  clip-path: inset(0 0 0 -24px);   /* the glow is the line's alone */
+}
+.nibble-msg.user + .nibble-msg, .nibble-typing { margin-top: 20px; }
+.nibble-msg.error button { display: block; margin-top: 12px; }
+/* As tall as the line of text that takes its place. */
+.nibble-typing .nibble-dots { height: 26px; justify-content: center; }
+.nibble-left { visibility: hidden; }
+/* The beam, where the next letter goes. It takes up no room. */
+.is-typing::after {
+  content: ''; display: inline-block; width: 0.46em; height: 0.95em; margin: 0 -0.46em 0 0.1em; vertical-align: -0.14em;
+  background: var(--text); box-shadow: 0 0 10px rgba(232,228,220,0.55);
+}
+
+/* Things to ask */
+.nibble-suggested { margin-top: 28px; }
+.nibble-suggested .section-label { margin-bottom: 12px; }
+#nibble-panel :is(.nibble-suggested, .nibble-followup, .nibble-msg.error) :is(button, a) {
+  font-family: var(--font-body); font-size: 16px; line-height: 1.3; text-align: left; cursor: var(--cur-hand, pointer); outline: none;
+  color: rgba(232,228,220,0.86); background: none; border: 1px solid var(--line); text-decoration: none;
+  transition: color 0.12s, background 0.12s, border-color 0.12s, box-shadow 0.25s;
+}
+.nibble-suggested button {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  width: 100%; min-height: 50px; padding: 12px 16px; margin-top: 8px;
+}
+.nibble-suggested button::after {
+  content: ''; flex: none; width: 7px; height: 7px; border: solid currentColor; border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg); opacity: 0.6;
+}
+.nibble-followup { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0 calc(var(--in) + 1px); }
+#nibble-panel :is(.nibble-followup, .nibble-msg.error) :is(button, a) { font-size: 15px; padding: 9px 13px; }
+/* Somewhere to go, rather than something to ask: the cards' arrow says so. */
+.nibble-links span { margin-left: 10px; font-size: 13px; opacity: 0.6; }
+@media (hover: hover) {
+  #nibble-panel :is(.nibble-suggested, .nibble-followup, .nibble-msg.error) :is(button, a):hover {
+    color: var(--bg); background: var(--text); border-color: var(--text); box-shadow: var(--lit);
+  }
+}
+#nibble-panel :is(.nibble-suggested, .nibble-followup, .nibble-msg.error) :is(button, a):active {
+  color: var(--bg); background: var(--text); border-color: var(--text);
+}
+
+/* A project it has opened, as that project's card */
+.nibble-card {
+  position: relative; display: block; width: calc(100% - var(--in) - 1px); aspect-ratio: 16 / 9; margin: 16px 0 0 calc(var(--in) + 1px); padding: 0; border: 0;
+  overflow: hidden; background: #0d0d0d; color: #fff; text-align: left; cursor: var(--cur-hand, pointer); outline: none;
+}
+.nibble-card img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  transition: transform 0.6s cubic-bezier(0.16,1,0.3,1);
+}
+.nibble-card::before {
+  content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(to top, rgba(0,0,0,0.72), transparent 62%);
+}
+.nibble-card span { position: absolute; z-index: 2; left: 16px; right: 16px; }
+.nibble-card-cat { bottom: 46px; font-family: var(--font-mono); font-size: 10px; line-height: 1; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(255,255,255,0.72); }
+.nibble-card-name { bottom: 13px; font-family: var(--font-display); font-size: 32px; line-height: 0.9; }
+.nibble-card[data-card="resources"] { background: #fffc00; }
+.nibble-card[data-card="resources"] img { object-fit: contain; object-position: center 30%; }
+.nibble-card[data-card="resources"]::before { background: linear-gradient(to top, #fffc00 26%, rgba(255,252,0,0) 60%); }
+.nibble-card[data-card="resources"] .nibble-card-cat { color: rgba(0,0,0,0.62); }
+.nibble-card[data-card="resources"] .nibble-card-name { color: #0a0a0a; }
+@media (hover: hover) { .nibble-card:hover img { transform: scale(1.05); } }
+
+/* Asking */
+.nibble-input-wrap {
+  position: relative; z-index: 4; flex: none; padding: 18px var(--pad) 16px;
+  border-top: 1px solid var(--border); background: var(--bg);
+}
+.nibble-input-row {
+  display: flex; align-items: flex-end; gap: 10px; padding: 8px 8px 8px 16px;
+  border: 1px solid rgba(232,228,220,0.3); transition: border-color 0.2s, box-shadow 0.25s;
+}
+.nibble-input-row:focus-within { border-color: rgba(232,228,220,0.75); box-shadow: 0 0 16px rgba(232,228,220,0.1); }
+.nibble-input {
+  flex: 1; min-width: 0; display: block; box-sizing: content-box; height: 22px; min-height: 22px; max-height: 120px; padding: 7px 0;
+  border: 0; outline: 0; resize: none; background: none; color: var(--text); caret-color: var(--accent);
+  font-family: var(--font-body); font-size: 17px; line-height: 22px;
+}
+.nibble-input::placeholder { color: rgba(232,228,220,0.56); opacity: 1; }
+/* The archive's filter chip, which lights when it can be used. */
+.nibble-send {
+  flex: none; height: 36px; padding: 0 14px; border: 1px solid var(--line); background: none; cursor: var(--cur-hand, pointer); outline: none;
+  font-family: var(--font-mono); font-size: 11px; line-height: 1; letter-spacing: 0.1em; text-transform: uppercase;
+  color: rgba(232,228,220,0.6); transition: color 0.15s, background 0.15s, border-color 0.15s, box-shadow 0.25s;
+}
+.nibble-send.is-ready { color: var(--bg); background: var(--text); border-color: var(--text); box-shadow: var(--lit); }
+.nibble-send:disabled { color: rgba(232,228,220,0.35); background: none; border-color: var(--line); box-shadow: none; }
+.nibble-note { margin: 12px 0 0; font-size: 13px; line-height: 1.4; color: rgba(232,228,220,0.56); }
+
+@media (prefers-reduced-motion: reduce) {
+  #nibble-panel, .nibble-card img, .nibble-close-x { transition: none; }
+  .nibble-msg.user, .nibble-typing { animation: none; }
+  .nibble-close:hover .nibble-close-x, .nibble-card:hover img { transform: none; }
+}
+
+/* ─── EASTER EGG - SHINY MODE ──────────────────────────────────────
+   Remaps --accent from red to cyan. Everything downstream (Nibble
+   dots, panel seams, CRT bg canvas, buttons, borders) inherits it. */
+body.shiny {
+  --accent: #00d4d4;
+  --accent2: #00d4d4;
+}
+body.shiny .nibble-dots {
+  --nc-lit: #00d4d4;
+  --nc-dim: rgba(0,212,212,0.6);
+  --nc-glow: 0 0 14px rgba(0,212,212,0.5);
+}
+
+/* ─── EASTER EGG - NIBBLE SNAKE ────────────────────────────────────
+   A window over a darkened page, dressed as the chat panel is. The game talks
+   through the line under it instead of painting GAME OVER on the canvas. */
+#nibble-snake-backdrop {
+  position: fixed; inset: 0;
+  z-index: 9998;
+  background: rgba(0,0,0,0.72);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+body.snake-open #nibble-snake-backdrop { opacity: 1; pointer-events: auto; }
+
+#nibble-snake {
+  position: fixed;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%) scale(0.97);
+  width: min(460px, calc(100vw - 32px));
+  z-index: 9999;
+  background: var(--bg);
+  border: 1px solid rgba(232,228,220,0.3);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--text);
+  font-family: var(--font-body);
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity 0.22s ease,
+              transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1),
+              visibility 0s linear 0.22s;
+  isolation: isolate;
+}
+body.snake-open #nibble-snake {
+  opacity: 1;
+  pointer-events: auto;
+  visibility: visible;
+  transform: translate(-50%, -50%) scale(1);
+  transition: opacity 0.22s ease,
+              transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.ns-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.ns-title-group {
+  font-family: var(--font-display); font-style: italic; font-weight: 700; font-size: 44px; line-height: 0.8; color: var(--text);
+  text-shadow: -0.6px 0 rgba(0,207,255,0.55), 0.6px 0 rgba(224,0,0,0.7), 0 0 12px rgba(232,228,220,0.22);
+}
+.ns-controls { display: inline-flex; align-items: center; gap: 16px; }
+.ns-meta { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em; color: rgba(232,228,220,0.66); text-transform: uppercase; }
+.ns-meta strong { color: var(--text); font-weight: 400; margin-left: 4px; }
+.ns-close {
+  width: 42px; height: 42px; display: inline-flex; align-items: center; justify-content: center;
+  background: none; border: 1px solid rgba(232,228,220,0.3); color: rgba(232,228,220,0.65);
+  font-family: var(--font-mono); font-size: 13px; line-height: 1; cursor: var(--cur-hand, pointer);
+  transition: border-color 0.2s ease, color 0.2s ease, transform 0.3s ease;
+}
+.ns-close:hover { border-color: var(--accent); color: var(--text); transform: rotate(90deg); }
+
+#ns-canvas {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: var(--bg);
+  border: 1px solid rgba(232,228,220,0.1);
+  display: block;
+  touch-action: none;
+}
+
+.ns-status {
+  font-family: var(--font-mono); font-size: 11px; line-height: 1.4; letter-spacing: 0.1em; text-transform: uppercase;
+  color: rgba(232,228,220,0.62); min-height: 15px; transition: color 0.2s ease;
+}
+.ns-status.dead { color: var(--accent); }
+
+/* Room is made for the panel rather than laying it over the page: the page,
+   its bar and an open case study all move over. */
+@media (min-width: 641px) {
+  body { transition: padding-right 0.36s cubic-bezier(0.22, 0.61, 0.36, 1); }
+  body.nibble-open { padding-right: 420px; }
+  #mainnav { transition: right 0.36s cubic-bezier(0.22, 0.61, 0.36, 1); }
+  body.nibble-open #mainnav { right: 420px; }
+  /* The page stays lit and usable beside it. */
+  body.nibble-open #nibble-backdrop { opacity: 0; pointer-events: none; }
+}
+/* The archive's televisions need 1161px to stand in, as they do without it. */
+.exp-tv { transition: opacity 0.2s; }
+@media (max-width: 1580px) { body.nibble-open .exp-tv { opacity: 0; } }
+/* Below this a case study would be left too narrow to read. */
+@media (min-width: 1200px) {
+  body.nibble-open #modal { right: 420px; }
+  /* A piece of the archive too: the picture gives up the room, not the words. */
+  body.nibble-open .lbox { right: 420px; --plate: min(calc(100vh - 200px), max(300px, calc(100vw - 992px))); }
+  body.nibble-open .lbox-cap .lbox-set { line-height: 1.5; }
+}
+
+/* On a phone it is the whole screen. */
+@media (max-width: 640px) {
+  #nibble-panel { --pad: 20px; width: 100vw; border-left: 0; }
+}
+@media (max-width: 640px), (max-height: 720px) { .nibble-suggested button { min-height: 46px; padding-block: 10px; } }

@@ -1,0 +1,185 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   PHONE — small screens, and screens with no pointer. Both pages.
+   Loads last, so it settles what the two pages and Nibble leave open.
+     1  the bar at the top
+     2  project cards without a hover
+     3  case studies
+     4  Nibble
+     5  type
+═══════════════════════════════════════════════════════════════════════ */
+
+/* ── 1. The bar ── It was 123px on every small screen: a seventh of a phone,
+   for a logo and a button. The logo's drawing has empty space either side, so
+   it is pulled back to stand on the same left edge as the titles. */
+@media (max-width: 1024px) {
+  :root { --nav-h: 81px; }
+  nav { height: var(--nav-h); padding: 0 24px; }
+  .nav-logo svg { width: 102px; height: 80px; margin-left: -30px; }
+  .hamburger { min-width: 44px; min-height: 44px; margin-right: -11px; align-items: center; }
+  .mob-close { top: 18px; right: 13px; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; }
+  .mobile-menu { background: var(--bg); }
+  .mobile-menu a.mob-link { padding: 6px 20px; opacity: 0.8; }
+  .mobile-menu-social { gap: 4px; }
+  .mobile-menu-social a { width: 44px; height: 44px; display: grid; place-items: center; opacity: 0.55; }
+}
+@media (max-width: 640px) {
+  :root { --nav-h: 65px; }
+  .nav-logo svg { width: 82px; height: 64px; margin-left: -24px; }
+  .mob-close { top: 10px; }
+}
+/* 100dvh follows the browser's own bars as they slide away, so the opening
+   screen grew under your thumb and redrew itself on the way down. */
+@media (hover: none) { #hero { min-height: 100svh; } }
+/* On the left with the name, clear of the Ask button at any width. */
+@media (max-width: 640px) {
+  .hero-scroll-cue { left: 24px; bottom: 30px; align-items: flex-start; transform: translateY(10px); color: rgba(232,228,220,0.6); }
+  .hero-scroll-cue.in { transform: none; }
+}
+
+/* ── 2. Cards ── .is-live is the card in the middle of the screen
+   (index.html, "No pointer, no hover"). It does what a hover does. */
+@media not all and (hover: hover) and (pointer: fine) {
+  .pcard { -webkit-tap-highlight-color: transparent; }
+  .pcard:active .card-name { opacity: 0.7; }
+  .card-info { transition: transform 0.52s cubic-bezier(0.16,1,0.3,1); }
+  .card-cat { transition: opacity 0.22s ease-out; }
+  .card-desc {
+    display: block; position: absolute;
+    top: calc(100% - var(--card-pad)); left: var(--card-pad); right: var(--card-pad);
+    max-width: 38ch; padding-top: 0.4em;
+    font-family: var(--font-mono); font-size: 12px; line-height: 1.55; letter-spacing: 0.02em;
+    color: rgba(255,255,255,0.88); text-wrap: pretty;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s ease-out;
+  }
+  .pcard[data-id="snapyellow"] { --desc-scrim: 255,252,0; }
+  .pcard[data-id="snapyellow"] .card-desc { color: rgba(0,0,0,0.88); }
+  .pcard::after {
+    content: ''; position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; pointer-events: none;
+    height: calc(var(--desc-h, 0px) + var(--card-title) + var(--card-pad) * 3);
+    background: linear-gradient(to top, rgba(var(--desc-scrim, 0,0,0), 0.72), rgba(var(--desc-scrim, 0,0,0), 0.5) 45%, rgba(var(--desc-scrim, 0,0,0), 0));
+    opacity: 0; transition: opacity 0.4s ease-out;
+  }
+  .pcard[data-id="snapyellow"]::after { background: linear-gradient(to top, rgba(255,252,0,0.86), rgba(255,252,0,0.64) 45%, rgba(255,252,0,0)); }
+  .pcard.is-live::after { opacity: 1; }
+  .pcard.is-live .card-info { transform: translateY(calc(-1 * var(--desc-h, 0px))); }
+  .pcard.is-live .card-desc { opacity: 1; transition: opacity 0.36s ease-out 0.12s; }
+  .pcard.is-live .card-cat { opacity: 0; }
+  .pcard.is-live .card-ov { transform: scaleY(1.5); }
+  .pcard.is-live .card-arr { opacity: 1; transform: none; background: rgba(8,8,8,0.5); }
+  .pcard[data-id="snapyellow"].is-live .card-arr { background: rgba(255,252,0,0.5); }
+
+  .card-preview {
+    position: absolute; inset: 0; opacity: 0; pointer-events: none;
+    filter: brightness(0.78); transition: opacity 0.42s ease-out;
+  }
+  .pcard.is-previewing .card-preview { opacity: 1; }
+  .card-preview > * {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; object-position: 50% 0%;
+    background-size: cover; background-position: 50% 0%; background-repeat: no-repeat;
+    opacity: 0; transition: opacity 0.6s ease-in-out;
+  }
+  .card-preview > .is-active { opacity: 1; z-index: 1; }
+  .card-preview > .is-prev { opacity: 1; z-index: 0; transition: none; }
+}
+img.card-bg { width: 100%; height: 100%; object-fit: cover; }
+/* The clips look after themselves (js/reel.js); nobody needs asking. */
+video:not([controls])::-webkit-media-controls-start-playback-button { display: none !important; -webkit-appearance: none; }
+.vfig.is-picture .vfig-ctrls { display: none; }
+
+/* ── 3. Case studies ── With the sidebar gone there was no way back out. It
+   comes back as a bar that stays at the top: the way out on the left, and
+   where you are on the right, which opens the contents. */
+.toc-now { display: none; }
+#modal { overscroll-behavior: contain; }
+@media (max-width: 1100px) {
+  .modal-shell { padding: 0 32px; }
+  .modal-toc {
+    display: flex; flex-direction: row; align-items: stretch; justify-content: space-between; gap: 20px;
+    position: sticky; top: 0; z-index: 30; height: 57px; max-height: none; overflow: visible;
+    margin: 0 -32px 28px; padding: 0 32px;
+    background: rgba(8,8,8,0.92); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .toc-label { display: none; }
+  .modal-shell .modal-body { padding-top: 0; }
+  .toc-head { display: flex; flex: none; padding: 0; margin: 0; border: 0; }
+  .toc-back-btn, .toc-now {
+    display: inline-flex; align-items: center; min-height: 56px; padding: 0;
+    background: none; border: 0; border-radius: 0; color: var(--text); cursor: var(--cur-hand, pointer);
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .toc-back-btn { gap: 12px; }
+  .toc-back-arr { width: 32px; height: 32px; }
+  .toc-back-btn:active .toc-back-arr { border-color: var(--project-accent, var(--accent)); }
+  .toc-now { gap: 10px; min-width: 0; color: rgba(232,228,220,0.62); }
+  .toc-now > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .toc-now::after {
+    content: ''; flex: none; width: 6px; height: 6px; margin: -4px 2px 0 0;
+    border: solid currentColor; border-width: 0 1.2px 1.2px 0; transform: rotate(45deg); transition: transform 0.2s, margin 0.2s;
+  }
+  .modal-toc.is-open .toc-now { color: var(--text); }
+  .modal-toc.is-open .toc-now::after { transform: rotate(225deg); margin-top: 4px; }
+  .toc-list {
+    position: absolute; left: 0; right: 0; top: 100%; gap: 0; padding: 8px 32px 16px;
+    max-height: calc(100svh - 57px); overflow-y: auto; overscroll-behavior: contain;
+    background: var(--bg); border-bottom: 1px solid var(--border);
+    visibility: hidden; clip-path: inset(0 0 100% 0); transition: clip-path 0.26s cubic-bezier(0.16,1,0.3,1), visibility 0s 0.26s;
+  }
+  .modal-toc.is-open .toc-list { visibility: visible; clip-path: inset(0); transition-delay: 0s; }
+  .toc-item { min-height: 46px; align-items: center; font-size: 12px; letter-spacing: 0.1em; color: rgba(232,228,220,0.66); }
+  .modal-shell section.tocsec, .case-block[id], .case-hero[id] { scroll-margin-top: 64px; }
+}
+@media (max-width: 1024px) {
+  .modal-shell { padding: 0 24px; }
+  .modal-shell .modal-body { padding: 0 0 48px; }
+  .modal-toc { margin: 0 -24px 24px; padding: 0 24px; }
+  .toc-list { padding: 8px 24px 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .toc-list, .toc-now::after { transition: none; } }
+
+/* ── 4. Nibble ── Just "Ask" on a phone, at the size of a thumb. */
+@media (max-width: 640px) {
+  #nibble-trigger {
+    right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    height: 46px; padding: 0 16px 0 14px; gap: 11px;
+    font-size: 12px; line-height: 1; letter-spacing: 0.2em;
+    box-shadow: 0 6px 22px rgba(0,0,0,0.6);
+  }
+  #nibble-trigger > [data-crt] { margin-right: -0.2em; }      /* the space after the last letter */
+  #nibble-trigger .nibble-dots.is-md { --nd: 4px; --ng: 1.5px; }
+  .nib-long { display: none; }
+}
+@media (hover: none) {
+  /* Anything under 16px and an iPhone zooms the page in to type. */
+  .nibble-input { font-size: 16px; }
+}
+@media (max-width: 1024px) { #nibble-panel { height: 100dvh; } }
+.mobile-menu.open ~ #nibble-trigger { visibility: hidden; }
+
+/* ── 5. Type ── The labels are set for a desk. */
+@media (max-width: 640px) {
+  .card-cat { font-size: 10px; letter-spacing: 0.2em; color: rgba(255,255,255,0.62); }
+  .pcard .card-legal { font-size: 9px; letter-spacing: 0.2em; }
+  .stag, .stag-label, .csoc { font-size: 10.5px; letter-spacing: 0.12em; }
+  .csoc { padding: 14px 6px; }
+  .fcopy, .fcredits { font-size: 10px; letter-spacing: 0.1em; }
+  .mmeta-label, .case-num, .ctx-why-lbl, .sc-label, .impact-metric-lbl, .reflection-prompt-q, .insight-k,
+  .ps-caption, .triad-n, .diagram-title-lbl, .diagram-title-val, .diagram-chip, .diagram-caption, .hero-concept-badge,
+  .vfig-cap, .artifact-caption { font-size: 10.5px; letter-spacing: 0.12em; line-height: 1.5; }
+  .mmeta-label { color: rgba(232,228,220,0.55); }
+  .mmeta-contribution { padding-left: 18px; }
+  .mmeta-contribution .mmeta-label { font-size: 10.5px; letter-spacing: 0.12em; }
+  .ps-caption, .diagram-caption, .vfig-cap, .artifact-caption { color: rgba(232,228,220,0.6); }
+}
+
+/* The archive's viewer: words on the same edge as the picture. */
+@media (max-width: 640px) { .lbox .lbox-sheet { padding-left: 24px; padding-right: 24px; } }
+
+/* The tag on a case study's cover: in the corner, off the project's logo. */
+@media (max-width: 640px) { .modal-hero .hero-concept-badge { top: auto; bottom: 7px; left: 7px; padding: 3px 8px; } }
+
+/* DreamWave's recordings have a grey edge down each side. A desktop card's
+   hover zoom hides it; a phone card doesn't zoom, so this one does. */
+@media (hover: none), (pointer: coarse) { .pcard[data-project="dreamwave"] .card-preview { transform: scale(1.06); transform-origin: 50% 0%; } }

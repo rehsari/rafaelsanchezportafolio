@@ -2,16 +2,27 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<!-- The cross-fade between the two pages. Up here because a browser decides
+     before the stylesheets are in; its timing is in css/effects.css. -->
+<style>
+  @view-transition { navigation: auto; }
+  @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+</style>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Design Exploration — Rafael C. Sanchez</title>
+<title>Design Archive — Rafael C. Sanchez</title>
 <meta name="description" content="Photography, graphic work and side quests by Rafael C. Sanchez. Work that never became a case study but is still worth showing.">
 <link rel="canonical" href="https://rafaelsanchez.design/exploration">
 
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://rafaelsanchez.design/exploration">
-<meta property="og:title" content="Design Exploration — Rafael C. Sanchez">
+<meta property="og:title" content="Design Archive — Rafael C. Sanchez">
 <meta property="og:description" content="Photography, graphic work and side quests. Work that never became a case study but is still worth showing.">
-<meta property="og:image" content="https://rafaelsanchez.design/images/og-image.jpg">
+<!-- The hero, held at its best moment. The number on the end makes sites that
+     keep old previews fetch this one: raise it whenever the picture changes. -->
+<meta property="og:image" content="https://rafaelsanchez.design/images/og-image.jpg?v=3">
+<meta property="og:image:width" content="2400">
+<meta property="og:image:height" content="1260">
+<meta property="og:image:alt" content="Rafael C. Sanchez, Product / UX Designer &amp; Artist, in liquid chrome lettering. Testing possibilities, then building with purpose.">
 <meta name="twitter:card" content="summary_large_image">
 
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -20,16 +31,13 @@
 <link rel="stylesheet" href="https://use.typekit.net/jxu7ywv.css">
 <style>
 /* ═══════════════════════════════════════════════════════════════════════
-   DESIGN EXPLORATION
+   DESIGN ARCHIVE
 
    Tokens, nav, grain, scanlines, cursor and footer are the homepage's,
    copied verbatim so the two pages are visibly the same site. Everything
    under "ARCHIVE" below is this page only.
 
-   The page's one structural idea: the archive grid runs full bleed, edge
-   to edge, while every other surface on the site sits inside a 48px
-   gutter. That single break is what tells you you have left the case
-   studies and walked into the contact sheet.
+   The drawer in the masthead and the mixed grid share the homepage's gutters.
 ═══════════════════════════════════════════════════════════════════════ */
 :root {
   --bg: #080808;
@@ -66,32 +74,6 @@ img { max-width: 100%; display: block; }
 ::selection { background: var(--accent); color: #fff; text-shadow: none; }
 ::-moz-selection { background: var(--accent); color: #fff; text-shadow: none; }
 
-/* GRAIN */
-#grain {
-  position: fixed;
-  /* The shift below never moves this further than 3% in any direction, so 10%
-     of slack on every side covers it. It used to be sized at 400% with a
-     -200% inset, which at 1440x900 is a 21 megapixel layer sat above the
-     whole page and repainted eight times a second to show a 1440x900 window
-     of itself. Same grain, a twelfth of the surface. */
-  inset: -10%;
-  width: 120%; height: 120%;
-  pointer-events: none;
-  z-index: 9999;
-  opacity: 0.055;
-  animation: grainShift 0.12s steps(1) infinite;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 180px 180px;
-}
-@keyframes grainShift {
-  0%   { transform: translate(0,0); }
-  20%  { transform: translate(-3%,-3%); }
-  40%  { transform: translate(3%,1%); }
-  60%  { transform: translate(-1%,3%); }
-  80%  { transform: translate(2%,-2%); }
-  100% { transform: translate(-3%,2%); }
-}
-
 /* CRT SCANLINES */
 #crt-lines {
   position: fixed;
@@ -104,31 +86,9 @@ img { max-width: 100%; display: block; }
     transparent 6px,
     rgba(0,0,0,0.22) 6px,
     rgba(0,0,0,0.22) 8px
-  );
-  mix-blend-mode: multiply;
+  );   /* pure black, so plain alpha looks the same as multiply and costs less */
 }
 
-/* CURSOR */
-#cursor-dot {
-  position: fixed; width: 5px; height: 5px;
-  background: var(--accent); border-radius: 50%;
-  pointer-events: none; z-index: 10000;
-  transform: translate(-50%,-50%);
-  opacity: 0; transition: opacity 0.3s;
-}
-#cursor-ring {
-  position: fixed; width: 32px; height: 32px;
-  border: 1px solid rgba(224,0,0,0.5); border-radius: 50%;
-  pointer-events: none; z-index: 9998;
-  transform: translate(-50%,-50%);
-  opacity: 0; transition: opacity 0.3s, width 0.2s, height 0.2s, border-color 0.2s;
-}
-#cursor-ring.big {
-  width: 56px; height: 56px;
-  border-color: var(--accent2);
-  background: rgba(200,255,0,0.03);
-}
-.trail { position: fixed; border-radius: 50%; pointer-events: none; z-index: 9997; transform: translate(-50%,-50%); }
 
 /* NAV */
 nav {
@@ -255,7 +215,7 @@ nav {
 /* ── Hamburger ── */
 .hamburger {
   display: none; flex-direction: column; justify-content: center; gap: 5px;
-  background: none; border: none; cursor: pointer; padding: 4px;
+  background: none; border: none; cursor: var(--cur-hand, pointer); padding: 4px;
   z-index: 10002; opacity: 1; transition: opacity 0.15s ease;
 }
 .hamburger span {
@@ -288,7 +248,7 @@ nav {
 .mob-close {
   position: absolute; top: 22px; right: 24px;
   background: none; border: none; color: var(--fg);
-  cursor: pointer; padding: 6px; opacity: 0.5; transition: opacity 0.2s;
+  cursor: var(--cur-hand, pointer); padding: 6px; opacity: 0.5; transition: opacity 0.2s;
 }
 .mob-close:hover { opacity: 1; }
 .mobile-menu-social { display: flex; gap: 20px; margin-top: 16px; }
@@ -299,107 +259,371 @@ nav {
    ARCHIVE — this page only
 ═══════════════════════════════════════════════════════════════════════ */
 
+/* The archive's shared measurements. On :root rather than on the masthead,
+   which is where they used to sit, because the filter bar reads them too and
+   it is no longer inside the masthead — see the filter row below. */
+:root {
+  --exp-gutter: 48px;
+  /* The name, and the filters under it, run to the same width. The capitals
+     here stand as tall as the home page's do: 0.77 of the width of that lockup
+     (.hero-lockup in index.html) is what the name needs for it. Change one and
+     the other should follow. */
+  --name-w: calc(min(62vw, 1150px) * 0.77);
+  /* The same width as a length of the window's, for sizes that have to be
+     right in the first frame: a percentage means something else in a font-size. */
+  --name-vw: var(--name-w);
+  --exp-filter-gap: 36px;
+  --exp-bar-h: calc(var(--exp-filter-gap) + 51px);   /* the filter row: a 34px chip, 16 under it, and its line */
+  --exp-fade-depth: clamp(8px, 1vw, 16px);
+
+  /* The gutter between two pieces. Tight on purpose: the sheet reads as one
+     surface, the way a contact sheet does, rather than as fifteen separately
+     hung frames.
+
+     The figure is duplicated as GAP in RENDER, because the row-span
+     arithmetic has to agree with the CSS to the pixel or bands stop closing
+     flat. Change one, change the other. The arithmetic itself is
+     gap-agnostic: a cell spanning n of the 4px row tracks stands
+     (4 + gap)n - gap tall whatever the gap is, so the band equalities hold
+     unchanged. */
+  --exp-hang: 3px;
+}
+
 /* ── Masthead ──
-   Deliberately not a 100dvh hero. A hero asks you to admire one image; this
-   page is a stack of a hundred of them, so the top of it is a title page
-   that gets out of the way. The first row of the first set is already
-   breaking the fold, which is the point. */
+   The name and one line under it, in the proportions of the home page's
+   lockup: the line is --sub of the name's size and sits as close. Kept low on
+   purpose: this is the second room of the site, and the first row of work
+   should be on the screen before anyone scrolls. */
 .exp-masthead {
-  padding: calc(var(--nav-h) + 64px) 48px 56px;
+  position: relative; z-index: 4; isolation: isolate;   /* over the filter row, for .exp-tv */
+  overflow-x: clip;   /* the title's halo reaches past a phone's edge */
+  padding: calc(var(--nav-h) + clamp(24px, 3.2vw, 56px)) var(--exp-gutter) 0;
+}
+.exp-copy {
   position: relative; z-index: 2;
+  /* What fits DESIGN ARCHIVE to --name-w in the display face. RENDER measures
+     it again once the face is in, but the page is painted before any script
+     runs, so it has to be this size to begin with. */
+  --title-fs: calc(var(--name-vw) * 0.23392);
+  --title-nudge: 0.005em;
+  --sub: 0.247;                                        /* of the name's size */
+  --sub-fs: max(20px, calc(var(--title-fs) * var(--sub)));
+  --sub-gap: calc(var(--title-fs) * 0.107);
+  padding-bottom: calc(var(--sub-fs) * 0.3 + 8px);     /* the g's and y's hang below their line */
 }
+/* As wide as the name is to be. */
+.exp-line { position: relative; width: var(--name-w); }
+.exp-tagline {
+  font-family: var(--font-display); font-style: italic; font-weight: 700;
+  font-size: var(--sub-fs); line-height: 0.705; color: var(--text);
+}
+
+/* ── The two sets ──
+   Old televisions with a piece of the archive on each, in the half the name
+   leaves empty; js/archive-tv.js draws them. They stand on the hairline under
+   the filters, in front of the bare end of that row, so they can be this big
+   without moving the work down. On a window with no empty half they are simply
+   not there. */
+.exp-tv { display: none; }
+.exp-tv canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  /* the floor thins out toward the filters rather than stopping at them */
+  -webkit-mask-image: linear-gradient(to right, transparent 32px, #000 140px);
+  mask-image: linear-gradient(to right, transparent 32px, #000 140px);
+}
+@media (min-width: 1161px) {
+  .exp-tv {
+    display: block; position: absolute; z-index: 3; right: 0;
+    left: calc(max(54%, 730px) - 80px); top: var(--nav-h);
+    height: calc(100% - var(--nav-h) + var(--exp-bar-h) + 40px); pointer-events: none;
+  }
+}
+.exp-slot { position: absolute; left: 80px; right: var(--exp-gutter); top: 12px; bottom: 54px; }
+/* What is on the set you are pointing at: the project cards' lockup, category
+   over name, on a plate of its own. */
+.exp-tip {
+  position: absolute; top: 0; left: 0; pointer-events: none;
+  padding: 10px 14px 11px; white-space: nowrap;
+  background: var(--bg); border: 1px solid rgba(232,228,220,0.22);
+  opacity: 0; transition: opacity 0.12s linear;
+}
+.exp-tip.on { opacity: 1; }
+.exp-tip-set {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.16em; line-height: 1.3;
+  text-transform: uppercase; color: rgba(232,228,220,0.7); margin-bottom: 5px;
+}
+.exp-tip-name {
+  font-family: var(--font-display); font-size: 27px; line-height: 0.95;
+  text-transform: uppercase; color: var(--text);
+}
+
+/* The home page hero's plasma, behind the whole band the way it is there. */
+.exp-crt { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
+.exp-crt > canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+/* The transition out of the masthead. It lives on the backdrop it is fading
+   rather than on the filter row, which is sticky and would carry a dark band
+   down the page with it. */
+.exp-crt::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to bottom,
+    rgba(8,8,8,0) 40%, rgba(8,8,8,0.08) 55%,
+    rgba(8,8,8,0.32) 70%, rgba(8,8,8,0.65) 84%,
+    rgba(8,8,8,0.88) 94%, var(--bg) 100%);
+}
+/* The home page's .section-label, used here by the About and Contact bands at
+   the foot of the page.
+
+   The masthead used to open with one of these reading "ARCHIVE". It is gone,
+   and not only because the layout wanted the room. The small red tracked-out
+   label above a heading is the most repeatable thing in this design system,
+   which makes it the easiest to overuse: with ARCHIVE in place the page ran
+   three of them across five bands, and a label that sits above everything
+   stops distinguishing anything. The title says DESIGN ARCHIVE in letters
+   fifteen percent of the viewport wide. A nine-pixel label above that naming
+   the same page a second time was telling you something you could already
+   read. Two labels left, both on bands whose headings genuinely need
+   categorising. */
+.section-label {
+  font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.4em;
+  text-transform: uppercase; color: var(--accent); margin-bottom: 12px;
+  display: flex; align-items: center; gap: 10px;
+}
+/* One line, run out to the width of .exp-line. RENDER measures the letters and sets
+   --title-fs; js/tube.js lights them. */
 .exp-title {
-  font-family: var(--font-display);
-  font-size: clamp(58px, 11vw, 168px);
-  line-height: 0.84; letter-spacing: -0.02em;
-  margin-bottom: 28px;
+  position: relative; margin: 0;
+  font-family: var(--font-display); font-style: italic; font-weight: 700;
+  font-size: var(--title-fs); letter-spacing: -0.01em; white-space: nowrap;
+  /* Cut to the capitals. The face carries a third of an em of ascender and
+     descender that this title never uses. */
+  line-height: 0.705; padding-top: 0.03em;
 }
+.exp-title > span { display: inline-block; }
+.exp-title > span:first-child { margin-left: var(--title-nudge, 0); }
+.exp-tagline { position: relative; display: inline-block; }
+.exp-title.is-tube, .exp-tagline.is-tube { color: transparent; }
+
 .exp-standfirst {
-  font-family: var(--font-body); font-weight: 300;
-  font-size: clamp(17px, 1.5vw, 21px);
-  line-height: 1.6; color: rgba(232,228,220,0.62);
-  max-width: 60ch;
+  width: var(--name-w); margin: 0; padding-top: var(--sub-gap);
+  display: flex; flex-wrap: wrap; align-items: baseline;
+  justify-content: space-between; gap: 16px 20px;
+  font-family: var(--font-body); font-weight: 400; font-style: normal;
+  font-size: clamp(17px, 1.32vw, 22px); line-height: 1;
+}
+/* The way back to the case studies. This was accent red with an accent
+   underline, which made one clause of a 60%-opacity paragraph the loudest
+   thing in the masthead, the title included. It is the home page's own inline
+   link now — near white, underlined in the accent — the same component the
+   case studies use in their impact statements, so the archive is not
+   inventing a link style of its own. The red moves to the rule underneath,
+   where it still marks the clause without shouting the sentence down, and the
+   arrow does the work the colour was being asked to do: say that this is a
+   thing you can press and that it goes somewhere else. */
+.exp-standfirst-link {
+  color: rgba(232,228,220,0.95);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 3px;
+  transition: color 0.2s ease, text-decoration-color 0.2s ease;
+}
+.exp-standfirst-link:hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+/* The same glyph and the same up-and-right nudge as .card-arr on the home
+   page's project cards, which is the site's existing sign for "this leaves
+   where you are". Sized under the body text so it reads as a mark on the
+   sentence rather than a sixth word in it. */
+.exp-standfirst-link .exp-arr {
+  display: inline-block; font-size: 0.82em;
+  transition: transform 0.2s cubic-bezier(0.16,1,0.3,1);
+}
+.exp-standfirst-link:hover .exp-arr { transform: translate(2px, -2px); }
+html.nav-keys .exp-standfirst-link:focus {
+  outline: 2px solid var(--accent); outline-offset: 3px;
 }
 
-/* ── Set ── */
-.exp-set { position: relative; z-index: 2; scroll-margin-top: var(--nav-h); }
+/* ── Filter row ──
+   A direct child of <body> rather than the last block of the masthead, which
+   is the only arrangement in which it can stick: a sticky element holds its
+   position for exactly as long as its own parent's box is still on screen,
+   and the masthead ends about ten pixels underneath it. Out here the parent
+   is the page, so the bar rides down under the nav for the whole length of
+   the sheet.
 
-/* Sticky under the nav. On a page this long the set name is state, not
-   decoration: it answers "what am I looking at" at any scroll position
-   without a label on every single tile. */
-.exp-set-head {
+   Which is the point of it. The archive is one long mixed stream and the
+   control that narrows it was at the top of that stream, so changing your
+   mind about what you wanted to see meant scrolling back past everything you
+   had just looked at to reach the chips. Now the filter is wherever you are.
+
+   top is the nav's own height, so the bar parks against the underside of it
+   and the two read as one strip rather than as a control that stopped
+   halfway under another one. */
+.exp-filters {
   position: sticky; top: var(--nav-h); z-index: 3;
-  display: flex; align-items: baseline; justify-content: space-between;
-  gap: 16px; padding: 14px 48px;
-  background: rgba(8,8,8,0.88);
-  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
+  padding: var(--exp-filter-gap) var(--exp-gutter) 16px;
+  /* At rest this is sitting on page black and none of it is visible. Stuck,
+     it has photographs passing underneath, and a row of 9px chips read
+     through a picture is not a control strip. The blur and the scrim are what
+     keep it legible without giving it a panel to sit in; the hairline is what
+     stops the first row of work reading as though it starts inside the bar. */
+  background: rgba(8,8,8,0.82);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  border-bottom: 1px solid rgba(232,228,220,0.07);
 }
-.exp-set-name {
-  font-family: var(--font-display);
-  font-size: clamp(26px, 3.4vw, 46px);
-  line-height: 1; letter-spacing: 0.01em;
-  display: flex; align-items: center; gap: 14px;
+/* Where the blur cannot be done, or where the reader has asked for less of
+   it, the bar goes opaque instead. Either way the chips stay readable, which
+   is the only part of this that is not decoration. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .exp-filters { background: rgba(8,8,8,0.96); }
 }
-/* The rule grows from 0 to 28px when the set is the one on screen. It is the
-   cheapest honest way to say "this one" across three identical headers. */
-.exp-set-name::before {
-  content: ''; width: 0; height: 2px; background: var(--accent);
-  transition: width 0.4s cubic-bezier(0.16,1,0.3,1);
+@media (prefers-reduced-transparency: reduce) {
+  .exp-filters {
+    background: var(--bg);
+    backdrop-filter: none; -webkit-backdrop-filter: none;
+  }
 }
-.exp-set.is-current .exp-set-name::before { width: 28px; }
-.exp-set-count {
-  font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.3em;
-  text-transform: uppercase; color: var(--muted); white-space: nowrap;
+/* The row starts and ends where the name does; the chips share out what is left. */
+.exp-tags { display: flex; gap: clamp(5px, 0.55vw, 10px); width: var(--name-w); }
+/* The home page's .stag, with a pressed state added. Identical resting look,
+   so the archive's filters and the about section's skill chips are visibly
+   the same component.
+
+   Two pressed colours, because there are two kinds of button in this row and
+   making them look alike was hiding that. "All" is not a tag — it is the
+   absence of every tag, the state the page starts in — so it lights white,
+   the page's own text colour. The tags light red, the accent, and because the
+   filter is additive you can hold several of them lit at once. White and red
+   never appear together: the moment a tag comes on, All goes out. */
+.exp-tag {
+  position: relative;
+  font-family: var(--font-mono); font-size: clamp(11px, 0.76vw, 14px); letter-spacing: 0.1em;
+  text-transform: uppercase; padding: 0 4px; height: 34px; flex: 1 1 auto; white-space: nowrap;
+  border: 1px solid rgba(232,228,220,0.2); background: none; color: rgba(232,228,220,0.74);
+  cursor: var(--cur-hand, pointer); appearance: none;
+  transition: color 0.2s, border-color 0.2s, background 0.2s, box-shadow 0.25s;
+}
+.exp-tag:hover { border-color: var(--text); color: var(--text); }
+
+/* The glow. Two shadows per lit state: a tight one that sits on the border
+   like the edge of a lit filament, and a wide soft one that spills onto the
+   bar behind it. Both are the chip's own colour, so this reads as the button
+   being on rather than as a drop shadow under it — which is the difference
+   between a switch and a sticker. The bar it spills onto is a blurred dark
+   pane, so there is something for the light to land on. */
+.exp-tag[aria-pressed="true"] {
+  color: #fff; border-color: var(--accent); background: var(--accent);
+  box-shadow: 0 0 0 1px rgba(224,0,0,0.45), 0 0 18px rgba(224,0,0,0.55);
+}
+/* All, lit. The one chip that turns the filter off rather than narrowing it,
+   and the only one that is ever this colour. */
+.exp-tag[data-tag="all"][aria-pressed="true"] {
+  color: var(--bg); border-color: var(--text); background: var(--text);
+  box-shadow: 0 0 0 1px rgba(232,228,220,0.35), 0 0 18px rgba(232,228,220,0.4);
+}
+/* Hovering a lit chip brightens it. The first pass took the glow off instead,
+   on the reasoning that pressing again turns the filter off and the hover
+   should preview that — which is logical and reads as a fault: the light goes
+   out under your cursor and the chip looks like it broke. A control should get
+   brighter when you reach for it whatever the press is going to do. */
+.exp-tag[aria-pressed="true"]:hover {
+  box-shadow: 0 0 0 1px rgba(224,0,0,0.6), 0 0 26px rgba(224,0,0,0.75);
+}
+.exp-tag[data-tag="all"][aria-pressed="true"]:hover {
+  box-shadow: 0 0 0 1px rgba(232,228,220,0.5), 0 0 26px rgba(232,228,220,0.6);
+}
+html.nav-keys .exp-tag:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* The count is off the page. It was restating something already on screen —
+   "15 PIECES" above a sheet of fifteen pieces — and it was the one thing in
+   the bar that was not a control, which on a bar that now follows you down
+   the page is a passenger.
+
+   It stays in the DOM because it is the only thing a filter press announces.
+   Pressing a chip dims cells where they stand rather than moving anything, so
+   there is nothing for a screen reader to notice happening; this live region
+   is what says "nine pieces" when it does. */
+.exp-count {
+  position: absolute; width: 1px; height: 1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
 
-/* ── The grid ──
-   Full bleed. 12 columns, 3px gutters, spans straight from the data.
+/* ── The hang ──
+   One mixed stream, 12 columns, spans straight from the data.
 
-   Rows have no set height. Every piece here is portrait or square, and a fixed
-   row height made every cell a wide landscape box, so a 3:4 photograph was
-   being shown about a quarter of itself. Instead each set declares the shape
-   its work is in, as --ar, and the cells take their height from that.
+   The row track is a 4px sliver rather than a row height, so a cell can take
+   however many of them its own shape needs instead of being stretched to the
+   tallest thing beside it, which on composed work is a crop. Those spans and
+   the start lines that go with them are set in the RENDER block below, from
+   the column count and each piece's ratio, and recomputed when the grid's own
+   width changes.
 
-   It holds together because a cell two columns wide and two rows tall is the
-   same shape as a cell one column wide and one row tall: the extra gutter it
-   swallows is the same on both sides. So the opener can be four times the area
-   of its neighbours and still crop exactly as little as they do. */
+   Nothing auto-flows. Every cell is placed on explicit lines in bands that
+   close on the full column count, so there is no hole for the packer to have
+   an opinion about — see the layout notes in RENDER. The auto-flow here only
+   governs the pre-script fallback, where each cell holds its own aspect-ratio
+   in a plain ragged grid. */
 .exp-grid {
   display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  gap: 3px;
-  /* 48px in from each edge, which is where the masthead, the set headers, the
-     closer and the Selected Work grid on the home page all sit. 12 columns at
-     a 3px gutter inside that, so the two grids are the same grid. */
-  padding: 3px 48px 56px;
+  /* The same z-index every <section> on the home page carries, and for the
+     same reason: it lifts the grid clear of #crt-lines, the fixed scanline
+     overlay at z-index 1. Left static, the grid was the one surface on the
+     site those lines actually landed on — every photograph striped, which
+     is not a texture, it is a fault in the print. */
+  position: relative; z-index: 2;
+  /* The column count is a token rather than a number baked into the template,
+     because the span arithmetic below needs to know it too. Reading it back
+     off `grid-template-columns` does not work: a cell carrying a span wider
+     than the track list opens implicit columns, so the computed value grows
+     every pass and the layout walks itself down to nothing. */
+  --cols: 12;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  grid-auto-flow: row;
+  gap: var(--exp-hang);
+  /* 48px in from each edge, which is where the masthead, the bar, the closer
+     and the Selected Work grid on the home page all sit. */
+  /* The top gap used to be the gutter, which parked the first row of pictures
+     hard against the underside of the filter bar. The bar is a control strip
+     and the grid is the work; butted together the bar read as the first row's
+     caption. */
+  padding: 56px var(--exp-gutter) 120px;
 }
+/* Only once the spans have been measured. Until then the row track is auto
+   and every cell holds its own aspect-ratio, so a failed or slow script
+   leaves a plain ragged grid rather than a column of 4px slivers. */
+.exp-grid.is-masonry { grid-auto-rows: 4px; }
 .expcell {
   position: relative; overflow: hidden;
-  grid-column: span 4;
+  grid-column: span 3;
   aspect-ratio: var(--ar, 3 / 4);
   background: var(--surface);
   border: none; padding: 0; margin: 0; appearance: none;
-  font: inherit; color: inherit; cursor: zoom-in;
+  font: inherit; color: inherit; cursor: var(--cur-hand, pointer);
   /* The browser's own ring is off here because it is drawn on :focus-visible,
      which is the thing being worked around. The .nav-keys rule below puts a
      ring back for anyone actually navigating by key. */
   outline: none;
-  /* The reveal. Index-driven delay so a row assembles left to right rather
-     than all at once, which is what makes it read as a sheet being laid
-     down instead of a block of content appearing. */
-  opacity: 0; transform: translateY(26px);
+  /* The reveal, which is .reveal's — 36px and 0.75s on the same curve, and a
+     delay stepped by the same 0.1s as .d1/.d2/.d3 on the home page. It cannot
+     literally be .reveal because the step here is a cell's column position
+     within its band rather than a class written into the markup, but every
+     figure it animates on is the site's, so a piece of work arriving in this
+     grid moves exactly like a project card arriving on the home page.
+
+     That left-to-right step is what makes a band read as a sheet being laid
+     down rather than a block of content appearing. */
+  opacity: 0; transform: translateY(36px);
   transition:
-    opacity 0.7s cubic-bezier(0.16,1,0.3,1),
-    transform 0.7s cubic-bezier(0.16,1,0.3,1);
-  transition-delay: calc(var(--i, 0) * 60ms);
+    opacity 0.75s cubic-bezier(0.16,1,0.3,1),
+    transform 0.75s cubic-bezier(0.16,1,0.3,1);
+  transition-delay: calc(var(--i, 0) * 0.1s);
 }
 .expcell.on { opacity: 1; transform: none; }
-/* The opener. Its height is the two rows it covers, which the single-row cells
-   beside it have already measured out, so it must not also be asked to hold a
-   ratio of its own. Two answers to the same question is how you get a gap. */
-.expcell--tall { aspect-ratio: auto; }
+/* Once the row span is set it is the cell's height, and a ratio on top of it
+   is a second answer to the same question. The span is derived from the ratio
+   anyway, so they agree — this just takes the argument off the table. */
+.exp-grid.is-masonry .expcell { aspect-ratio: auto; }
+
 /* Laid over the cell rather than sat inside it. In normal flow a picture with
    no height to inherit falls back to its own, which made the opener size its
    own rows instead of taking theirs, and left the column beside it hanging
@@ -416,7 +640,15 @@ nav {
      cost one 1px line and one solid bar. */
   transition: transform 0.6s cubic-bezier(0.16,1,0.3,1);
 }
-.expcell:hover img, .expcell:hover video,
+/* A piece that has to be seen whole, on its own background colour. */
+.expcell--whole img { object-fit: contain; }
+.expcell.expcell--whole:not(:disabled):hover img, html.nav-keys .expcell.expcell--whole:focus img { transform: none; }  /* the zoom would crop it */
+.expcell--whole .expcell-arr { color: #080808; border-color: rgba(8,8,8,0.3); }
+/* :not(:disabled) on every hover rule below. A disabled button still matches
+   :hover — the pointer is genuinely over it — so without this a filtered-out
+   cell would zoom and raise its arrow under the cursor while staying dark
+   and unclickable. */
+.expcell:not(:disabled):hover img, .expcell:not(:disabled):hover video,
 html.nav-keys .expcell:focus img, html.nav-keys .expcell:focus video {
   transform: scale(1.06);
 }
@@ -425,6 +657,48 @@ html.nav-keys .expcell:focus img, html.nav-keys .expcell:focus video {
    you came from when it closes, so the ring was turning up after an ordinary
    mouse click. See the modality tracker further down. */
 html.nav-keys .expcell:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ── Filtered out ──
+   Dark, not gone. The archive is a contact sheet, and a sheet that repacks
+   itself on every press is a different sheet each time — the piece you were
+   looking at moves out from under you. Holding the layout still and taking
+   the light off whatever does not match keeps the shape of the whole set in
+   view while one thread is read out of it.
+
+   A scrim rather than filter: brightness(). One solid composited layer per
+   cell, against putting fifteen full size pictures through a filtered layer
+   for as long as a tag is held down.
+
+   The cells are disabled rather than merely dimmed, because a piece you
+   cannot see is not one you should be able to open — by pointer or by tab.
+   The browser takes care of both from the one attribute.
+
+   The scrim is two layers, and the scanline on top is the whole point of it.
+   A flat wash just made the picture darker, which is a picture in shadow; the
+   lines make it a screen with nothing driving it. Same 6-on-2-off pitch as
+   #crt-lines, the overlay running across the rest of the page, so a filtered
+   cell looks like the one place that overlay has been left to land rather than
+   like a separate effect — the grid is lit, these are not.
+
+   The wash underneath sits at 0.82 rather than opaque so the frame is still
+   faintly legible through it, and the bars are near-black on top of that, so
+   there is real contrast between line and gap. Stack them the other way round
+   — dark wash, darker lines — and the lines disappear into it.
+
+   Both layers ride one opacity, which is the only thing that animates. */
+.expcell::after {
+  content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background:
+    repeating-linear-gradient(to bottom,
+      rgba(0,0,0,0) 0, rgba(0,0,0,0) 6px,
+      rgba(0,0,0,0.9) 6px, rgba(0,0,0,0.9) 8px),
+    rgba(8,8,8,0.82);
+  opacity: 0;
+  transition: opacity 0.45s cubic-bezier(0.16,1,0.3,1);
+}
+.expcell:disabled::after { opacity: 1; }
+.expcell:disabled { cursor: var(--cur-arrow, default); }
+
 /* ── Hover ──
    The zoom from the project cards, and the cards' corner arrow. Nothing else.
 
@@ -453,38 +727,154 @@ html.nav-keys .expcell:focus { outline: 2px solid var(--accent); outline-offset:
   transition: opacity 0.3s cubic-bezier(0.16,1,0.3,1),
               transform 0.3s cubic-bezier(0.16,1,0.3,1);
 }
-.expcell:hover .expcell-arr,
+.expcell:not(:disabled):hover .expcell-arr,
 html.nav-keys .expcell:focus .expcell-arr { opacity: 1; transform: none; }
-@media (hover: none) { .expcell-arr { opacity: 1; transform: none; } }
+@media (hover: none) {
+  .expcell:not(:disabled) .expcell-arr { opacity: 1; transform: none; }
+}
 
-/* ── Closer ── */
-.exp-closer {
-  padding: 96px 48px 110px;
-  border-top: 1px solid var(--border);
-  position: relative; z-index: 2;
+/* ── Featured pieces ──
+   A second tier in the sheet: half its width, and untitled like everything else
+   in it. This is only the pre-script fallback — layout() places these on
+   explicit lines — but it has to agree with the plan, because for one frame
+   before layout() runs this is the width. */
+.expcell--feat { grid-column: span 6; }
+
+/* The tag on the newest piece (`label` in the data): the case-study title
+   cards' box. */
+.expcell-flag {
+  position: absolute; top: 18px; left: 18px; z-index: 2; pointer-events: none;
+  display: flex; align-items: center; height: 32px; box-sizing: border-box; padding: 0 12px;
+  font-family: var(--font-mono); font-size: 11px; font-weight: 400; line-height: 1;
+  letter-spacing: 0.2em; text-transform: uppercase; white-space: nowrap; color: #fff;
+  border: 1px solid rgba(255,255,255,0.32); background: rgba(8,8,8,0.84);
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
 }
-.exp-closer p {
-  font-family: var(--font-body); font-weight: 300; font-size: 17px;
-  color: var(--muted); margin-bottom: 18px;
+/* Its arrow is in the same box, or it is lost on a bright picture. */
+.expcell:has(.expcell-flag) .expcell-arr { background: rgba(8,8,8,0.84); border-color: rgba(255,255,255,0.32); }
+
+/* ═══════════════════════════════
+   ABOUT + CONTACT
+   The home page's closing two bands, carried over so the archive ends where
+   the site ends rather than dropping you at a footer. Same markup, same rules,
+   same copy — a visitor who lands here from a link should get the same way out
+   as a visitor who scrolled the home page to the bottom.
+
+   Duplicated rather than shared because there is no build step and no common
+   stylesheet; the alternative was lifting these out of index.html into a third
+   file, which is a refactor of the home page to add a section to this one.
+   Anything changed in one has to be changed in the other.
+═══════════════════════════════ */
+section { padding: 100px 48px; position: relative; z-index: 2; }
+.divider { height: 1px; background: var(--border); margin: 0 48px; }
+.section-title {
+  font-family: var(--font-display);
+  font-size: clamp(48px, 6vw, 80px);
+  line-height: 0.92; letter-spacing: -0.01em; margin-bottom: 56px;
 }
-/* The homepage's .cs-btn, copied across. This used to be a Bebas link at
-   clamp(38px, 6vw, 76px) with a red rule under it, which is the loudest
-   thing on the page sat at the very end of it, after the work. The work
-   should be the last loud thing. The site already has a settled shape for
-   "this is a link out of here" and it is a thin box with a mono label, so
-   that is what this is now. */
-.cs-btn {
-  display: inline-flex; align-items: center; gap: 16px;
-  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase;
-  color: var(--text); border: 1px solid rgba(232,228,220,0.2);
-  padding: 16px 28px; text-decoration: none;
-  transition: background 0.25s, border-color 0.25s;
+
+.reveal {
+  opacity: 0; transform: translateY(36px);
+  transition: opacity 0.75s cubic-bezier(0.16,1,0.3,1),
+              transform 0.75s cubic-bezier(0.16,1,0.3,1);
 }
-.cs-btn:hover, .cs-btn:focus-visible { background: rgba(232,228,220,0.06); border-color: rgba(232,228,220,0.7); }
-.cs-btn-arrow {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 18px; height: 18px; font-size: 13px; line-height: 1;
-  transform: translateY(-1px);
+.reveal.on { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
+}
+
+/* ── About ── */
+#about { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center; }
+.about-body { font-family: var(--font-body); font-size: 18px; font-weight: 300; line-height: 1.8; color: rgba(232,228,220,0.6); margin-bottom: 40px; }
+.skills { display: flex; flex-wrap: wrap; gap: 6px; }
+.stag {
+  font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.2em;
+  text-transform: uppercase; padding: 7px 14px;
+  border: 1px solid var(--border); color: var(--muted);
+  transition: border-color 0.2s, color 0.2s;
+}
+.stag:hover { border-color: var(--text); color: var(--text); }
+.stag-gap { width: 100%; margin-top: 14px; }
+.stag-label { width: 100%; font-family: var(--font-mono); font-size: 8px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+.about-frame { position: relative; aspect-ratio: 4/5; background: var(--surface); overflow: hidden; }
+.about-frame::before {
+  content: ''; position: absolute; inset: 0; z-index: 1;
+  background: linear-gradient(135deg, rgba(224,0,0,0.08), transparent 60%);
+}
+.about-corner {
+  position: absolute; bottom: -10px; right: -10px;
+  width: 100px; height: 100px;
+  border-right: 2px solid var(--accent); border-bottom: 2px solid var(--accent);
+}
+
+/* ── Contact ── */
+#contact { text-align: center; padding: 140px 48px; overflow: hidden; }
+.contact-title { font-family: var(--font-display); font-size: clamp(56px,8vw,120px); line-height: 0.9; margin-bottom: 56px; position: relative; }
+.contact-title::after {
+  content: ''; display: block;
+  width: 56px; height: 2px; background: var(--accent);
+  margin: 22px auto 0;
+}
+.contact-email {
+  display: inline-block; font-family: var(--font-display);
+  font-size: clamp(22px,3.5vw,44px); border-bottom: 2px solid var(--accent);
+  padding-bottom: 4px; transition: color 0.3s; position: relative;
+}
+.contact-email:hover { color: var(--accent); }
+.contact-socials { display: flex; justify-content: center; gap: 28px; margin-top: 56px; }
+.csoc {
+  font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.3em;
+  text-transform: uppercase; color: var(--muted);
+  display: flex; align-items: center; gap: 6px; transition: color 0.2s;
+}
+.csoc:hover { color: var(--text); }
+.csoc::before { content: '\2197'; font-size: 11px; }
+
+/* ── Text tear ──
+   Two copies of the heading's own markup laid over it, clipped to the top and
+   bottom half and thrown apart for three frames every nine seconds. Copies
+   rather than a repeat of the string, because a copy lays out the way the
+   original lays out — "LET'S WORK<br>TOGETHER" is two lines, and a flat string
+   would not be. The copies are built in JS and marked aria-hidden. */
+.glitch { position: relative; }
+.gh {
+  position: absolute; left: 0; top: 0; width: 100%;
+  pointer-events: none; opacity: 0;
+  padding: inherit; box-sizing: border-box;
+}
+.gh-a { color: var(--accent3); clip-path: inset(0 0 53% 0); }
+.gh-b { color: var(--accent);  clip-path: inset(47% 0 0 0); }
+/* 47/53 rather than a clean 50/50, so the halves overlap by a few percent;
+   split exactly down the middle and a hairline of untouched text shows along
+   the seam. On a heading the author broke into lines the band is cut per line
+   instead — one band across the whole block would land in the gap between the
+   two lines and tint each one whole, which reads as coloured text rather than
+   torn text. */
+.gh.is-lines { clip-path: none; }
+.gh-l { display: block; }
+.gh-a.is-lines .gh-l { clip-path: inset(0 0 53% 0); }
+.gh-b.is-lines .gh-l { clip-path: inset(47% 0 0 0); }
+.glitch > .gh-a { animation: gtxA 9s steps(1, end) infinite; }
+.glitch > .gh-b { animation: gtxB 9s steps(1, end) infinite; }
+/* The throw is in em, so it is a fraction of the glyph rather than a number of
+   pixels and one pair of keyframes covers every size the heading takes. The
+   bands land ~0.45% of the loop apart — about 40ms at 9s — so the top half is
+   already out before the bottom half goes; fired together they shift the whole
+   heading sideways instead of shearing it. */
+@keyframes gtxA {
+  0%, 28.7%, 100% { transform: none;                              opacity:  0; }
+  26%             { transform: translate3d(-0.112em, -0.012em, 0); opacity:  1; }
+  26.9%           { transform: translate3d( 0.075em,  0.012em, 0); opacity: .9; }
+  27.8%           { transform: translate3d(-0.037em,  0,       0); opacity: .6; }
+}
+@keyframes gtxB {
+  0%, 29.2%, 100% { transform: none;                              opacity:  0; }
+  26.45%          { transform: translate3d( 0.125em,  0.012em, 0); opacity:  1; }
+  27.35%          { transform: translate3d(-0.075em, -0.012em, 0); opacity: .9; }
+  28.25%          { transform: translate3d( 0.037em,  0,       0); opacity: .6; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gh { animation: none !important; opacity: 0 !important; }
 }
 
 /* FOOTER */
@@ -498,44 +888,44 @@ footer {
   color: var(--muted); text-transform: uppercase;
 }
 
-/* ── Lightbox ──
-   Plate on the left, what it is on the right. A centred image with a caption
-   under it makes every piece the same anonymous slide; giving the writing its
-   own column means a photograph and a logo can be talked about differently
-   without the layout moving. */
+/* ── The viewer ── js/archive-viewer.js.
+   Plate on the left, what it is on the right, and the header's two sets for
+   its manners: it switches on, changes channel and switches off. */
 .lbox {
-  position: fixed; inset: 0; z-index: 5100;
+  position: fixed; inset: 0; z-index: 5100; outline: none;
   display: flex; align-items: center; justify-content: center;
-  background: rgba(6,6,6,0.94);
-  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
-  opacity: 0; transition: opacity 0.28s ease;
+  /* The page's beam lines over its own black. It used to blur the page behind
+     it, which is a lot of work for something that could hardly be seen. */
+  background: repeating-linear-gradient(to bottom, rgba(232,228,220,0.016) 0 1px, transparent 1px 3px), #070707;
+  opacity: 0; transition: opacity 0.24s ease 0.16s;
+  --plate: calc(100vh - 200px);
 }
 .lbox[hidden] { display: none; }
-.lbox.is-open { opacity: 1; }
+.lbox.is-open { opacity: 1; transition: opacity 0.18s ease; }
+/* On the way out everything but the screen is gone at once, and the page under
+   it can be clicked again. */
+.lbox:not(.is-open) { pointer-events: none; }
+.lbox:not(.is-open) :is(.lbox-cap, .lbox-nav, .lbox-count, .lbox-close) { opacity: 0; }
+/* Only there for the moment something changes. */
+.lbox-signal { position: absolute; z-index: 1; pointer-events: none; }
 
-/* The work scrolls, the controls do not. They have to be siblings for that:
-   backdrop-filter on .lbox makes it the containing block for its own fixed
-   children, so a close button nailed to the viewport from inside the blur
-   still slid away with the content. Putting the scroll on this inner sheet
-   leaves the close and the arrows as plain children of a frame that never
-   moves.
-
-   The side padding clears the arrows parked at the edges, so the plate is
-   never sitting under a control. */
+/* The work scrolls, the controls do not, so they are siblings: the close and
+   the arrows are plain children of a frame that never moves. */
 .lbox-sheet {
   width: 100%; max-height: 100%;
   display: flex; align-items: center; justify-content: center;
-  padding: 96px 104px 48px;
+  padding: 100px 104px;
 }
-/* The plate's column shrinks to the plate rather than taking a fixed
-   fraction, so a portrait shot and a wide one both sit the same distance from
-   the writing instead of drifting around inside an oversized track. */
+/* Two places that never move: a square for the plate, which sits in the middle
+   of it whatever shape it is, and a column for the words, which start at the
+   same height every time. Paging through changes the picture and nothing else. */
 .lbox-fig {
-  margin: 0; width: 100%; max-width: 1340px;
-  display: grid; align-items: center; justify-content: center;
-  grid-template-columns: minmax(0, auto) minmax(280px, 430px);
+  margin: 0; width: 100%;
+  display: grid; justify-content: center;
+  grid-template-columns: minmax(0, var(--plate)) minmax(0, clamp(300px, 33vw, 520px));
   gap: clamp(32px, 4vw, 64px);
 }
+.lbox-stage { height: var(--plate); display: grid; align-items: center; justify-items: center; }
 
 /* The glow is the plate itself: the same file, scaled past its own edges and
    blurred until only its colour survives. A flat drop shadow would sit under
@@ -560,67 +950,52 @@ footer {
      a bigger rectangle sitting behind a smaller one. */
   -webkit-mask-image: radial-gradient(closest-side, #000 30%, rgba(0,0,0,0.42) 62%, transparent 100%);
           mask-image: radial-gradient(closest-side, #000 30%, rgba(0,0,0,0.42) 62%, transparent 100%);
-  opacity: 0; transition: opacity 0.5s ease;
+  opacity: 0; transition: opacity 0.6s ease;
   pointer-events: none;
 }
 .lbox-glow.is-ready { opacity: 0.6; }
+.lbox:not(.is-open) .lbox-glow { opacity: 0; transition-duration: 0.12s; }
 .lbox-img, .lbox-vid {
   position: relative; z-index: 1;
-  display: block; max-width: 100%; max-height: calc(100vh - 200px);
-  object-fit: contain; border-radius: 2px;
-  opacity: 0; transition: opacity 0.22s ease;
+  display: block; max-width: 100%; max-height: var(--plate); width: auto; height: auto;
+  object-fit: contain;
 }
-.lbox-img.is-ready, .lbox-vid.is-ready { opacity: 1; }
 .lbox-img[hidden], .lbox-vid[hidden] { display: none; }
-
+.lbox-media.is-cutting > .lbox-img, .lbox-media.is-cutting > .lbox-vid { opacity: 0; }
+.lbox-media.is-waiting { width: min(100%, calc(var(--plate) * 0.75)); aspect-ratio: 3 / 4; }
 /* Above the glow. The bloom is wide enough to reach across into this column,
    and a positioned element paints over static text by default, so without
    this the writing would be sitting under the light instead of in it. */
-.lbox-cap { position: relative; z-index: 2; max-width: 44ch; }
-.lbox-set {
-  display: block; font-family: var(--font-mono); font-size: 9px;
-  letter-spacing: 0.3em; text-transform: uppercase;
-  color: var(--accent); margin-bottom: 14px;
-}
+.lbox-cap { position: relative; z-index: 2; padding-top: calc(var(--plate) * 0.34); container-type: inline-size; }
+/* The label and the name are set as they are over SELECTED WORK. */
+.lbox-cap .lbox-set { margin-bottom: 6px; line-height: 1; }
+/* DESIGN ARCHIVE's own letters, lit the same way by js/tube.js. Sized so the
+   longest name there is takes one line, and so they all do. */
 .lbox-title {
-  font-family: var(--font-display);
-  font-size: clamp(30px, 3.2vw, 48px); line-height: 0.96;
-  letter-spacing: 0.01em; margin-bottom: 16px;
+  position: relative; margin: 0 0 20px;
+  font-family: var(--font-display); font-style: italic; font-weight: 700;
+  font-size: min(92px, 15.7cqi); line-height: 0.92; letter-spacing: -0.01em; color: var(--text);
 }
+.lbox-title.is-tube { color: transparent; }
+.lbox-title[hidden] { display: none; }
 .lbox-desc {
-  font-family: var(--font-body); font-size: 16px;
-  font-weight: 300; line-height: 1.75; color: rgba(232,228,220,0.6);
+  max-width: 40ch; font-family: var(--font-body); font-size: 18px;
+  font-weight: 300; line-height: 1.6; color: rgba(232,228,220,0.74);
 }
-.lbox-set:empty, .lbox-title:empty, .lbox-desc:empty { display: none; }
+.lbox-credit { margin-top: 16px; font-family: var(--font-body); font-size: 15px; font-weight: 300; line-height: 1.5; color: rgba(232,228,220,0.6); }
+.lbox-cap a { color: var(--text); text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: rgba(232,228,220,0.4); text-underline-offset: 4px; outline: none; transition: text-decoration-color 0.2s; }
+.lbox-cap a:hover { text-decoration-color: var(--accent); }
+html.nav-keys .lbox-cap a:focus { outline: 2px solid var(--accent); outline-offset: 3px; }
+.lbox-set:empty, .lbox-desc:empty, .lbox-credit:empty { display: none; }
 
-/* The count belongs with the writing. It is something to read, not something
-   to press, so it is the one part of the old pager that stays here. */
-.lbox-count {
-  display: block;
-  margin-top: 30px; padding-top: 20px;
-  border-top: 1px solid var(--border);
-  font-family: var(--font-mono); font-size: 10px;
-  letter-spacing: 0.2em; color: var(--muted);
-}
-.lbox-count:empty { display: none; }
-
-/* Square hairline controls, the same shape language as the close button and
-   the rest of the site.
-
-   Pinned to the edges of the screen rather than to the end of the caption.
-   One piece has a one-line description and the next has four, so anchoring
-   the arrows to the writing moved them every time the plate changed, and a
-   button that is somewhere different on every screen is a button you have to
-   go looking for. The edges are the same two places every time.
-
-   They sit outside .lbox-sheet, which is the part that scrolls, so they hold
-   their place while the work moves under them. */
+/* Previous and next, pinned to the edges of the screen: the same two places
+   every time. */
 .lbox-nav {
   position: absolute; top: 50%; z-index: 3;
   transform: translateY(-50%);
   width: 46px; height: 46px; flex: none; padding: 0;
   display: flex; align-items: center; justify-content: center;
-  color: var(--text); cursor: pointer;
+  color: var(--text); cursor: var(--cur-hand, pointer);
   /* A scrim, because on a narrow screen these sit over the picture itself.
      Over the backdrop on a wide screen it reads as nothing. */
   background: rgba(8,8,8,0.55);
@@ -633,26 +1008,28 @@ footer {
 .lbox-nav[data-lb="next"] { right: 26px; }
 .lbox-nav:hover { border-color: var(--accent); color: var(--accent); }
 html.nav-keys .lbox-nav:focus { outline: 2px solid var(--accent); outline-offset: 3px; }
-.lbox-nav[disabled] { opacity: 0.25; pointer-events: none; }
+.lbox.is-single .lbox-nav, .lbox.is-single .lbox-count { display: none; }
 .lbox-nav svg { width: 18px; height: 18px; display: block; fill: currentColor; }
+.lbox-count {
+  position: absolute; z-index: 3; left: 50%; bottom: 38px; transform: translateX(-50%);
+  font-family: var(--font-mono); font-size: 11px; line-height: 1; letter-spacing: 0.16em;
+  white-space: nowrap; color: rgba(232,228,220,0.66);
+}
 
-/* Close. Lifted wholesale from .modal-close on the home page: the X in a
+/* Close. The home page's .modal-close: the X in a
    hairline square with the word beside it, turning 90 degrees on hover. */
 .lbox-close {
-  /* Outside the sheet for the same reason as the arrows: the way out must not
-     scroll off the top of the page. */
+  /* Outside the sheet, so the way out never scrolls off the top. */
   position: absolute; top: 26px; right: 30px; z-index: 3;
   display: flex; align-items: center; gap: 10px;
   font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.2em;
   text-transform: uppercase; color: rgba(232,228,220,0.65);
-  background: none; border: none; padding: 0; cursor: pointer;
+  background: none; border: none; padding: 0; cursor: var(--cur-hand, pointer);
   outline: none;
   transition: color 0.2s ease;
 }
 .lbox-close:hover { color: var(--text); }
-/* Focus gets an outline rather than the hover treatment. The viewer hands
-   focus to this button the moment it opens, and borrowing the hover look for
-   that would have every plate open on a button that reads as pressed. */
+/* Focus gets an outline rather than the hover treatment. */
 html.nav-keys .lbox-close:focus { outline: 2px solid var(--accent); outline-offset: 4px; }
 .lbox-close-x {
   width: 42px; height: 42px; flex: none;
@@ -666,55 +1043,90 @@ html.nav-keys .lbox-close:focus { outline: 2px solid var(--accent); outline-offs
 /* ── Tablet + mobile (≤1024px) ── */
 @media (max-width: 1024px) {
   nav { padding: 18px 24px; }
-  :root { --nav-h: 123px; }
+  :root {
+    --nav-h: 123px;
+    --exp-gutter: 24px; --exp-filter-gap: 28px;
+  }
   .nav-links, .nav-social { display: none; }
   .hamburger { display: flex; }
-  .exp-masthead { padding: calc(var(--nav-h) + 40px) 24px 44px; }
-  .exp-set-head { padding: 12px 24px; }
-  /* Two even columns. The opener gives up its extra width and its extra row,
-     so it has to take the ratio back: with nothing left to span, there is
-     nothing else to tell it how tall to be. */
-  .exp-grid { grid-template-columns: 1fr 1fr; padding: 3px 24px 56px; }
-  .expcell { grid-column: span 1 !important; grid-row: span 1 !important; }
-  .expcell--tall { aspect-ratio: var(--ar, 3 / 4); }
-  .exp-closer { padding: 64px 24px 80px; }
+  .exp-filters { padding-bottom: 14px; }
+  /* Two columns. The spans are rescaled against this count rather than
+     overridden, so the pieces that run wide here are the same pieces that
+     run wide at twelve. */
+  .exp-grid { --cols: 2; padding: 40px var(--exp-gutter) 80px; }
+  section { padding: 72px 24px; }
+  .divider { margin: 0 24px; }
+  /* One column, and the portrait goes rather than stacking. Same call the home
+     page makes: on a phone the frame would be a full-width 4:5 plate between
+     the skills and the contact band, which is a long scroll past a picture
+     that is not work. */
+  #about { grid-template-columns: 1fr; }
+  .about-right { display: none; }
   footer { flex-direction: column; gap: 10px; text-align: center; padding: 20px; }
 
-  /* The two columns stack, so the viewer becomes a scrolling sheet rather
-     than a fixed frame: the plate first, the writing under it. */
-  /* Room at the foot for the arrows, which move down there once there is no
-     margin left at the sides to hold them. */
+  /* The two columns stack, so the viewer becomes a scrolling sheet: the plate
+     first, the writing under it, and room at the foot for the arrows, which go
+     down there within reach of a thumb. The plate keeps a fixed height here
+     too, so the words stay put. */
+  .lbox { --plate: min(58vh, calc((min(100vw, 688px) - 48px) * 1.3334)); }
   .lbox-sheet {
-    height: 100%; overflow-y: auto;
+    height: 100%; overflow: hidden auto;
     align-items: flex-start;
-    padding: 84px 24px 96px;
+    padding: 84px 24px 116px;
   }
-  .lbox-fig { grid-template-columns: 1fr; gap: 28px; max-width: 640px; }
-  .lbox-cap { max-width: none; }
-  .lbox-img, .lbox-vid { max-height: 58vh; margin: 0 auto; }
+  .lbox-fig { grid-template-columns: minmax(0, 1fr); gap: 30px; max-width: 640px; }
+  .lbox-cap { padding-top: 0; }
   .lbox-glow { filter: blur(52px) saturate(1.7); }
+  .lbox-title { font-size: min(88px, 15.7cqi); }
   .lbox-close { top: 20px; right: 20px; }
-  /* Bottom corners: still two fixed places, still the same two every time,
-     and now within reach of a thumb. The scrim is heavier here because the
-     sheet scrolls underneath them, and a line of the caption passing behind
-     should read as behind rather than as a collision. */
+  .lbox::after {
+    content: ''; position: absolute; z-index: 2; inset: auto 0 0; height: 104px; pointer-events: none;
+    background: linear-gradient(to top, #070707 62%, rgba(7,7,7,0));
+  }
   .lbox-nav { top: auto; bottom: 22px; transform: none; background: rgba(8,8,8,0.88); }
-  /* Centred so it rides down the gap between the two arrows as the sheet
-     scrolls, rather than sliding out from behind one of them. */
-  .lbox-count { text-align: center; }
   .lbox-nav[data-lb="prev"] { left: 20px; }
   .lbox-nav[data-lb="next"] { right: 20px; }
+  .lbox-count { bottom: 40px; }
+  /* Its corner is where Next goes; it comes back with the page. */
+  body:has(.lbox.is-open) #nibble-trigger { visibility: hidden; }
 }
 
+/* No sets beside it, so the name takes more of the row. */
+@media (max-width: 1160px) { :root { --name-w: 77%; --name-vw: calc((100vw - 2 * var(--exp-gutter)) * 0.77); } }
+@media (max-width: 760px) { :root { --name-w: 100%; --name-vw: calc(100vw - 2 * var(--exp-gutter)); } }
 /* ── Mobile only (≤640px) ── */
 @media (max-width: 640px) {
-  .exp-grid { grid-template-columns: 1fr; }
+  .exp-grid { --cols: 1; }
+  /* Seven chips will not sit on a phone in one row, and letting them wrap
+     makes the row three lines deep — a third of the screen spent on controls
+     before any work is visible. So the chips scroll sideways instead and the
+     row stays one line, which is also how it reads as "there is more of this
+     than fits".
+
+     The row has to reach the screen edge to do it. Inside the bar's 24px
+     gutter the scroll would stop short of it, and a strip that ends in dead
+     margin does not read as something you can push. The bar gives up its side
+     padding and the chips take it back as their own, which puts the first
+     chip on the gutter line, where the title starts, with the rest of the
+     strip free to run off the edge. */
+  .exp-filters { padding-left: 0; padding-right: 0; }
+  .exp-tags {
+    width: 100%;
+    padding: 0 24px;
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    /* The last chip fades out at the edge rather than being guillotined, so
+       the row reads as scrollable instead of broken. */
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
+  .exp-tags::-webkit-scrollbar { display: none; }
+  .exp-tag { flex: none; padding: 0 14px; }
   .lbox-sheet { padding: 76px 16px 96px; }
   .lbox-close-label { display: none; }
 }
 
 @media (hover: none) {
-  #cursor-dot, #cursor-ring { display: none !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -728,21 +1140,29 @@ html.nav-keys .lbox-close:focus { outline: 2px solid var(--accent); outline-offs
      leaves it snapping 45 degrees in one frame, which is the jolt this
      setting exists to avoid. */
   .expcell-arr { transform: none; }
-  .expcell img, .expcell video, .expcell-arr,
-  .exp-set-name::before, .cs-btn,
-  .lbox, .lbox-img, .lbox-vid, .lbox-glow,
-  .lbox-nav, .lbox-close, .lbox-close-x { transition: none; }
-  .exp-set-name::before { width: 28px; }
+  .expcell::after,
+  .expcell img, .expcell video, .expcell-arr, .exp-tag,
+  .exp-standfirst-link, .exp-standfirst-link .exp-arr,
+  .lbox, .lbox.is-open, .lbox-glow, .lbox-nav,
+  .lbox-close, .lbox-close-x { transition: none; }
   .lbox-close:hover .lbox-close-x { transform: none; }
 }
-</style>
-</head>
-<body>
 
-<div id="grain"></div>
+/* NIBBLE-LM's stylesheet is the next line below, outside this block. It is
+   shared with the home page rather than copied into it, because the assistant
+   is the same assistant on both and a second copy is a second thing to
+   remember to fix. It loads after this sheet, not from the head above it,
+   so the places it reaches back into the page — body.shiny remapping --accent,
+   and the push-layout padding-right on body — still land. */
+</style>
+<link rel="stylesheet" href="./css/nibble.css">
+<link rel="stylesheet" href="./css/cursor.css">
+<link rel="stylesheet" href="./css/effects.css">
+<link rel="stylesheet" href="./css/phone.css">
+</head>
+<body data-nibble-page="exploration">
+
 <div id="crt-lines"></div>
-<div id="cursor-dot"></div>
-<div id="cursor-ring"></div>
 
 <!-- NAV -->
 <nav id="mainnav">
@@ -759,7 +1179,10 @@ html.nav-keys .lbox-close:focus { outline: 2px solid var(--accent); outline-offs
          label still scrolls to the grid, because there the section is the
          only thing it could mean. -->
     <li><a href="/">Selected Work</a></li>
-    <li><a href="/exploration" aria-current="page">Exploration</a></li>
+    <!-- The address stays /exploration. The label is what was confusing, not
+         the URL, and a slug that is already out there is not worth breaking to
+         match a heading. -->
+    <li><a href="/exploration" aria-current="page">Design Archive</a></li>
     <li><a href="resume/Rafael-Sanchez-Resume.pdf" target="_blank" rel="noopener">Resume</a></li>
     <li><a href="/#contact">Contact</a></li>
   </ul>
@@ -804,7 +1227,7 @@ html.nav-keys .lbox-close:focus { outline: 2px solid var(--accent); outline-offs
     </svg>
   </button>
   <a href="/" class="mob-link">Selected Work</a>
-  <a href="/exploration" class="mob-link" aria-current="page">Exploration</a>
+  <a href="/exploration" class="mob-link" aria-current="page">Design Archive</a>
   <a href="resume/Rafael-Sanchez-Resume.pdf" class="mob-link" target="_blank" rel="noopener">Resume</a>
   <a href="/#contact" class="mob-link">Contact</a>
   <div class="mobile-menu-social">
@@ -820,20 +1243,101 @@ html.nav-keys .lbox-close:focus { outline: 2px solid var(--accent); outline-offs
   </div>
 </div>
 
-<!-- MASTHEAD -->
+<!-- MASTHEAD — the name, and two old sets showing the archive beside it. They
+     are hidden from readers because every piece is also a labelled button in
+     the grid below. See js/archive-tv.js. -->
 <header class="exp-masthead">
-  <h1 class="exp-title" id="exp-title"></h1>
-  <p class="exp-standfirst" id="exp-standfirst"></p>
+  <div class="exp-crt" id="exp-crt" aria-hidden="true"></div>
+  <div class="exp-copy">
+    <div class="exp-line">
+      <h1 class="exp-title" id="exp-title">DESIGN ARCHIVE</h1>
+    </div>
+    <p class="exp-standfirst reveal d1" id="exp-standfirst"></p>
+  </div>
+  <div class="exp-tv" id="exp-tv" aria-hidden="true">
+    <canvas></canvas>
+    <div class="exp-slot"></div>
+    <div class="exp-tip"><div class="exp-tip-set"></div><div class="exp-tip-name"></div></div>
+  </div>
 </header>
 
-<!-- SETS — rendered from window.EXPLORATION -->
-<main id="exp-sets"></main>
+<!-- FILTER BAR
+     Outside the masthead and directly on <body>, because a sticky element
+     only holds for as long as its own parent is still on screen and the
+     masthead ends a few pixels under this. See .exp-filters in the sheet. -->
+<div class="exp-filters reveal d2">
+  <div class="exp-tags" id="exp-tags" role="group" aria-label="Filter the archive by tag"></div>
+  <!-- Visually hidden. The live region a filter press announces; see
+       .exp-count. -->
+  <span class="exp-count" id="exp-count" aria-live="polite"></span>
+</div>
 
-<section class="exp-closer">
-  <p>The full case studies live on the home page.</p>
-  <!-- The variation selector keeps the arrow as a glyph. Without it iOS and
-       some Android builds promote U+2197 to a colour emoji. -->
-  <a href="/" class="cs-btn">View Selected Work<span class="cs-btn-arrow" aria-hidden="true">&#8599;&#xFE0E;</span></a>
+<!-- THE GRID — rendered from window.EXPLORATION. -->
+<main class="exp-grid" id="exp-grid"></main>
+
+<!-- The closer that used to stand here ("The full case studies live on the
+     home page" + a VIEW SELECTED WORK button) is gone. The standfirst now
+     says the same thing in the same words at the top of the page, and two
+     routes to one place, labelled alike, is one route too many. -->
+
+<div class="divider"></div>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="about-left">
+    <div class="section-label">About</div>
+    <h2 class="section-title reveal">WHO<br>I AM</h2>
+    <p class="about-body reveal">
+      Hi, I'm Rafael: a designer driven by curiosity and the excitement of building things that connect people and ideas. I've lived in places like Mexico and the United States, and those experiences shaped the way I see design: as a tool to bridge cultures, perspectives, and technology.<br><br>
+      I work across UX, visual design, and experimentation, always looking for ways to turn complex ideas into intuitive and engaging experiences. I'm the kind of person who enjoys exploring bold ideas, collaborating with others, and pushing projects further than expected.
+    </p>
+    <div class="skills reveal">
+      <span class="stag-label">Skills</span>
+      <span class="stag">UX Research</span>
+      <span class="stag">Interaction Design</span>
+      <span class="stag">Usability Testing</span>
+      <span class="stag">Visual Identity</span>
+      <span class="stag">Typography</span>
+      <span class="stag">Character Design</span>
+      <span class="stag">Accessibility</span>
+      <span class="stag">Photography</span>
+      <span class="stag-gap"></span>
+      <span class="stag-label">Tools</span>
+      <span class="stag">Figma</span>
+      <span class="stag">Framer</span>
+      <span class="stag">Notion</span>
+      <span class="stag">Adobe CC</span>
+      <span class="stag">Blender</span>
+      <span class="stag">Procreate</span>
+      <span class="stag">Unreal</span>
+      <span class="stag">Autodesk</span>
+      <span class="stag">Miro</span>
+      <span class="stag">JavaScript</span>
+      <span class="stag">Python</span>
+      <span class="stag">HTML / CSS</span>
+      <span class="stag">Claude Code</span>
+    </div>
+  </div>
+  <div class="about-right reveal">
+    <div class="about-frame">
+      <img src="images/img_06.jpg" alt="Rafael C. Sanchez" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;display:block;">
+    </div>
+    <div class="about-corner"></div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="section-label centered" style="justify-content:center;">Get in touch</div>
+  <h2 class="contact-title glitch reveal">LET'S WORK<br>TOGETHER</h2>
+  <a href="#" class="contact-email reveal" data-mailto data-mailto-text></a>
+  <div class="contact-socials reveal">
+    <a href="https://github.com/" class="csoc" target="_blank" rel="noopener noreferrer">GitHub</a>
+    <a href="https://www.linkedin.com/in/rafael-carbajal-956485285" class="csoc" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+    <a href="https://www.instagram.com/ren_azarias?igsh=NTc4MTIwNjQ2YQ%3D%3D&utm_source=qr" class="csoc" target="_blank" rel="noopener noreferrer">Instagram</a>
+  </div>
 </section>
 
 <footer>
@@ -842,7 +1346,7 @@ html.nav-keys .lbox-close:focus { outline: 2px solid var(--accent); outline-offs
 </footer>
 
 <!-- Lightbox -->
-<div class="lbox" id="lbox" role="dialog" aria-modal="true" aria-label="Image viewer" hidden>
+<div class="lbox" id="lbox" role="dialog" aria-modal="true" aria-label="Archive viewer" tabindex="-1" hidden>
   <button type="button" class="lbox-close" data-lb="close">
     <span class="lbox-close-x" aria-hidden="true">
       <svg viewBox="0 0 12 12" fill="none">
@@ -854,31 +1358,31 @@ html.nav-keys .lbox-close:focus { outline: 2px solid var(--accent); outline-offs
 
   <div class="lbox-sheet">
   <figure class="lbox-fig">
-    <div class="lbox-media">
+    <div class="lbox-stage"><div class="lbox-media">
       <!-- The blurred copy behind the plate. Decorative, and never the thing a
            screen reader describes: the real <img> below carries the alt. -->
-      <img class="lbox-glow" id="lbox-glow" alt="" aria-hidden="true">
-      <img class="lbox-img" id="lbox-img" alt="">
-      <video class="lbox-vid" id="lbox-vid" controls loop muted playsinline preload="none" hidden></video>
-    </div>
-    <figcaption class="lbox-cap">
-      <span class="lbox-set" id="lbox-set"></span>
-      <h2 class="lbox-title" id="lbox-title"></h2>
-      <p class="lbox-desc" id="lbox-desc"></p>
-      <span class="lbox-count" id="lbox-count"></span>
+      <img class="lbox-glow" alt="" aria-hidden="true">
+      <img class="lbox-img" alt="">
+      <video class="lbox-vid" controls loop muted playsinline preload="none" hidden></video>
+    </div></div>
+    <figcaption class="lbox-cap" aria-live="polite">
+      <span class="lbox-set section-label"></span>
+      <h2 class="lbox-title"><span id="lbox-title"></span></h2>
+      <p class="lbox-desc"></p>
+      <p class="lbox-credit"></p>
     </figcaption>
   </figure>
   </div>
 
-  <!-- The arrows live outside the figure, parked against the edges of the
-       screen. They are fixed furniture, not part of the caption, so they hold
-       one position no matter how long the writing runs. -->
+  <!-- Outside the figure, parked against the edges of the screen: they hold
+       one position whatever is showing. -->
   <button type="button" class="lbox-nav" data-lb="prev" aria-label="Previous">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 4.6 8 12l7.4 7.4 1.4-1.4L10.8 12l6-6z"/></svg>
   </button>
   <button type="button" class="lbox-nav" data-lb="next" aria-label="Next">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 4.6 16 12l-7.4 7.4-1.4-1.4 6-6-6-6z"/></svg>
   </button>
+  <div class="lbox-count" aria-hidden="true"></div>
 </div>
 
 <script>
@@ -920,7 +1424,12 @@ html.nav-keys .lbox-close:focus { outline: 2px solid var(--accent); outline-offs
    points at clean addresses — /, /#works, /#contact — and Vercel rewrites them.
    Opened straight off the disk there is no site root for those to resolve
    against, so they become real relative paths instead.
+
+   Published as a function as well as run over the markup, because RENDER
+   builds a link of its own further down and it needs the same treatment. Off
+   file:// it is the identity, so the caller never has to ask which it is.
 ═══════════════════════════════ */
+window.siteHref = function (href) { return href; };
 if (location.protocol === 'file:') (function () {
   function rel(href) {
     if (!href || href.charAt(0) !== '/') return href;
@@ -931,6 +1440,7 @@ if (location.protocol === 'file:') (function () {
     else if (p.indexOf('.') === -1) p += '.html';
     return p + hash;
   }
+  window.siteHref = rel;
   document.querySelectorAll('a[href^="/"]').forEach(function (a) {
     a.setAttribute('href', rel(a.getAttribute('href')));
   });
@@ -945,99 +1455,447 @@ if (location.protocol === 'file:') (function () {
   var data = window.EXPLORATION;
   if (!data) return;
 
-  document.getElementById('exp-title').textContent = data.title;
-  document.getElementById('exp-standfirst').textContent = data.standfirst;
-  document.title = 'Design Exploration \u2014 Rafael C. Sanchez';
+  /* One span per word. The space between them is a real one, so it still
+     reads, copies and announces as two words. */
+  (function () {
+    var h1 = document.getElementById('exp-title');
+    h1.textContent = '';
+    data.title.split(' ').forEach(function (word, i) {
+      if (i) h1.appendChild(document.createTextNode(' '));
+      var span = document.createElement('span');
+      span.textContent = word;
+      h1.appendChild(span);
+    });
+  })();
+  document.title = 'Design Archive \u2014 Rafael C. Sanchez';
 
-  var host = document.getElementById('exp-sets');
+  /* ── The standfirst ──
+     Assembled rather than assigned, because a link back to the case studies
+     follows the line. Text nodes and a real <a>, not innerHTML: the data file
+     is a list of work, and nothing in it should be able to become markup.
 
-  data.sets.forEach(function (set) {
-    var sec = document.createElement('section');
-    sec.className = 'exp-set';
-    sec.id = set.id;
-
-    var head = document.createElement('div');
-    head.className = 'exp-set-head';
-    var name = document.createElement('h2');
-    name.className = 'exp-set-name';
-    name.textContent = set.name;
-    var count = document.createElement('span');
-    count.className = 'exp-set-count';
-    count.textContent = set.items.length + (set.items.length === 1 ? ' piece' : ' pieces');
-    head.appendChild(name);
-    head.appendChild(count);
-
-    var grid = document.createElement('div');
-    grid.className = 'exp-grid';
-    /* The shape of the work in this set. Set once here and inherited by every
-       cell under it, so a set of square collages and a set of 3:4 photographs
-       each get boxes that fit, and the rows inside one set still line up. */
-    if (set.ratio) grid.style.setProperty('--ar', set.ratio);
-
-    set.items.forEach(function (it, i) {
-      var cell = document.createElement('button');
-      cell.type = 'button';
-      cell.className = 'expcell';
-      cell.style.setProperty('--i', i % 3);
-      if (it.span) cell.style.gridColumn = 'span ' + it.span;
-      if (it.rows > 1) {
-        cell.style.gridRow = 'span ' + it.rows;
-        cell.classList.add('expcell--tall');
-      }
-      /* One piece in the set shot in a different shape to the rest. It gets
-         its own box rather than being trimmed into the set's. Rows are auto,
-         so a taller cell just makes its row taller and the opener beside it
-         grows to match. Only worth doing where a piece would otherwise lose
-         a real part of itself. */
-      if (it.ratio) cell.style.aspectRatio = it.ratio;
-
-      var label = it.title ? it.title + '. ' + it.alt : it.alt;
-      cell.setAttribute('aria-label', 'View larger: ' + label);
-      cell.setAttribute('data-lb-set', set.name);
-      cell.setAttribute('data-lb-title', it.title || '');
-      /* The written note when there is one, otherwise the alt text, which is
-         already an accurate account of what is in the frame. */
-      cell.setAttribute('data-lb-desc', it.desc || it.alt || '');
-      cell.setAttribute('data-lb-alt', it.alt || '');
-
-      if (it.vid) {
-        cell.setAttribute('data-lb-vid', it.vid);
-        cell.setAttribute('data-lb-poster', it.poster || '');
-        var v = document.createElement('video');
-        v.src = it.vid;
-        if (it.poster) v.poster = it.poster;
-        v.muted = true; v.loop = true; v.playsInline = true;
-        v.autoplay = true; v.preload = 'metadata';
-        v.setAttribute('aria-hidden', 'true');
-        cell.appendChild(v);
-      } else {
-        cell.setAttribute('data-lb-src', it.src);
-        var img = document.createElement('img');
-        img.src = it.src;
-        img.alt = '';
-        img.loading = 'lazy';
-        img.decoding = 'async';
-        cell.appendChild(img);
-      }
-
-      /* The cards' corner arrow. Decoration on top of a cell that is already
-         a button with its own label, so it is hidden from the reader rather
-         than announced as a second thing to press. The variation selector
-         holds U+2197 to its text glyph; without it iOS renders a colour
-         emoji. */
+     It is the page's only route back to the case studies — the closer that
+     used to sit at the foot of the sheet said the same thing with the same
+     words, and two of those is one too many. */
+  (function () {
+    var host = document.getElementById('exp-standfirst');
+    var line = document.createElement('span');
+    line.className = 'exp-tagline';
+    line.textContent = data.standfirst || '';
+    host.appendChild(line);
+    if (data.standfirstLink) {
+      var a = document.createElement('a');
+      a.className = 'exp-standfirst-link';
+      a.href = window.siteHref(data.standfirstLinkHref || '/#works');
+      /* The arrow is held against the last word by keeping the two in one
+         unbroken run. A hard space alone does not do it: the arrow is an
+         inline-block, and a line may break in front of one of those whatever
+         stands before it. The variation selector keeps it a typographic arrow
+         rather than letting a platform promote it to a colour emoji. */
+      var cut = data.standfirstLink.lastIndexOf(' ') + 1;
+      a.appendChild(document.createTextNode(data.standfirstLink.slice(0, cut)));
+      var tail = document.createElement('span');
+      tail.style.whiteSpace = 'nowrap';
+      tail.appendChild(document.createTextNode(data.standfirstLink.slice(cut) + '\u00A0'));
       var arr = document.createElement('span');
-      arr.className = 'expcell-arr';
+      arr.className = 'exp-arr';
       arr.setAttribute('aria-hidden', 'true');
       arr.textContent = '\u2197\uFE0E';
-      cell.appendChild(arr);
+      tail.appendChild(arr);
+      a.appendChild(tail);
+      host.appendChild(a);
+      host.appendChild(document.createTextNode(data.standfirstTail || ''));
+    }
+  })();
 
-      grid.appendChild(cell);
+  /* ── Fitting the title ──
+     The letters are measured, not their boxes: every glyph carries a sliver of
+     space either side of it, and at this size that sliver stands the D
+     in from the text below it. So the size is solved from the ink and the bearing is pulled back out.
+     Not before the display face has landed: until then the sheet's own figure is
+     right and the stand-in's would not be. Again on resize. */
+  (function () {
+    var host = document.querySelector('.exp-line'), copy = host && host.parentNode;
+    var h1 = document.getElementById('exp-title');
+    var words = h1.querySelectorAll('span');
+    var g = document.createElement('canvas').getContext('2d');
+    if (!host || !g) return;
+    var TRACK = -0.01;   /* .exp-title's letter-spacing */
+    function ink(text) {
+      var m = g.measureText(text);
+      var lead = -m.actualBoundingBoxLeft / 1000;
+      return { lead: lead, adv: m.width / 1000 + TRACK * text.length,
+               right: m.actualBoundingBoxRight / 1000 + TRACK * (text.length - 1) };
+    }
+    function fit() {
+      var W = host.clientWidth;
+      if (!W) return;
+      var cs = getComputedStyle(h1);
+      g.font = cs.fontStyle + ' ' + cs.fontWeight + ' 1000px ' + cs.fontFamily;
+      var x = 0, lead = 0, right = 0;
+      var space = g.measureText(' ').width / 1000 + TRACK;
+      words.forEach(function (w, i) {
+        var m = ink(w.textContent);
+        if (!i) lead = m.lead;
+        right = x + m.right;
+        x += m.adv + space;
+      });
+      var size = W / (right - lead);
+      copy.style.setProperty('--title-fs', size.toFixed(2) + 'px');   /* the line under it is sized off this */
+      h1.style.setProperty('--title-nudge', (-lead * size).toFixed(2) + 'px');
+    }
+    function watch() {
+      fit();
+      if (!('ResizeObserver' in window)) return;
+      var lastW = host.clientWidth;
+      new ResizeObserver(function () {
+        var w = host.clientWidth;
+        if (w === lastW) return;
+        lastW = w;
+        fit();
+      }).observe(host);
+    }
+    if (document.fonts && document.fonts.load) document.fonts.load('italic 700 100px "dharma-gothic-e"').then(watch, watch);
+    else watch();
+  })();
+
+  var grid = document.getElementById('exp-grid');
+  var tagHost = document.getElementById('exp-tags');
+  var countEl = document.getElementById('exp-count');
+  var items = data.items || [];
+  var tags = data.tags || [];
+
+  /* ── Cells ── */
+  items.forEach(function (it, i) {
+    var cell = document.createElement('button');
+    cell.type = 'button';
+    cell.className = 'expcell' + (it.featured ? ' expcell--feat' : '');
+    /* --i, the cell's step in its row's reveal, is set by layout() instead:
+       it is a column position, and nothing here knows yet which column this
+       piece lands in. */
+    if (it.ratio) cell.style.setProperty('--ar', it.ratio);
+    if (it.whole) { cell.classList.add('expcell--whole'); cell.style.background = it.whole; }
+    cell.dataset.tags = (it.tags || []).join(' ');
+
+    var label = it.title ? it.title + '. ' + it.alt : it.alt;
+    cell.setAttribute('aria-label', 'View larger: ' + (it.label ? it.label + '. ' : '') + label);
+    /* The piece's tags, named rather than coded, for the line the viewer sets
+       above the title when the piece is open. */
+    cell.setAttribute('data-lb-set', (it.tags || []).map(function (id) {
+      var t = tags.filter(function (x) { return x.id === id; })[0];
+      return t ? t.name : id;
+    }).join(' / '));
+    cell.setAttribute('data-lb-title', it.title || '');
+    /* The written note when there is one, otherwise the alt text, which is
+       already an accurate account of what is in the frame. */
+    cell.setAttribute('data-lb-desc', it.desc || it.alt || '');
+    cell.setAttribute('data-lb-credit', it.credit || '');
+    cell.setAttribute('data-lb-alt', it.alt || '');
+    cell.setAttribute('data-lb-pos', it.cardPos || 'center');
+
+    if (it.vid) {
+      cell.setAttribute('data-lb-vid', it.fullVid || it.vid);
+      cell.setAttribute('data-lb-poster', it.fullPoster || it.poster || '');
+      var v = document.createElement('video');
+      v.src = it.vid;
+      if (it.poster) v.poster = it.poster;
+      v.muted = true; v.loop = true; v.playsInline = true;
+      v.autoplay = true; v.preload = 'metadata';
+      v.setAttribute('aria-hidden', 'true');
+      cell.appendChild(v);
+    } else {
+      cell.setAttribute('data-lb-src', it.src);
+      var img = document.createElement('img');
+      img.src = it.src;
+      img.alt = '';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      cell.appendChild(img);
+    }
+
+    /* The cards' corner arrow. Decoration on top of a cell that is already
+       a button with its own label, so it is hidden from the reader rather
+       than announced as a second thing to press. The variation selector
+       holds U+2197 to its text glyph; without it iOS renders a colour
+       emoji. */
+    var arr = document.createElement('span');
+    arr.className = 'expcell-arr';
+    arr.setAttribute('aria-hidden', 'true');
+    arr.textContent = '\u2197\uFE0E';
+    cell.appendChild(arr);
+
+    if (it.label) {
+      var flag = document.createElement('span');
+      flag.className = 'expcell-flag';
+      flag.setAttribute('aria-hidden', 'true');   /* said in the cell's own label */
+      flag.textContent = it.label;
+      cell.appendChild(flag);
+    }
+
+    grid.appendChild(cell);
+  });
+
+  var cells = Array.prototype.slice.call(grid.children);
+
+  /* ── Laying out the sheet ──
+     This used to hand every cell a width from the data and a height from its
+     own ratio and let `grid-auto-flow: dense` sort out the packing. Dense can
+     only drop a later cell into a hole it actually fits in, and with two
+     plates of different ratios above a stream of squares and 3:4 frames there
+     was never a cell the right shape for the hole, so the sheet shipped with a
+     334x280 void in the middle of it and the Arduino video starting a column
+     in from an edge everything above and below it was flush to.
+
+     So nothing flows any more. The pieces are grouped into bands whose widths
+     sum to the full column count exactly, and every cell is given explicit
+     start lines on both axes. A hole is not something to pack around at that
+     point, it is structurally unreachable.
+
+     The freedom to do this comes from `object-fit: cover` on every picture in
+     here: the ratio in the data chooses the shape of the box, not the crop of
+     the image, which is cut to whatever box it lands in either way. So the box
+     shapes are free to be whatever makes a row close.
+
+     Heights stay arithmetic — a known number of equal columns inside a known
+     content box — rather than a read of offsetHeight, which would be fifteen
+     forced reflows a resize. */
+  /* GAP duplicates --exp-hang, which the CSS also sets. The two have to agree
+     to the pixel or the bands stop closing flat; change one, change the other.
+     ROW is the 4px row track .exp-grid.is-masonry declares. */
+  var ROW = 4, GAP = 3, BASE = 12, UNIT = ROW + GAP;
+
+  /* What a piece wants to stand at a given pixel width. */
+  function natural(it, w) {
+    var r = (it.ratio || '3 / 4').split('/');
+    return w / (parseFloat(r[0]) / parseFloat(r[1]));
+  }
+  /* Row tracks are 4px under a GAP-px gutter, so a cell spanning n of them
+     stands UNIT*n - GAP tall, and the span that best reaches a height h is the
+     inverse. */
+  function rowsFor(h) { return Math.max(1, Math.round((h + GAP) / UNIT)); }
+
+  /* ── The band plan ──
+     Each featured plate claims the next four ordinary pieces as the mates that
+     stack beside it; whatever ordinary work is left once the plates are served
+     runs as plain rows underneath. Written against the data's own order rather
+     than hard-coded indices, so adding a piece still only means adding a line
+     to js/exploration-data.js.
+
+     A plate with fewer than four pieces left to pair with is not a band, so it
+     falls back to a full-width row — the one case that cannot leave a hole. */
+  var bands = (function () {
+    var feats = [], ords = [], out = [], oi = 0;
+    items.forEach(function (it, i) { (it.featured ? feats : ords).push(i); });
+    feats.forEach(function (f) {
+      if (ords.length - oi >= 4) { out.push({ plate: f, mates: ords.slice(oi, oi + 4) }); oi += 4; }
+      else out.push({ full: f });
+    });
+    var rest = ords.slice(oi);
+    if (rest.length) out.push({ rows: rest });
+    return out;
+  })();
+
+  function layout() {
+    var cs = getComputedStyle(grid);
+    var cols = parseInt(cs.getPropertyValue('--cols'), 10) || BASE;
+    var inner = grid.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    if (!inner) return;
+    var colW = (inner - GAP * (cols - 1)) / cols;
+    /* A band needs a half and two quarters of the column count to be whole
+       numbers. Twelve is; the two and the one the breakpoints drop to are not,
+       and below four columns there is no room for a plate with company beside
+       it anyway, so those lay out as flat rows. */
+    var banded = cols >= 4 && cols % 4 === 0;
+    var row = 1, side = 0;
+
+    function w(span) { return span * colW + GAP * (span - 1); }
+    function place(i, col, span, rowStart, rowSpan, stagger) {
+      var c = cells[i];
+      c.style.gridColumn = col + ' / span ' + span;
+      c.style.gridRow = rowStart + ' / span ' + rowSpan;
+      /* Which step of the row's reveal this cell is on. Derived from where it
+         ended up rather than from its index in the data, so the stagger runs
+         left to right across what is actually on screen. */
+      c.style.setProperty('--i', stagger);
+    }
+
+    /* How many pieces the next row takes. Three and five both make a row of
+       three, which leaves a clean pair behind instead of stranding one piece
+       on a line of its own. */
+    function chunkOf(r) {
+      if (!banded) return Math.min(cols, r);
+      if (r <= 3) return r;
+      if (r === 5) return 3;
+      return 4;
+    }
+    /* How that row divides the columns. Every option closes on the full width
+       exactly — 3+3+3+3, 3+6+3, 6+6, 12 — which is the whole point. */
+    function spansFor(n) {
+      /* One column each, except for a piece left on its own at the end of the
+         stream — on a tablet that is a cell in column one and a column of dead
+         page beside it, so it takes the width instead. */
+      if (!banded) return n === 1 ? [cols] : [1, 1];
+      if (n === 1) return [cols];
+      if (n === 2) return [cols / 2, cols / 2];
+      if (n === 3) return [cols / 4, cols / 2, cols / 4];
+      return [cols / 4, cols / 4, cols / 4, cols / 4];
+    }
+
+    function runRows(list) {
+      var k = 0;
+      while (k < list.length) {
+        var n = chunkOf(list.length - k);
+        var group = list.slice(k, k + n);
+        var spans = spansFor(n);
+        /* One height for the row: the mean of what its members want at the
+           widths they were handed. A row of squares comes out shorter than a
+           row of 3:4 frames, which is where the vertical rhythm comes from,
+           and every member still lands on the same closing line. */
+        var want = 0;
+        group.forEach(function (i, j) { want += natural(items[i], w(spans[j])); });
+        var rows = rowsFor(want / n);
+        var col = 1;
+        group.forEach(function (i, j) { place(i, col, spans[j], row, rows, j); col += spans[j]; });
+        row += rows;
+        k += n;
+      }
+    }
+
+    function fullRow(i) {
+      var rows = rowsFor(natural(items[i], w(cols)));
+      place(i, 1, cols, row, rows, 0);
+      row += rows;
+    }
+
+    bands.forEach(function (b) {
+      if (b.rows) { runRows(b.rows); return; }
+      if (b.full !== undefined) { fullRow(b.full); return; }
+      if (!banded) { fullRow(b.plate); runRows(b.mates); return; }
+
+      /* The band itself: a plate half the sheet wide, four mates stacked two
+         by two beside it. The plate is forced to exactly twice a mate's row
+         span, which makes both sides 14Nc - 3 px tall to the pixel, so the
+         band closes flat rather than leaving a step for the next row to flow
+         around. The plate's own ratio sets that figure, so it keeps its shape
+         and the mates take theirs from it. */
+      var plateSpan = cols / 2, mateSpan = cols / 4;
+      var mateRows = rowsFor((natural(items[b.plate], w(plateSpan)) - GAP) / 2);
+      var plateCol = side ? 1 + plateSpan : 1;
+      var mateCol  = side ? 1 : 1 + plateSpan;
+      place(b.plate, plateCol, plateSpan, row, mateRows * 2, side ? 2 : 0);
+      b.mates.forEach(function (i, j) {
+        place(i, mateCol + (j % 2) * mateSpan, mateSpan,
+              row + (j > 1 ? mateRows : 0), mateRows,
+              (side ? 0 : 1) + (j % 2));
+      });
+      row += mateRows * 2;
+      /* The second plate takes the other side, so two bands read as one
+         composition rather than as a template run twice. */
+      side ^= 1;
     });
 
-    sec.appendChild(head);
-    sec.appendChild(grid);
-    host.appendChild(sec);
+    grid.classList.add('is-masonry');
+  }
+  layout();
+
+  /* ── When to run it again ──
+     Every height in here is derived from the grid's own inner width, so the
+     thing to watch is that width and not the window. They are not the same
+     event: opening NIBBLE-LM pushes the body over by 420px, which narrows the
+     grid by a third without the window changing size at all, and a resize
+     listener sleeps straight through it. The spans then stay sized for the old
+     width and every cell stands a couple of hundred pixels too tall, so each
+     image letterboxes inside its own frame.
+
+     A ResizeObserver on the grid catches that, a window resize, and a
+     scrollbar arriving through one mechanism, which is one fewer thing to keep
+     in step than three listeners would be.
+
+     Guarded on width, because layout() sets row spans and so changes the
+     grid's height, which the observer would report back as another change.
+     Width is the only input the arithmetic actually reads, so ignoring
+     height-only reports ends the loop without needing to debounce it. */
+  var lastW = 0;
+  new ResizeObserver(function () {
+    var w = grid.clientWidth;
+    if (w === lastW) return;
+    lastW = w;
+    layout();
+  }).observe(grid);
+
+  /* The columns are declared in px-free terms but the ratios are not, so a
+     late webfont can move the arithmetic without moving the width the observer
+     watches. One more pass after load costs nothing and settles it. */
+  addEventListener('load', layout);
+
+  /* ── Filter ──
+     Dimming rather than hiding, and so nothing here touches the layout: the
+     sheet you are looking at stays the sheet you are looking at, the cells
+     keep their decoded images and the reveal they have already earned, and
+     the piece under your cursor does not move out from under it.
+
+     Disabling the misses is what does the work. It takes them out of the tab
+     order and off the pointer in one attribute, and the CSS hangs the scrim
+     on :disabled, so there is one source of truth for "this one is out"
+     rather than a class and a behaviour to keep in step.
+
+     The selection is a set, not a single id, and the chips toggle: pressing
+     Design and then Illustration shows both, rather than Illustration
+     replacing Design. Union and not intersection, because a piece carries
+     several tags and an intersecting filter on a fifteen-item archive mostly
+     returns nothing — two presses and you are looking at an empty sheet. Union
+     means every press can only ever add work to the page, which is the right
+     direction for a browse control.
+
+     "All" is not stored. It is the empty set, read back out: nothing selected
+     is the same thing as everything shown, so there is one piece of state to
+     keep rather than a flag that has to agree with a list. That also gives the
+     exits for free — pressing All clears the set, and turning off the last lit
+     tag lands in the same place rather than on an empty grid. */
+  var buttons = [];
+  var picked = [];
+
+  function apply() {
+    var shown = 0;
+    cells.forEach(function (cell) {
+      var hit = !picked.length || cell.dataset.tags.split(' ').some(function (t) {
+        return picked.indexOf(t) > -1;
+      });
+      cell.disabled = !hit;
+      if (hit) shown++;
+    });
+    buttons.forEach(function (b) {
+      var on = b.dataset.tag === 'all' ? !picked.length
+                                       : picked.indexOf(b.dataset.tag) > -1;
+      b.setAttribute('aria-pressed', String(on));
+    });
+    countEl.textContent = shown + (shown === 1 ? ' piece' : ' pieces');
+    /* The letters of the title hold whatever this leaves. */
+    document.dispatchEvent(new CustomEvent('archive:filter', { detail: { tags: picked.slice() } }));
+  }
+
+  function toggle(id) {
+    if (id === 'all') { picked = []; }
+    else {
+      var at = picked.indexOf(id);
+      if (at > -1) picked.splice(at, 1); else picked.push(id);
+    }
+    apply();
+  }
+
+  [{ id: 'all', name: 'All' }].concat(tags).forEach(function (t) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'exp-tag';
+    b.dataset.tag = t.id;
+    b.textContent = t.name;
+    b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', function () { toggle(t.id); });
+    tagHost.appendChild(b);
+    buttons.push(b);
   });
+
+  apply();
 })();
 
 /* ═══════════════════════════════
@@ -1058,184 +1916,13 @@ if (location.protocol === 'file:') (function () {
       e.target.classList.add('on');
       obs.unobserve(e.target);
     });
-  }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
+  /* The home page's figure, so a piece of work crosses into view here at the
+     same point a project card does there. Ten percent of a cell rather than
+     the first pixel of one, which on a plate nearly nine hundred pixels tall
+     is still only ninety — it arrives early, it just stops arriving while it
+     is technically offscreen. */
+  }, { threshold: 0.1 });
   cells.forEach(function (c) { obs.observe(c); });
-})();
-
-/* ═══════════════════════════════
-   CURRENT SET
-   Marks whichever set owns the band just under the nav. Drives the accent
-   rule in that set's sticky header, so three identical headers still say
-   which one you are inside.
-═══════════════════════════════ */
-(function () {
-  var sets = Array.prototype.slice.call(document.querySelectorAll('.exp-set'));
-  if (!sets.length || !('IntersectionObserver' in window)) return;
-
-  var obs = new IntersectionObserver(function (entries) {
-    entries.forEach(function (e) {
-      e.target.classList.toggle('is-current', e.isIntersecting);
-    });
-  }, {
-    /* A 1px-tall band sitting directly below the nav. Whatever crosses it is
-       what the sticky header is currently labelling. */
-    rootMargin: '-' + (document.getElementById('mainnav').offsetHeight + 1) + 'px 0px -100% 0px',
-    threshold: 0
-  });
-  sets.forEach(function (s) { obs.observe(s); });
-})();
-
-/* ═══════════════════════════════
-   LIGHTBOX
-   Prev/next cycle within the set that was clicked, so the three sets stay
-   three separate runs.
-═══════════════════════════════ */
-(function () {
-  var lbox = document.getElementById('lbox');
-  if (!lbox) return;
-  var lbImg   = document.getElementById('lbox-img');
-  var lbVid   = document.getElementById('lbox-vid');
-  var lbGlow  = document.getElementById('lbox-glow');
-  var lbSet   = document.getElementById('lbox-set');
-  var lbTitle = document.getElementById('lbox-title');
-  var lbDesc  = document.getElementById('lbox-desc');
-  var lbCount = document.getElementById('lbox-count');
-  var prevBtn = lbox.querySelector('[data-lb="prev"]');
-  var nextBtn = lbox.querySelector('[data-lb="next"]');
-  var group = [];
-  var index = 0;
-  var lastFocus = null;
-  /* close() tears the media down on a timer so the fade has something to fade.
-     Reopening inside that window has to cancel it, or the teardown lands on
-     the plate that just arrived. */
-  var teardown = 0;
-  /* Every swap takes a number. Files arrive whenever the network feels like
-     it, so a picture that finishes downloading after you have already moved on
-     belongs to an older number and gets dropped. Without this the plate from
-     one piece lands under the title of the next, and the glow behind it comes
-     from a third: two images stacked on each other, which is exactly what it
-     looked like. */
-  var gen = 0;
-
-  function pad(n) { return n < 10 ? '0' + n : '' + n; }
-
-  /* Hold the swap until the file is decoded, then drop it if the viewer has
-     moved on in the meantime. Setting src any earlier paints a half-built
-     picture; not checking afterwards paints the wrong one. */
-  function swap(node, src, mine) {
-    if (!src) { node.removeAttribute('src'); return; }
-    var file = new Image();
-    file.onload = file.onerror = function () {
-      if (mine !== gen) return;
-      node.src = src;
-      node.classList.add('is-ready');
-    };
-    file.src = src;
-    if (file.complete) file.onload();
-  }
-
-  function show(i) {
-    if (!group.length) return;
-    index = (i + group.length) % group.length;
-    var el = group[index];
-    var mine = ++gen;
-    var vid = el.getAttribute('data-lb-vid');
-    /* only ever one of the two is live, so clearing the other keeps it from
-       holding on to a decoded frame or a paused download */
-    lbVid.pause();
-    lbVid.classList.remove('is-ready');
-    lbImg.classList.remove('is-ready');
-    lbGlow.classList.remove('is-ready');
-    lbVid.hidden = !vid;
-    lbImg.hidden = !!vid;
-
-    /* Whatever is on screen is also what lights the backdrop: the plate for a
-       photograph, the poster frame for a clip. */
-    var glowSrc = vid ? el.getAttribute('data-lb-poster') : el.getAttribute('data-lb-src');
-
-    if (vid) {
-      lbImg.removeAttribute('src');
-      lbVid.poster = el.getAttribute('data-lb-poster') || '';
-      lbVid.src = vid;
-      lbVid.classList.add('is-ready');
-      lbVid.play().catch(function () {});
-    } else {
-      lbVid.removeAttribute('src');
-      lbVid.load();
-      lbImg.alt = el.getAttribute('data-lb-alt') || '';
-      swap(lbImg, el.getAttribute('data-lb-src'), mine);
-    }
-
-    /* The glow is faded in on the same number as the plate, so the two can
-       never end up showing different pieces. */
-    swap(lbGlow, glowSrc, mine);
-
-    lbSet.textContent   = el.getAttribute('data-lb-set') || '';
-    lbTitle.textContent = el.getAttribute('data-lb-title') || '';
-    lbDesc.textContent  = el.getAttribute('data-lb-desc') || '';
-    lbCount.textContent = group.length > 1 ? pad(index + 1) + ' / ' + pad(group.length) : '';
-    var single = group.length < 2;
-    prevBtn.disabled = single;
-    nextBtn.disabled = single;
-  }
-
-  function open(el) {
-    clearTimeout(teardown);
-    var grid = el.closest('.exp-grid');
-    group = grid ? Array.prototype.slice.call(grid.querySelectorAll('.expcell')) : [el];
-    lastFocus = el;
-    lbox.hidden = false;
-    /* next frame so the transition runs instead of snapping */
-    requestAnimationFrame(function () { lbox.classList.add('is-open'); });
-    document.body.style.overflow = 'hidden';
-    show(group.indexOf(el));
-    lbox.querySelector('.lbox-close').focus();
-  }
-
-  function close() {
-    if (lbox.hidden) return;
-    lbox.classList.remove('is-open');
-    /* Retires anything still downloading, so a late arrival cannot put a
-       picture back into a viewer that has already been torn down. */
-    gen++;
-    lbVid.pause();
-    teardown = setTimeout(function () {
-      lbox.hidden = true;
-      lbImg.src = '';
-      lbGlow.removeAttribute('src');
-      lbVid.removeAttribute('src');
-      lbVid.load();
-      lbImg.classList.remove('is-ready');
-      lbVid.classList.remove('is-ready');
-      lbGlow.classList.remove('is-ready');
-    }, 280);
-    document.body.style.overflow = '';
-    if (lastFocus) lastFocus.focus({ preventScroll: true });
-    lastFocus = null;
-  }
-
-  document.addEventListener('click', function (e) {
-    var item = e.target.closest && e.target.closest('.expcell');
-    if (item) { open(item); return; }
-    if (lbox.hidden) return;
-    var btn = e.target.closest && e.target.closest('[data-lb]');
-    if (btn) {
-      var act = btn.getAttribute('data-lb');
-      if (act === 'close') close();
-      else if (act === 'prev') show(index - 1);
-      else if (act === 'next') show(index + 1);
-      return;
-    }
-    /* click the backdrop (not the image or caption) to dismiss */
-    if (!e.target.closest('.lbox-fig')) close();
-  });
-
-  document.addEventListener('keydown', function (e) {
-    if (lbox.hidden) return;
-    if (e.key === 'Escape')          { e.stopPropagation(); close(); }
-    else if (e.key === 'ArrowLeft')  show(index - 1);
-    else if (e.key === 'ArrowRight') show(index + 1);
-  }, true);
 })();
 
 /* ═══════════════════════════════
@@ -1269,110 +1956,6 @@ if (location.protocol === 'file:') (function () {
     a.addEventListener('click', closeMobileMenu);
   });
   document.getElementById('mob-close').addEventListener('click', closeMobileMenu);
-})();
-
-/* ═══════════════════════════════
-   CURSOR
-═══════════════════════════════ */
-(function () {
-  var isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
-  var cdot = document.getElementById('cursor-dot');
-  var cring = document.getElementById('cursor-ring');
-  var mx = 0, my = 0, rx = 0, ry = 0;
-  var cready = false;
-  var cursorHideTimer;
-  var trailPos = [];
-  var trailEls = [];
-
-  if (isTouchDevice) {
-    cdot.style.display = 'none';
-    cring.style.display = 'none';
-    return;
-  }
-
-  function updateBodyCursor() {
-    document.body.style.cursor = window.innerWidth > 1024 ? 'none' : '';
-  }
-  window.addEventListener('resize', updateBodyCursor);
-
-  /* Parked at the origin and moved with a transform. Writing left/top puts
-     every one of these back through layout, and there are ten of them being
-     written on every single mousemove, which is thirty layout invalidations
-     for a gesture that should cost nothing. translate3d is a composite. */
-  for (var i = 0; i < 10; i++) {
-    var t = document.createElement('div');
-    t.className = 'trail';
-    t.style.cssText = 'position:fixed;left:0;top:0;width:3px;height:3px;background:#e00000;border-radius:50%;pointer-events:none;z-index:9998;will-change:transform;opacity:0;';
-    document.body.appendChild(t);
-    trailEls.push(t);
-  }
-
-  function addTrail(x, y) {
-    trailPos.push({ x: x, y: y });
-    if (trailPos.length > 10) trailPos.shift();
-    trailEls.forEach(function (el, i) {
-      var p = trailPos[i];
-      if (!p) return;
-      el.style.transform = 'translate3d(' + p.x + 'px,' + p.y + 'px,0) translate(-50%,-50%)';
-      el.style.opacity = String((i / 10) * 0.35);
-    });
-  }
-
-  function hideCursor() {
-    cdot.style.opacity = '0';
-    cring.style.opacity = '0';
-    trailEls.forEach(function (el) { el.style.opacity = '0'; });
-    trailPos = [];
-  }
-
-  document.addEventListener('mousemove', function (e) {
-    mx = e.clientX; my = e.clientY;
-    cdot.style.transform = 'translate3d(' + mx + 'px,' + my + 'px,0) translate(-50%,-50%)';
-    if (!cready) { cready = true; updateBodyCursor(); }
-    cdot.style.opacity = '1';
-    cring.style.opacity = '1';
-    addTrail(mx, my);
-    clearTimeout(cursorHideTimer);
-    cursorHideTimer = setTimeout(hideCursor, 300);
-    startCursor();
-  });
-
-  /* The ring eases toward the pointer, so it needs a frame loop. It does not
-     need one forever. This ran unconditionally for the life of the page,
-     writing left and top on every frame whether the mouse had moved or not,
-     which is a layout per frame on a page that is otherwise sitting still.
-     Now the loop starts on a move and parks itself once the ring has caught
-     up, to within half a pixel: below that nobody can see it arrive. */
-  var cursorRunning = false;
-  /* translate3d then translate(-50%,-50%), rather than a pixel offset, because
-     .big swaps the ring from 32px to 56px and a hard-coded half-width would
-     put it off centre for the whole of that transition. */
-  function placeRing() {
-    cring.style.transform = 'translate3d(' + rx + 'px,' + ry + 'px,0) translate(-50%,-50%)';
-  }
-  function animCursor() {
-    var dx = mx - rx, dy = my - ry;
-    if (dx * dx + dy * dy < 0.25) {
-      rx = mx; ry = my;
-      placeRing();
-      cursorRunning = false;
-      return;
-    }
-    rx += dx * 0.11;
-    ry += dy * 0.11;
-    placeRing();
-    requestAnimationFrame(animCursor);
-  }
-  function startCursor() {
-    if (cursorRunning) return;
-    cursorRunning = true;
-    requestAnimationFrame(animCursor);
-  }
-
-  document.querySelectorAll('a,button').forEach(function (el) {
-    el.addEventListener('mouseenter', function () { cring.classList.add('big'); });
-    el.addEventListener('mouseleave', function () { cring.classList.remove('big'); });
-  });
 })();
 
 /* ── Nav caret ──
@@ -1462,6 +2045,66 @@ if (location.protocol === 'file:') (function () {
 })();
 
 /* ═══════════════════════════════
+   SCROLL REVEAL
+   The home page's observer, for the About and Contact bands at the foot of
+   this page. Elements are left observed rather than unobserved on first hit:
+   the class is only ever added, so a second entry is a no-op and there is no
+   state to keep in sync.
+═══════════════════════════════ */
+(function () {
+  var els = document.querySelectorAll('.reveal');
+  /* The masthead is on this list now, and the first thing on it is the <h1>
+     naming the page. A reveal that never arrives used to cost an About
+     paragraph below the fold; it would now cost the page its title. So where
+     there is no observer to arrive, everything is simply already there. */
+  if (!('IntersectionObserver' in window)) {
+    els.forEach(function (el) { el.classList.add('on'); });
+    return;
+  }
+  var obs = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) e.target.classList.add('on');
+    });
+  }, { threshold: 0.1 });
+  els.forEach(function (el) { obs.observe(el); });
+})();
+
+/* ═══════════════════════════════
+   TEXT TEAR
+   Lays two aria-hidden copies of a heading's own markup over it for the CSS to
+   clip and throw apart. Copies rather than a repeat of the string, because a
+   copy lays out the way the original lays out — "LET'S WORK / TOGETHER" is two
+   lines and a flat string would be one. Authored line breaks become block
+   spans so each line can be banded on its own; see .gh.is-lines.
+═══════════════════════════════ */
+(function () {
+  document.querySelectorAll('.glitch').forEach(function (el, i) {
+    /* Read once, up front. Appending the first copy would otherwise put it
+       inside what the second one copies. */
+    var src = el.innerHTML;
+    var hasLines = /<br\s*\/?>/i.test(src);
+    if (hasLines) {
+      src = src.split(/<br\s*\/?>/i).map(function (l) {
+        return '<span class="gh-l">' + l + '</span>';
+      }).join('');
+    }
+    ['a', 'b'].forEach(function (band) {
+      var ghost = document.createElement('span');
+      ghost.className = 'gh gh-' + band + (hasLines ? ' is-lines' : '');
+      ghost.setAttribute('aria-hidden', 'true');
+      ghost.innerHTML = src;
+      /* Nothing tearing on this page has an id, but an id inside a heading is
+         one edit away and duplicates are a quiet bug. */
+      ghost.querySelectorAll('[id]').forEach(function (n) { n.removeAttribute('id'); });
+      /* Negative, so a second tearing heading starts part-way into the loop
+         rather than waiting its turn behind the first. */
+      ghost.style.animationDelay = (-2.4 * i) + 's';
+      el.appendChild(ghost);
+    });
+  });
+})();
+
+/* ═══════════════════════════════
    EMAIL OBFUSCATION
 ═══════════════════════════════ */
 (function () {
@@ -1474,5 +2117,140 @@ if (location.protocol === 'file:') (function () {
   });
 })();
 </script>
+
+<!-- CRT WARP masthead backdrop. The home page hero's component and its exact
+     options, so the two title bands are lit by the same screen. Off the
+     critical path: the title and the first row of the grid have painted by
+     the time this runs, and without WebGL2 CRTWarp returns null and the band
+     stays flat black. -->
+<script src="./js/crt-warp.js"></script>
+<script>
+(function () {
+  var host = document.getElementById('exp-crt');
+  if (!host || !window.CRTWarp) return;
+
+  var crt = window.CRTWarp(host, {
+    color: '#1d0005',
+    backgroundColor: '#120f17',
+    mask: 'aperture',
+    curvature: 0.25,
+    persistence: 0.4,
+    changeOnClick: false,
+    mouseStrength: 0.75,
+    dpr: 1.75,
+    restFps: 30,
+    /* The component's power-on ramp runs 2.6s, warming and then focusing. On
+       the home page that is the first thing you see and it earns the time. Here
+       it is the second page of the same site and the tube is already supposed
+       to be on, so the ramp just read as the band arriving late every time you
+       navigated. Straight to full brightness instead. */
+    intro: false
+  });
+  if (!crt) return;
+
+  /* columns is a cell count across the canvas, not a cell size, so it is tied
+     to a target block width to keep the same density at any viewport.
+     Quantised to steps of 8 because a change here reallocates the plasma
+     framebuffers, which is not worth doing for every pixel of a drag. */
+  var narrow = matchMedia('(max-width: 760px)');
+  function fit() {
+    crt.setOptions({
+      columns: Math.round(host.clientWidth / 13 / 8) * 8,
+      fps: narrow.matches ? 30 : 60
+    });
+  }
+  narrow.addEventListener('change', fit);
+  addEventListener('resize', fit);
+  fit();
+
+  /* One still frame first, so the band is already lit if the loop's power-on
+     intro is skipped for reduced motion. The component gates its own tick on
+     an IntersectionObserver over the container, so once this band scrolls
+     past the top of a long page the shader stops costing anything. */
+  crt.paintOnce();
+  crt.start();
+  /* Nothing to light while a piece is open over it. */
+  document.addEventListener('archive:viewer', function (e) { crt.setOptions({ paused: e.detail.open, mouseReact: !e.detail.open }); });
+})();
+</script>
+<script src="./js/reel.js"></script>
+<script>Reel.scan(document.getElementById('exp-grid'));</script>
+<script src="./js/archive-tv.js"></script>
+<script src="./js/pointer.js"></script>
+<script src="./js/tube.js"></script>
+<script src="./js/archive-viewer.js"></script>
+<script src="./js/effects.js"></script>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     NIBBLE-LM — the same assistant the home page carries.
+     Styles: css/nibble.css (linked in the head). Behaviour: js/nibble.js
+     at the foot of this block. Both are shared files, not copies: the only
+     thing this page states for itself is data-nibble-page on <body>, which
+     is how the script knows it is on the archive and hands project ids to
+     the router as URLs instead of looking for cards that are not here.
+════════════════════════════════════════════════════════════════════ -->
+<!-- ═══════════════════════════════════════════════════════════════════
+     NIBBLE-LM - portfolio assistant
+════════════════════════════════════════════════════════════════════ -->
+<!-- The label is wrapped in a span so the boot screen can measure and paint it.
+     The button is an inline-flex container, so the bare text node was already
+     its own anonymous flex item — this renders identically. -->
+<button id="nibble-trigger" type="button" aria-label="Ask NibbleLM, the assistant" data-crt="box">
+  <span class="nibble-dots is-md" data-state="idle" aria-hidden="true">
+    <span class="ndr"><i></i><i></i><i></i><i></i></span>
+    <span class="ndr"><i></i><i></i><i></i></span>
+    <span class="ndr"><i></i><i></i></span>
+    <span class="ndr"><i></i></span>
+  </span>
+  <span data-crt>Ask<span class="nib-long"> NIBBLE-LM</span></span>
+</button>
+
+<div id="nibble-backdrop"></div>
+
+<aside id="nibble-panel" aria-hidden="true" aria-label="NibbleLM assistant panel">
+  <div class="nibble-header">
+    <span class="nibble-title-group">
+      <span class="nibble-dots is-lg" data-state="idle" aria-hidden="true">
+        <span class="ndr"><i></i><i></i><i></i><i></i></span>
+        <span class="ndr"><i></i><i></i><i></i></span>
+        <span class="ndr"><i></i><i></i></span>
+        <span class="ndr"><i></i></span>
+      </span>
+      <span class="nibble-name">NIBBLE-LM</span>
+    </span>
+    <button class="nibble-close" id="nibble-close" type="button">
+      <span class="nibble-close-x" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l14 14M17 3L3 17"/></svg>
+      </span><span>Close</span>
+    </button>
+  </div>
+  <div class="nibble-body" id="nibble-body"></div>
+  <div class="nibble-live" id="nibble-live" aria-live="polite"></div>
+  <div class="nibble-input-wrap">
+    <div class="nibble-input-row">
+      <textarea class="nibble-input" id="nibble-input" rows="1" placeholder="Ask anything..." aria-label="Ask NibbleLM anything"></textarea>
+      <button class="nibble-send" id="nibble-send" type="button">Send</button>
+    </div>
+    <p class="nibble-note">NibbleLM is an AI assistant. It can make mistakes about Rafael's work.</p>
+  </div>
+</aside>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     NIBBLE SNAKE - easter egg minigame
+════════════════════════════════════════════════════════════════════ -->
+<div id="nibble-snake-backdrop"></div>
+<div id="nibble-snake" aria-hidden="true" role="dialog" aria-label="Nibble Snake">
+  <div class="ns-header">
+    <div class="ns-title-group"><span>SNAKE</span></div>
+    <div class="ns-controls">
+      <span class="ns-meta">LEN <strong id="ns-score">003</strong></span>
+      <button class="ns-close" id="ns-close" type="button" aria-label="Close">✕</button>
+    </div>
+  </div>
+  <canvas id="ns-canvas" width="400" height="400"></canvas>
+  <div class="ns-status" id="ns-status">&gt; RUNNING - ARROWS / WASD / SWIPE</div>
+</div>
+
+<script src="./js/nibble.js"></script>
 </body>
 </html>

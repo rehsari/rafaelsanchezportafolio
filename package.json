@@ -3,6 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "nibble": "node scripts/build-nibble.mjs",
+    "nibble:check": "node scripts/build-nibble.mjs --check",
+    "nibble:test": "node scripts/build-nibble.mjs --check && node scripts/nibble-eval.mjs",
+    "nibble:live": "node scripts/nibble-eval.mjs live"
+  },
   "dependencies": {
     "@upstash/ratelimit": "^2.0.5",
     "@upstash/redis": "^1.34.3"

@@ -1,0 +1,18 @@
+Footage in the DreamWave case study, "Researching the imperfections"
+
+dreamwave-research-ps1.mp4
+  Vertex snapping demo from PS1-3D-Shader by TotesNotJosh
+  https://github.com/TotesNotJosh/PS1-3D-Shader
+  CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+  Changes: slowed down, enlarged, moved down in the frame (wall extended above), slightly brightened, converted from GIF.
+
+dreamwave-research-vhs.mp4
+  "Tracking Error" by Stanford Media Lab, from the AV Artifact Atlas
+  https://archive.org/details/tracking_201702
+  CC BY-SA 3.0: https://creativecommons.org/licenses/by-sa/3.0/
+  Changes: cropped, sound removed. This version is shared under the same license.
+
+dreamwave-research-dither.mp4
+  "Voyager 1 Red Spot Movie" (PIA02259), NASA/JPL, 1979. Public domain.
+  https://photojournal.jpl.nasa.gov/catalog/PIA02259
+  Changes: cropped, reduced to 128 x 96, dithered with PICO-8, CGA and Game Boy colors.

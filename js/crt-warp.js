@@ -440,11 +440,13 @@
     vignette: 0.3,
     brightness: 1,
     intro: true,
+    startAt: 0,      // seconds into the drift to begin at
     mouseReact: true,
     mouseStrength: 0.5,
     changeOnClick: true,
     dpr: 2,
     fps: 60,
+    restFps: 0,      // rate while nobody is moving the magnet; 0 = same as fps
     paused: false
   };
 
@@ -483,6 +485,7 @@
       changeOnClick: options.changeOnClick,
       dpr: Math.max(0.5, options.dpr),
       fps: Math.max(1, options.fps),
+      restFps: options.restFps > 0 ? Math.min(options.restFps, options.fps) : Math.max(1, options.fps),
       paused: options.paused
     };
   }
@@ -504,7 +507,7 @@
     container.appendChild(canvas);
 
     var gl = canvas.getContext('webgl2', {
-      alpha: true,
+      alpha: !s.paper,   /* solid paper: lets the browser skip blending it */
       antialias: false,
       depth: false,
       stencil: false,
@@ -513,28 +516,35 @@
     });
     if (!gl) { canvas.remove(); return null; }
 
-    var content = createProgram(gl, CONTENT, [
-      'uGrid', 'uTime', 'uAmplitude', 'uFrequency', 'uLevels',
-      'uDecay', 'uReveal', 'uRise', 'uSeed', 'uPrevious'
-    ]);
-    var glowSource = createProgram(gl, GLOW, ['uContent', 'uSize']);
-    var blur = createProgram(gl, BLUR, ['uSource', 'uSize', 'uDirection', 'uSigma']);
-    var display = createProgram(gl, DISPLAY, [
-      'uContent', 'uGlow', 'uGrid', 'uResolution', 'uPixel', 'uTime',
-      'uColor', 'uBackground', 'uOpaque', 'uLight', 'uLines', 'uScanline',
-      'uCurve', 'uCorners', 'uMaskType', 'uMask', 'uBloom', 'uBrightness',
-      'uNoise', 'uFlicker', 'uInterference', 'uVignette', 'uShift', 'uWarm',
-      'uFocus', 'uStatic', 'uRoll', 'uTear', 'uGain', 'uMagnet', 'uPurity'
-    ]);
-    if (!content || !glowSource || !blur || !display) { canvas.remove(); return null; }
-
-    var vao = gl.createVertexArray();
-    gl.bindVertexArray(vao);
-    var buffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    var content, glowSource, blur, display, vao, buffer;
+    /* Everything that lives on the GPU, so it can be built again if the browser
+       takes the GPU away, as phones do to a page left in the background. */
+    function setup() {
+      content = createProgram(gl, CONTENT, [
+        'uGrid', 'uTime', 'uAmplitude', 'uFrequency', 'uLevels',
+        'uDecay', 'uReveal', 'uRise', 'uSeed', 'uPrevious'
+      ]);
+      glowSource = createProgram(gl, GLOW, ['uContent', 'uSize']);
+      blur = createProgram(gl, BLUR, ['uSource', 'uSize', 'uDirection', 'uSigma']);
+      display = createProgram(gl, DISPLAY, [
+        'uContent', 'uGlow', 'uGrid', 'uResolution', 'uPixel', 'uTime',
+        'uColor', 'uBackground', 'uOpaque', 'uLight', 'uLines', 'uScanline',
+        'uCurve', 'uCorners', 'uMaskType', 'uMask', 'uBloom', 'uBrightness',
+        'uNoise', 'uFlicker', 'uInterference', 'uVignette', 'uShift', 'uWarm',
+        'uFocus', 'uStatic', 'uRoll', 'uTear', 'uGain', 'uMagnet', 'uPurity'
+      ]);
+      if (!content || !glowSource || !blur || !display) return false;
+  
+      vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+      buffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      return true;
+    }
+    if (!setup()) { canvas.remove(); return null; }
 
     var state = {
       width: 1,
@@ -544,7 +554,7 @@
       cells: [null, null],
       glows: [null, null],
       flip: 0,
-      time: 0,
+      time: options.startAt || 0,
       clock: 0,
       last: 0,
       raf: 0,
@@ -556,6 +566,7 @@
       pointer: [0.5, 0.5],
       magnet: [0.5, 0.5, 0, 0, 0],
       magnetGoal: 0,
+      movedAt: -1e9,
       lost: false,
       quiet: 0,
       dirty: true
@@ -707,7 +718,11 @@
         state.last = now;
         return;
       }
-      var interval = 1000 / s.fps;
+      /* Full rate while the picture is being pulled about or powering on. Left
+         alone it drifts slowly enough that restFps looks the same. */
+      var busy = now - state.movedAt < 600 || state.flipAt >= 0 ||
+        state.clock - Math.max(state.introAt, 0) < INTRO_SECONDS;
+      var interval = 1000 / (busy ? s.fps : s.restFps);
       if (state.last && now - state.last < interval - 1) return;
       var dt = state.last ? Math.min((now - state.last) / 1000, 0.1) : 1 / 60;
       state.last = now;
@@ -769,10 +784,11 @@
         }
         state.pointer = [point.x, point.y];
       }
+      if (point.inside || state.magnetGoal) state.movedAt = performance.now();
       state.magnetGoal = point.inside ? 1 : 0;
     }
 
-    function onLeave() { state.magnetGoal = 0; }
+    function onLeave() { if (state.magnetGoal) state.movedAt = performance.now(); state.magnetGoal = 0; }
 
     function onDown(event) {
       if (!s.changeOnClick || event.button !== 0) return;
@@ -793,6 +809,12 @@
       state.lost = true;
     }
 
+    function onRestored() {
+      if (!setup()) return;
+      state.grid = [0, 0]; state.cells = [null, null]; state.glows = [null, null];
+      state.lost = false; state.dirty = true;
+    }
+
     var visibility = new IntersectionObserver(function (entries) {
       state.visible = entries.some(function (entry) { return entry.isIntersecting; });
     });
@@ -805,9 +827,13 @@
     window.addEventListener('pointerdown', onDown);
     document.documentElement.addEventListener('pointerleave', onLeave);
     canvas.addEventListener('webglcontextlost', onLost);
+    canvas.addEventListener('webglcontextrestored', onRestored);
 
     return {
       canvas: canvas,
+
+      /* How far into the drift it is, to begin there next time. */
+      at: function () { return state.time; },
 
       /* One frame, drawn on demand, ignoring the visibility gate. The boot
          screen copies the hero into its tear before the loop is allowed to
@@ -841,6 +867,7 @@
         window.removeEventListener('pointerdown', onDown);
         document.documentElement.removeEventListener('pointerleave', onLeave);
         canvas.removeEventListener('webglcontextlost', onLost);
+        canvas.removeEventListener('webglcontextrestored', onRestored);
         state.cells.forEach(function (t) { deleteTarget(gl, t); });
         state.glows.forEach(function (t) { deleteTarget(gl, t); });
         [content, glowSource, blur, display].forEach(function (item) { gl.deleteProgram(item.program); });

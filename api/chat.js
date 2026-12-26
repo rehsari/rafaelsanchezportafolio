@@ -1,55 +1,73 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    NIBBLE-LM CHAT ENDPOINT
-   Vercel Edge function. Takes visitor messages + page context, routes the
-   smallest relevant slice of the portfolio into the prompt, calls OpenRouter,
-   and streams the answer back as SSE. Rate-limited via Upstash.
+   Vercel Edge function. In order:
 
-   Latency architecture (see lib/nibble-context.js for the routing rationale):
-   - Only the relevant project detail is sent, not the whole brain.
-   - Stable content goes first so the prompt prefix stays cacheable.
-   - Reasoning effort is low; Nibble answers retrieval questions, not puzzles.
-   - Provider routing is throughput-sorted.
-   - The response streams, so the visitor sees words instead of a spinner.
+     1. "Open Pantri" is answered here, without a model.
+     2. Otherwise lib/nibble-context.js finds the few paragraphs the question is
+        about, and only those go to the model with it.
+     3. The answer streams back, followed by where on the site it came from.
 
-   Set NIBBLE_DEBUG=1 to log the latency/token breakdown to the server log.
-   Diagnostics are never sent to the browser.
+   Stable text goes first so the start of the prompt can be cached, reasoning
+   effort is low because this is reading and not puzzling, and providers are
+   sorted by speed.
+
+   Set NIBBLE_DEBUG=1 to log timing and tokens. The Server-Timing header says
+   how long the steps before the model took. Checks: npm run nibble:test
 ═══════════════════════════════════════════════════════════════════════════ */
 
-import { PROJECTS_BRAIN, PROJECT_IDS } from '../lib/projects.js';
-import { SYSTEM_PROMPT_V3 } from '../lib/nibble-prompt.js';
+import { SYSTEM_PROMPT } from '../lib/nibble-prompt.js';
 import {
-  routeContext,
-  buildContextMessage,
-  wantsDetail,
-  estimateTokens,
+  INDEX, PROJECT_IDS, routeContext, buildContextMessage, direct, sayGoing, linksFor,
+  targetsFor, isTarget, labelOf, nameOf, mentions, wantsDetail, estimateTokens,
 } from '../lib/nibble-context.js';
 import { Ratelimit } from '@upstash/ratelimit';
 import { Redis } from '@upstash/redis';
 
 export const config = { runtime: 'edge' };
 
-/* Rate limiter is optional. If Upstash env vars aren't set (or use different
-   names on this Vercel account), NibbleLM still works, just without a cap. */
-let ratelimit = null;
+/* ── The cap on use ─────────────────────────────────────────────────────────
+   Optional: without its Redis, Nibble still answers. It must never be what a
+   visitor waits for. When the Redis behind it was gone, the client's five
+   retries added 4.3 seconds to every message before the model was even asked.
+   So: one try, a quarter of a second at most, and after a failure it is left
+   alone for a minute while a count kept in this instance stands in. */
+const LIMIT = 200, HOUR = 3600e3, LIMIT_WAIT = 250;
+let ratelimit = null, restUntil = 0;
 try {
-  const url =
-    process.env.KV_REST_API_URL ||
-    process.env.UPSTASH_REDIS_REST_URL ||
-    process.env.REDIS_URL;
-  const token =
-    process.env.KV_REST_API_TOKEN ||
-    process.env.UPSTASH_REDIS_REST_TOKEN ||
-    process.env.REDIS_TOKEN;
+  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || process.env.REDIS_URL;
+  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || process.env.REDIS_TOKEN;
   if (url && token) {
     ratelimit = new Ratelimit({
-      redis: new Redis({ url, token }),
-      limiter: Ratelimit.slidingWindow(200, '1 h'),
+      redis: new Redis({ url, token, retry: false }),
+      limiter: Ratelimit.slidingWindow(LIMIT, '1 h'),
       analytics: false,
     });
   }
 } catch (e) {
-  console.error('NibbleLM: rate limiter init failed, continuing without limits:', e);
-  ratelimit = null;
+  console.error('NibbleLM: rate limiter init failed, using the local count:', e);
+}
+
+const counts = new Map();
+function countHere(ip) {
+  const now = Date.now();
+  if (counts.size > 5000) counts.clear();
+  const c = counts.get(ip);
+  if (!c || now - c.since > HOUR) { counts.set(ip, { since: now, n: 1 }); return true; }
+  return ++c.n <= LIMIT;
+}
+async function allowed(ip) {
+  if (!ratelimit || Date.now() < restUntil) return countHere(ip);
+  let timer;
+  try {
+    const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error(`no reply in ${LIMIT_WAIT} ms`)), LIMIT_WAIT); });
+    return (await Promise.race([ratelimit.limit(ip), late])).success;
+  } catch (e) {
+    restUntil = Date.now() + 60e3;
+    console.error('NibbleLM: the rate limit store is not answering, using the local count for a minute:', e?.message || e);
+    return countHere(ip);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 const MODEL = 'openai/gpt-oss-120b';
@@ -59,29 +77,25 @@ const DEBUG = process.env.NIBBLE_DEBUG === '1';
    a long session stops growing the request instead of growing it forever. */
 const KEEP_TURNS = 6;
 
-const TOOLS = [
-  {
-    type: 'function',
-    function: {
-      name: 'open_project',
-      description:
-        'Open a specific project modal on the portfolio. Call this when the visitor asks to see, open, or learn more about a specific project, or when you are confident a specific project is what they should look at next.',
-      parameters: {
-        type: 'object',
-        properties: {
-          project_id: {
-            type: 'string',
-            enum: PROJECT_IDS,
-            description: 'The slug of the project to open.',
-          },
-        },
-        required: ['project_id'],
-      },
-    },
+/* The choices are this question's: every case study, the parts of the site, and
+   the sections that were loaded. The model cannot send anyone anywhere else. */
+const toolsFor = (route) => [{
+  type: 'function',
+  function: {
+    name: 'go_to',
+    description: "Move the visitor's screen to a case study, a section of one, an archive piece or a part of the site. Only when they ask to see, open or go to it.",
+    parameters: { type: 'object', properties: { target: { type: 'string', enum: targetsFor(route) } }, required: ['target'] },
   },
-];
+}];
 
-const TITLES = new Map(PROJECTS_BRAIN.map((p) => [p.id, p.title]));
+/* A case study is still announced as open_project, which is what a page loaded
+   before this version understands. */
+function goEvent(target, find) {
+  const [id, section] = target.split('#');
+  return PROJECT_IDS.includes(id)
+    ? { t: 'tool', name: 'open_project', args: { project_id: id, target, ...(section ? { section } : {}), ...(find ? { find } : {}) } }
+    : { t: 'tool', name: 'go_to', args: { target } };
+}
 
 /* Deterministic history compaction. No extra model call: older turns are
    reduced to the list of projects they covered, which is the only thing later
@@ -98,17 +112,8 @@ function prepareHistory(messages) {
 
   const older = clean.slice(0, -KEEP_TURNS);
   const recent = clean.slice(-KEEP_TURNS);
-  const seen = [];
-  for (const m of older) {
-    for (const id of PROJECT_IDS) {
-      if (!seen.includes(id) && m.content.toLowerCase().includes(id)) seen.push(id);
-    }
-  }
-  const digest = seen.length
-    ? `Earlier in this conversation you already covered: ${seen
-        .map((id) => TITLES.get(id) || id)
-        .join(', ')}.`
-    : null;
+  const seen = [...new Set(older.flatMap((m) => mentions(m.content)))].slice(0, 8);
+  const digest = seen.length ? `Earlier in this conversation you already covered: ${seen.map(nameOf).join(', ')}.` : null;
   return { history: recent, digest };
 }
 
@@ -123,18 +128,8 @@ export default async function handler(req) {
     req.headers.get('x-real-ip') ||
     'anonymous';
 
-  if (ratelimit) {
-    try {
-      const { success } = await ratelimit.limit(ip);
-      if (!success) {
-        return json(
-          { error: 'Rate limit reached. NibbleLM needs a coffee. Try again in a bit.' },
-          429
-        );
-      }
-    } catch (e) {
-      console.error('Rate limit check failed:', e); // fail open
-    }
+  if (!(await allowed(ip))) {
+    return json({ error: 'Rate limit reached. NibbleLM needs a coffee. Try again in a bit.' }, 429);
   }
   mark.ratelimit = Date.now() - t0;
 
@@ -150,25 +145,34 @@ export default async function handler(req) {
     return json({ error: 'messages array is required' }, 400);
   }
 
+  const { history, digest } = prepareHistory(messages.slice(-60));
+  const latest = history[history.length - 1]?.content || '';
+  if (!latest) return json({ error: 'messages array is required' }, 400);
+
+  /* ── Asked to go somewhere ───────────────────────────────────────────── */
+  const target = direct(latest, pageContext);
+  if (target) {
+    const enc = new TextEncoder();
+    const events = [{ t: 'delta', v: sayGoing(target) }, target === 'resume' ? { t: 'links', items: [{ target, label: labelOf(target) }] } : goEvent(target), { t: 'done', ended: 'stop' }];
+    return new Response(enc.encode(events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join('')), { headers: streamHeaders(mark, Date.now() - t0) });
+  }
+
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) return json({ error: 'Server missing OPENROUTER_API_KEY' }, 500);
 
-  /* ── Context routing ─────────────────────────────────────────────────── */
-  const { history, digest } = prepareHistory(messages);
+  /* ── What it is about ────────────────────────────────────────────────── */
   const route = routeContext({ messages: history, pageContext });
-  const contextText = buildContextMessage(route, pageContext);
+  const contextText = buildContextMessage(route);
+  const targets = targetsFor(route);
   mark.routed = Date.now() - t0;
 
-  /* Stable first, dynamic last, so the cacheable prefix is as long as
-     possible: system prompt never changes, context changes only by route. */
+  /* Stable first, dynamic last. The first message is the same for everyone. */
   const payloadMessages = [
-    { role: 'system', content: SYSTEM_PROMPT_V3 },
+    { role: 'system', content: `${SYSTEM_PROMPT}\n\n${INDEX}` },
     { role: 'system', content: contextText },
     ...(digest ? [{ role: 'system', content: digest }] : []),
     ...history,
   ];
-
-  const latest = history[history.length - 1]?.content || '';
 
   /* max_tokens caps TOTAL completion tokens, and on a reasoning model that
      includes the reasoning pass — `exclude: true` hides those tokens from the
@@ -181,16 +185,14 @@ export default async function handler(req) {
   const maxTokens = wantsDetail(latest) ? 1600 : 1000;
 
   const tokens = {
-    system: estimateTokens(SYSTEM_PROMPT_V3),
+    system: estimateTokens(SYSTEM_PROMPT + INDEX),
     context: estimateTokens(contextText),
     history: estimateTokens(history.map((m) => m.content).join(' ')),
   };
   tokens.total = tokens.system + tokens.context + tokens.history;
   mark.builtContext = Date.now() - t0;
 
-  let upstream;
-  try {
-    upstream = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+  const askModel = () => fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${apiKey}`,
@@ -201,9 +203,9 @@ export default async function handler(req) {
       body: JSON.stringify({
         model: MODEL,
         messages: payloadMessages,
-        tools: TOOLS,
+        tools: toolsFor(route),
         tool_choice: 'auto',
-        temperature: 0.6,
+        temperature: 0.4,
         max_tokens: maxTokens,
         stream: true,
         /* gpt-oss-120b is a reasoning model. Nibble does grounded retrieval and
@@ -215,6 +217,15 @@ export default async function handler(req) {
         provider: { sort: 'throughput', allow_fallbacks: true },
       }),
     });
+
+  /* One more try when a provider drops the request: nothing has been shown yet. */
+  let upstream;
+  try {
+    upstream = await askModel().catch(() => null);
+    if (!upstream || upstream.status === 429 || upstream.status >= 500) {
+      console.error('OpenRouter first try failed:', upstream?.status ?? 'no connection');
+      upstream = await askModel();
+    }
   } catch (e) {
     console.error('OpenRouter request failed:', e);
     return json({ error: 'NibbleLM had trouble thinking. Try again in a moment.' }, 502);
@@ -230,7 +241,8 @@ export default async function handler(req) {
   /* ── Stream translation ────────────────────────────────────────────────
      OpenRouter SSE in, a small typed event protocol out:
        {t:"delta", v:"..."}  text to render as it arrives
-       {t:"tool",  ...}      resolved open_project call
+       {t:"tool",  ...}      open a case study, or go somewhere else
+       {t:"links", items}    where the answer came from, to go to
        {t:"error", ...}      upstream died mid-stream
        {t:"done"}            end of turn                                    */
 
@@ -282,8 +294,8 @@ export default async function handler(req) {
           }
           const blob = rest.slice(0, close + 1);
           held = rest.slice(close + 1);
-          const m = blob.match(/\{\s*["']?project_id["']?\s*:\s*["']([^"']+)["']\s*\}/);
-          if (m && PROJECT_IDS.includes(m[1])) leakedId = m[1];
+          const m = blob.match(/\{\s*["']?(?:target|project_id)["']?\s*:\s*["']([^"']+)["']\s*\}/);
+          if (m && isTarget(m[1])) leakedId = m[1];
           else out += blob;
         }
       }
@@ -353,35 +365,32 @@ export default async function handler(req) {
           held = '';
         }
 
-        /* Resolve the tool call: real tool_calls first, JSON leak as fallback. */
-        let toolCall = null;
+        /* Where to go: a real call first, one leaked into the text otherwise. */
+        let going = null;
         for (const { name, args } of toolParts.values()) {
-          if (name !== 'open_project') continue;
+          if (name !== 'go_to') continue;
           try {
-            const parsedArgs = JSON.parse(args);
-            if (PROJECT_IDS.includes(parsedArgs.project_id)) {
-              toolCall = { name: 'open_project', args: parsedArgs };
-              break;
-            }
+            const to = JSON.parse(args).target;
+            if (targets.includes(to)) { going = to; break; }
           } catch {
             /* ignore malformed fragments */
           }
         }
-        if (!toolCall && leakedId) {
-          toolCall = { name: 'open_project', args: { project_id: leakedId } };
-        }
+        if (!going && leakedId) going = leakedId;
 
-        /* Silent-open guard: a valid tool call with empty content would open a
-           modal with no explanation, so synthesize the "why" from the brain. */
-        if (toolCall && !fullText.trim()) {
-          const project = PROJECTS_BRAIN.find((p) => p.id === toolCall.args.project_id);
-          const fallback = project
-            ? `Opening ${project.title}. ${project.one_liner}`
-            : 'Opening that one now.';
-          send({ t: 'delta', v: fallback });
-        }
+        /* Never move the page without a word about it. */
+        if (going && !fullText.replace(/\{[^}]*\}/g, '').trim()) send({ t: 'delta', v: sayGoing(going) });
 
-        if (toolCall) send({ t: 'tool', name: toolCall.name, args: toolCall.args });
+        /* Nothing usable came back: a line to answer to, not an empty turn. */
+        if (!going && !fullText.trim() && !upstreamError) send({ t: 'delta', v: 'I lost the thread on that one. Ask me again?' });
+
+        if (going) {
+          const [id, section] = going.split('#');
+          send(goEvent(going, section && route.passages.find((x) => x.p === id && x.s === section)?.item));
+        } else if (!upstreamError && fullText.trim()) {
+          const items = linksFor(route, fullText);
+          if (items.length) send({ t: 'links', items });
+        }
 
         /* Tell the client how the turn actually ended so a cut-off answer is
            never presented as if it were complete.
@@ -400,7 +409,8 @@ export default async function handler(req) {
               nibble: 'turn',
               question: latest.slice(0, 80),
               route: route.reason,
-              projects: route.ids,
+              projects: route.projects,
+              passages: route.passages.map((x) => `${x.p}#${x.s}`),
               ms: {
                 ratelimit: mark.ratelimit,
                 routing: mark.routed - mark.ratelimit,
@@ -428,7 +438,7 @@ export default async function handler(req) {
               upstreamError,
               outputChars: fullText.length,
               provider,
-              toolCall: toolCall ? toolCall.args.project_id : null,
+              going,
             })
           );
           if (ended === 'length') {
@@ -457,14 +467,17 @@ export default async function handler(req) {
     },
   });
 
-  return new Response(stream, {
-    headers: {
-      'content-type': 'text/event-stream; charset=utf-8',
-      'cache-control': 'no-cache, no-transform',
-      connection: 'keep-alive',
-      'x-accel-buffering': 'no',
-    },
-  });
+  return new Response(stream, { headers: streamHeaders(mark, mark.builtContext) });
+}
+
+function streamHeaders(mark, ready) {
+  return {
+    'content-type': 'text/event-stream; charset=utf-8',
+    'cache-control': 'no-cache, no-transform',
+    connection: 'keep-alive',
+    'x-accel-buffering': 'no',
+    'server-timing': `limiter;dur=${mark.ratelimit}, ready;dur=${ready}`,
+  };
 }
 
 function json(payload, status = 200) {

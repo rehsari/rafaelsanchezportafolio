@@ -1,3 +1,15 @@
 node_modules/
 .DS_Store
+Icon?
 .vercel
+
+# scratch / generated — old versions live in git history, not in folders
+tmp/
+output/
+backup/
+.hero-backup/
+
+# private or working files, never part of the site
+application/
+.archive-versions/
+blender/
