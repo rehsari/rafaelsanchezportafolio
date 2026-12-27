@@ -3,7 +3,7 @@
 
    Single source of truth, read by two places:
 
-     exploration.html  renders every item into one mixed grid.
+     archive.html  renders every item into one mixed grid.
      index.html        rotates the homepage card through the shots flagged
                        `card: true` (see "DESIGN ARCHIVE CARD" there).
 
@@ -49,7 +49,7 @@
    squares and 3:4 frames there was never a piece the right shape for the hole,
    so the sheet ran with a void in the middle of it.
 
-   Widths are a property of the layout now, not of the work. exploration.html
+   Widths are a property of the layout now, not of the work. archive.html
    groups the pieces into bands whose widths sum to the full column count
    exactly and places every cell on explicit lines, so there is nothing left for
    a width here to get wrong. See "Laying out the sheet" there.
@@ -83,7 +83,7 @@ window.EXPLORATION = {
   title: "DESIGN ARCHIVE",
 
   /* The standfirst is three fields rather than one string because a link
-     follows it, and a link is a node. Built as nodes in exploration.html
+     follows it, and a link is a node. Built as nodes in archive.html
      rather than dropped in as innerHTML, so nothing in this file can end up
      being parsed as markup. */
   standfirst: "Worth showing, even without a case study.",

@@ -16,7 +16,7 @@
      rather than stranding anyone on black. z-index clears the whole page; the
      highest thing on the site is the phone menu at 10002. -->
 <!-- The loader is a first impression, not a toll gate. js/rcs-boot.js sets this
-     flag once it has finished, so coming back to the homepage from /exploration
+     flag once it has finished, so coming back to the homepage from /archive
      or with the back button lands straight on the page. sessionStorage decides
      what "opened the site" means: a new tab, or a return after the browser has
      been closed, plays it again. -->
@@ -734,13 +734,17 @@ section { padding: 100px 48px; position: relative; z-index: 2; }
   object-position: 50% 70%;
   background-position: 50% 70%;
 }
-/* B Local's clips are a laptop or a phone standing in the middle of a square,
-   so the window sits in the middle too. */
-.pcard[data-project="blocal"] .card-preview > * { object-position: 50% 52%; }
-/* They are also white pages, so the lockup gets its own shade to sit on. */
+/* B Local's clips are its own pages, so a narrow card leans left, where
+   the headlines start. */
+.pcard[data-project="blocal"] .card-preview > * { object-position: 25% 0%; }
+/* The yellow wash turns those pages brown, so it backs off while they play. */
+.pcard[data-project="blocal"].is-previewing .card-ov { opacity: 0.25; }
+/* Its photos are dark already, so they skip the dimming other clips get. */
+.pcard[data-project="blocal"] .card-preview { filter: brightness(1.12); }
+/* The pages turn white low down, so the lockup gets its own shade to sit on. */
 .pcard[data-project="blocal"] .card-preview::after {
   content: ''; position: absolute; inset: 0; z-index: 2;
-  background: linear-gradient(to bottom, rgba(13,10,0,0) 38%, rgba(13,10,0,0.8) 74%);
+  background: linear-gradient(to bottom, rgba(8,8,8,0) 48%, rgba(8,8,8,0.74) 84%);
 }
 
 .pcard[data-id="ux"]      { background: #130820; }
@@ -3482,7 +3486,7 @@ footer {
   </a>
   <ul class="nav-links">
     <li><a href="#works" aria-current="page" data-crt>Selected Work</a></li>
-    <li><a href="/exploration" data-crt>Design Archive</a></li>
+    <li><a href="/archive" data-crt>Design Archive</a></li>
     <li><a href="resume/Rafael-Sanchez-Resume.pdf" target="_blank" rel="noopener" data-crt>Resume</a></li>
     <li><a href="#contact" data-crt>Contact</a></li>
   </ul>
@@ -3531,7 +3535,7 @@ footer {
     </svg>
   </button>
   <a href="#works" class="mob-link" aria-current="page">Selected Work</a>
-  <a href="/exploration" class="mob-link">Design Archive</a>
+  <a href="/archive" class="mob-link">Design Archive</a>
   <a href="resume/Rafael-Sanchez-Resume.pdf" class="mob-link" target="_blank" rel="noopener">Resume</a>
   <a href="#contact" class="mob-link">Contact</a>
   <div class="mobile-menu-social">
@@ -3907,7 +3911,7 @@ footer {
 
     <!-- ROW 4: B Local LA + Shiroi Black + ModuleCraft (4+4+4=12).
          The Design Archive feature card used to open this row at span 8 and
-         carried the row below it. It was removed from the grid; /exploration
+         carried the row below it. It was removed from the grid; /archive
          and its nav links are untouched, so restoring it is a paste away. -->
     <!-- THUMBNAIL SLOT: .card-bg is deliberately empty, so the card renders on
          its data-id tint until a real image lands. Drop a Framer export into
@@ -4154,7 +4158,7 @@ footer {
   </div>
 </div>
 
-<!-- Archive data for /exploration. Read here only by the Design Exploration
+<!-- Archive data for /archive. Read here only by the Design Exploration
      card's crossfade, which rotates through the items flagged `card: true`. -->
 <script src="js/exploration-data.js"></script>
 
@@ -4193,7 +4197,7 @@ footer {
 <script type="text/javascript">
 /* ═══════════════════════════════
    FILE:// LINK FALLBACK
-   Served over http(s) the site uses clean root-relative addresses — /exploration,
+   Served over http(s) the site uses clean root-relative addresses — /archive,
    /#works — and Vercel rewrites them onto the right file. Opened straight off the
    disk there is no site root, so those same addresses resolve against the
    filesystem root and dead-end. Rewriting them to real relative paths in that one
@@ -6411,7 +6415,6 @@ var MEDIA_TOP_TRIM = {
   'dreamwave-demo.mp4':      10,
   'dreamwave-flow-01.mp4':   9,
   'dreamwave-flow-02.mp4':   9,
-  'dreamwave-flow-02-card.mp4': 9,
   'dreamwave-flow-03.mp4':   9,
   'dreamwave-moment-01.mp4': 8,
   'dreamwave-moment-03.mp4': 9
@@ -6439,14 +6442,17 @@ function mediaTopTrim(src) {
     nibble:      ['videos/nibble-flow-01.mp4', 'videos/nibble-flow-02.mp4', 'videos/nibble-flow-03.mp4'],
     /* The one still in a video playlist — see the mix note above. */
     herway:      ['videos/herway-moment-01.mp4', 'images/herway-moment-02.jpg', 'videos/herway-moment-05.mp4'],
-    /* The editor leads and Glitter answers it. The full editor clip is over the
-       weight limit since version 2, so the card has a shorter cut of it. */
-    dreamwave:   ['videos/dreamwave-flow-02-card.mp4', 'videos/dreamwave-moment-01.mp4'],
+    /* One look per clip, so every change of look is the playlist's own
+       dissolve and never a hard cut. The pose eases there and back inside each,
+       and the grey edge is already cropped off, so none needs a top trim. */
+    dreamwave:   ['videos/dreamwave-card-comic.mp4', 'videos/dreamwave-card-pixel.mp4', 'videos/dreamwave-card-neon.mp4', 'videos/dreamwave-card-tape.mp4'],
     /* Relaxed tier for the lettering clip, which is also the thumbnail, so the
        folded render, the only qualifying still, goes first. */
     shiroiblock: ['images/shiroi-folded-card.jpg', 'images/shiroi-thumb.mp4'],
-    /* The first and last both show the homepage, so the directory parts them. */
-    blocal:      ['videos/blocal-flow-home.mp4', 'videos/blocal-flow-directory.mp4', 'videos/blocal-homepage-answer.mp4'],
+    /* Its own pages at 960px wide, no laptop, so the words can be read. All
+       three open on a photo with the headline in the same place and drift at
+       the same speed, so a dissolve changes the page and nothing jumps. */
+    blocal:      ['videos/blocal-card-home.mp4', 'videos/blocal-card-directory.mp4', 'videos/blocal-card-events.mp4'],
     /* Escape hatch: no footage at all. Chair in use, then how it was made. */
     modulecraft: ['images/modulecraft-outdoor.jpg', 'images/modulecraft-lasercut.jpg', 'images/modulecraft-pieces.jpg']
   };
@@ -9111,7 +9117,7 @@ function resetProjectUrl() {
 </div>
 
 <!-- NIBBLE-LM and the snake minigame used to be inline here. Both now load
-     from js/nibble.js, shared with exploration.html. Still at the end of the
+     from js/nibble.js, shared with archive.html. Still at the end of the
      body, after the markup it binds to, so nothing has to wait for an event
      to find its own elements. -->
 <script src="./js/nibble.js"></script>

@@ -25,7 +25,7 @@
   var data = window.EXPLORATION, mast = document.querySelector('.exp-masthead'), stage = document.getElementById('exp-tv');
   if (!data || !mast || !stage) return;
   var cv = stage.querySelector('canvas'), slot = stage.querySelector('.exp-slot'), tip = stage.querySelector('.exp-tip');
-  var still = matchMedia('(prefers-reduced-motion: reduce)'), room = matchMedia('(min-width: 1161px)');   /* .exp-tv in exploration.html */
+  var still = matchMedia('(prefers-reduced-motion: reduce)'), room = matchMedia('(min-width: 1161px)');   /* .exp-tv in archive.html */
 
   /* Not built until there is a window wide enough to show it. The pictures and
      the renders are inline copies, because WebGL may not read image files when

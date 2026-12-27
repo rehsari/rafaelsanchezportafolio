@@ -179,7 +179,3 @@ video:not([controls])::-webkit-media-controls-start-playback-button { display: n
 
 /* The tag on a case study's cover: in the corner, off the project's logo. */
 @media (max-width: 640px) { .modal-hero .hero-concept-badge { top: auto; bottom: 7px; left: 7px; padding: 3px 8px; } }
-
-/* DreamWave's recordings have a grey edge down each side. A desktop card's
-   hover zoom hides it; a phone card doesn't zoom, so this one does. */
-@media (hover: none), (pointer: coarse) { .pcard[data-project="dreamwave"] .card-preview { transform: scale(1.06); transform-origin: 50% 0%; } }

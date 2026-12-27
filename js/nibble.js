@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    NIBBLE-LM - portfolio assistant
 
-   Loaded by index.html and exploration.html. Pair it with css/nibble.css
+   Loaded by index.html and archive.html. Pair it with css/nibble.css
    and the markup block both pages carry: #nibble-trigger, #nibble-backdrop,
    #nibble-panel, and the snake modal below them.
 
@@ -791,9 +791,9 @@
 
   function leaveFor(target, find, archive) {
     store(GO, { target: target, find: find, at: Date.now(), open: matchMedia('(min-width: 1200px)').matches });
-    var link = document.querySelector(archive ? 'a[href*="exploration"]' : 'a.nav-logo');
+    var link = document.querySelector(archive ? 'a[href*="archive"]' : 'a.nav-logo');
     var href = link && link.getAttribute('href');
-    if (!href || href === '#') href = archive ? '/exploration' : '/';
+    if (!href || href === '#') href = archive ? '/archive' : '/';
     location.href = href;
   }
   addEventListener('pagehide', function() { store(KEEP, history.slice(-12)); });

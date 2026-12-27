@@ -5,7 +5,7 @@
    cyan a hair out of register, a halo on the glass and a slight bow.
 
      .section-title, .contact-title   the big headings
-     .exp-title, .exp-tagline         DESIGN ARCHIVE and its line, on /exploration
+     .exp-title, .exp-tagline         DESIGN ARCHIVE and its line, on /archive
      .about-frame img                 the portrait, in its own colours
      .lbox-title                      the piece's name, in the archive's viewer
 

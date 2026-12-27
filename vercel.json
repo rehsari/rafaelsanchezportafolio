@@ -1,6 +1,10 @@
 {
+  "redirects": [
+    { "source": "/exploration", "destination": "/archive", "permanent": true },
+    { "source": "/exploration.html", "destination": "/archive", "permanent": true }
+  ],
   "rewrites": [
-    { "source": "/exploration", "destination": "/exploration.html" },
+    { "source": "/archive", "destination": "/archive.html" },
     { "source": "/:slug", "destination": "/index.html" }
   ]
 }
