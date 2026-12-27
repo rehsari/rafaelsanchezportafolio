@@ -1,11 +1,8 @@
 /* ═══════════════════════════════════════════════════════════════════════
    DESIGN ARCHIVE — archive data
 
-   Single source of truth, read by two places:
-
-     archive.html  renders every item into one mixed grid.
-     index.html        rotates the homepage card through the shots flagged
-                       `card: true` (see "DESIGN ARCHIVE CARD" there).
+   Single source of truth. js/archive/grid.js renders every item into one mixed
+   grid, and Nibble reads it too (npm run nibble).
 
    Adding work means adding one line here. Nothing else needs touching.
 
@@ -33,8 +30,7 @@
      desc     lightbox body, optional: falls back to `alt`. [words](address)
               makes a link, here and in `credit`
      credit   whose work this was made from, on a small line under `desc`
-     card     opt this shot into the homepage card rotation
-     cardPos  background-position for that rotation: top | center | bottom
+     cardPos  the part to keep when it is cropped: top | center | bottom
      featured raise this piece into the sheet's top tier
      label    a short tag set on the piece in the grid, e.g. "New addition"
      fullVid  with fullPoster: a longer cut for the viewer, when opening the
@@ -49,7 +45,7 @@
    squares and 3:4 frames there was never a piece the right shape for the hole,
    so the sheet ran with a void in the middle of it.
 
-   Widths are a property of the layout now, not of the work. archive.html
+   Widths are a property of the layout now, not of the work. The grid
    groups the pieces into bands whose widths sum to the full column count
    exactly and places every cell on explicit lines, so there is nothing left for
    a width here to get wrong. See "Laying out the sheet" there.
@@ -69,10 +65,6 @@
    laid over a photograph covers the photograph. `label` is the one exception
    and it only means something while it is rare, so move it to the newest piece
    rather than adding another.
-
-   `card` is a curation gate, not a default: only flag shots that still read
-   as a wide, dimmed backdrop with type sitting over them. cardPos is always
-   explicit so the crop is a decision per image rather than a guess.
 
    Order is the order on the page. It is deliberately interleaved — a photo,
    a collage, a build — so that the unfiltered grid reads as a contact sheet
@@ -128,26 +120,26 @@ window.EXPLORATION = {
       alt: "A person in a Spider-Man mask filming in a mirror, the white eyes widening and narrowing" },
 
     { src: "images/photo_snowy.jpg", tags: ["photos"], ratio: "3 / 4",
-      card: true, cardPos: "center",
+      cardPos: "center",
       title: "Winter Pines",
       desc: "A snowy forest in Lake Tahoe, photographed in 2023 and edited in Lightroom.",
       alt: "Tall pines on a snow-covered slope, shot into a deep blue winter sky" },
 
     { src: "images/gw-hicollage.jpg", tags: ["illustration", "design"], ratio: "1 / 1",
-      card: true, cardPos: "top",
+      cardPos: "top",
       title: "Photoshop Lessons",
       desc: "A mixed-media collage combining magazine cutouts with Photoshop dialog boxes, blending traditional collage techniques with digital imagery.",
       alt: "A cut-paper collage: two figures with Photoshop dialog boxes torn in place of their heads, over magazine type" },
 
     { src: "images/sq-mando.jpg", tags: ["modeling", "hobbies", "design"], ratio: "4 / 5",
-      card: true, cardPos: "top", featured: true,
+      cardPos: "top", featured: true,
       title: "Mandalorian Armour",
       desc: "A 3D-printed Mandalorian armour build using [existing models](https://www.etsy.com/listing/769198455), with a personalized color scheme and hand-sanded, painted, and finished surfaces. Made for Halloween 2025.",
       credit: "Helmet model: [AlterEgoArmory](https://www.etsy.com/shop/AlterEgoArmory)",
       alt: "A finished Mandalorian armour build in black and yellow, worn and photographed outdoors against brick" },
 
     { src: "images/photo_lake.jpg", tags: ["photos"], ratio: "3 / 4",
-      card: true, cardPos: "center",
+      cardPos: "center",
       title: "Tahoe Shores",
       desc: "A photograph of Lake Tahoe, taken in 2023 and edited in Lightroom.",
       alt: "An alpine lake at low angle, submerged boulders visible through clear water, mountains on the far shore" },
@@ -159,31 +151,31 @@ window.EXPLORATION = {
       alt: "An Arduino wired on a breadboard with an ultrasonic sensor, responding as a hand moves past it" },
 
     { src: "images/gw-siega.jpg", tags: ["design"], ratio: "1 / 1",
-      card: true, cardPos: "center",
+      cardPos: "center",
       title: "SiEGA",
       desc: "A logo designed for AeroAI in 2021, featuring a geometric symbol inspired by a drone propeller. Created in Illustrator.",
       alt: "The SiEGA logo: a gold geometric rosette above a gradient wordmark on navy" },
 
     { src: "images/photo_triangle.jpg", tags: ["photos", "technical"], ratio: "3 / 4",
-      card: true, cardPos: "center",
+      cardPos: "center",
       title: "Lattice",
       desc: "An experimental photograph exploring symmetry, reflections, and geometry through mirrors and different viewing angles.",
       alt: "A dense lattice of copper struts photographed close, triangles repeating to the frame edge" },
 
     { src: "images/gw-hicollage2.jpg", tags: ["illustration", "design"], ratio: "1 / 1",
-      card: true, cardPos: "bottom",
+      cardPos: "bottom",
       title: "Guillermo",
       desc: "A character created through collage, inspired by the visual aesthetics of pop album covers.",
       alt: "A cut-paper collage of a figure in heels under a purple shape with drawn eyes, set against inverted landscape scraps" },
 
     { src: "images/photo_street.jpg", tags: ["photos"], ratio: "3 / 4",
-      card: true, cardPos: "center",
+      cardPos: "center",
       title: "After Hours",
       desc: "A photograph of an empty city intersection at dusk, edited in Photoshop.",
       alt: "An empty city intersection at blue hour, bare trees and a lit streetlamp above the crosswalk" },
 
     { src: "images/sq-prime.jpg", tags: ["modeling", "hobbies"], ratio: "3 / 4",
-      card: true, cardPos: "center",
+      cardPos: "center",
       title: "Cybertronian",
       desc: "A custom-painted collectible figure focused on surface detailing, weathering, and material finishes.",
       alt: "An Optimus Prime figure posed with sword and shield" },
@@ -194,19 +186,19 @@ window.EXPLORATION = {
       alt: "A digital collage of a blue robot figure over a magenta thermal background, layered with old layer-style labels" },
 
     { src: "images/photo_shop.jpg", tags: ["photos"], ratio: "3 / 4",
-      card: true, cardPos: "center",
+      cardPos: "center",
       title: "Aisle Three",
       desc: "A photograph exploring the colors and artificial lighting of a convenience store. Edited in Lightroom.",
       alt: "A narrow convenience store aisle under fluorescent light, snack racks facing a drinks cooler" },
 
     { src: "images/gw-cartoon.jpg", tags: ["illustration", "hobbies"], ratio: "1 / 1",
-      card: true, cardPos: "top",
+      cardPos: "top",
       title: "Girl in a Cardigan",
       desc: "A digital caricature exploring stylized proportions and character design, illustrated in Procreate.",
       alt: "A full-body character illustration of a girl in a cropped cardigan and light jeans, drawn on cream" },
 
     { src: "images/photo_forest.jpg", tags: ["photos"], ratio: "3 / 4",
-      card: true, cardPos: "center",
+      cardPos: "center",
       title: "Golden Hour",
       desc: "A photograph of a lakeside park capturing the warm tones of sunset, edited in Lightroom.",
       alt: "A lakeside park at golden hour, a shelter and wild grasses in the foreground" },

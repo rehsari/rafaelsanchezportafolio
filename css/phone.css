@@ -38,7 +38,7 @@
 }
 
 /* ── 2. Cards ── .is-live is the card in the middle of the screen
-   (index.html, "No pointer, no hover"). It does what a hover does. */
+   (js/home/cards.js, "No pointer, no hover"). It does what a hover does. */
 @media not all and (hover: hover) and (pointer: fine) {
   .pcard { -webkit-tap-highlight-color: transparent; }
   .pcard:active .card-name { opacity: 0.7; }
@@ -130,7 +130,7 @@ video:not([controls])::-webkit-media-controls-start-playback-button { display: n
   }
   .modal-toc.is-open .toc-list { visibility: visible; clip-path: inset(0); transition-delay: 0s; }
   .toc-item { min-height: 46px; align-items: center; font-size: 12px; letter-spacing: 0.1em; color: rgba(232,228,220,0.66); }
-  .modal-shell section.tocsec, .case-block[id], .case-hero[id] { scroll-margin-top: 64px; }
+  .modal-shell section.tocsec, .case-block[id] { scroll-margin-top: 64px; }
 }
 @media (max-width: 1024px) {
   .modal-shell { padding: 0 24px; }

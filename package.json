@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "node scripts/build-site.mjs",
     "nibble": "node scripts/build-nibble.mjs",
     "nibble:check": "node scripts/build-nibble.mjs --check",
     "nibble:test": "node scripts/build-nibble.mjs --check && node scripts/nibble-eval.mjs",
@@ -12,5 +13,11 @@
   "dependencies": {
     "@upstash/ratelimit": "^2.0.5",
     "@upstash/redis": "^1.34.3"
+  },
+  "devDependencies": {
+    "acorn": "^8.19.2",
+    "acorn-walk": "^8.3.5",
+    "esbuild": "^0.28.2",
+    "html-minifier-terser": "^7.2.0"
   }
 }

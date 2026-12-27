@@ -33,10 +33,8 @@
   opacity: 1;
   transition: opacity 0.16s ease;
 }
-.nibble-dots.is-sm { --nd: 3px; --ng: 1px; }
 .nibble-dots.is-md { --nd: 5px; --ng: 2px; }
 .nibble-dots.is-lg { --nd: 8px; --ng: 3px; }
-.nibble-dots.is-xl { --nd: 12px; --ng: 4px; }
 .nibble-dots .ndr { display: flex; gap: var(--ng); line-height: 0; }
 .nibble-dots .ndr i {
   display: block;
@@ -46,11 +44,6 @@
   border-radius: 50%;
   transition: background 0.2s ease, box-shadow 0.2s ease;
 }
-
-/* Reversed pyramid — used inside the conversation body. Point up, base down.
-   nth-child selectors still target DOM order, so all delay logic below
-   still works correctly with visually inverted rows. */
-.nibble-dots.is-flipped { flex-direction: column-reverse; }
 
 /* IDLE — diagonal wave with detuned per-dot durations. Every dot shares
    the same keyframe but each has a slightly different cycle length and
@@ -351,7 +344,6 @@ html.nav-keys #nibble-panel button:focus { outline: 2px solid var(--accent); out
    dots, panel seams, CRT bg canvas, buttons, borders) inherits it. */
 body.shiny {
   --accent: #00d4d4;
-  --accent2: #00d4d4;
 }
 body.shiny .nibble-dots {
   --nc-lit: #00d4d4;

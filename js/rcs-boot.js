@@ -6,7 +6,7 @@
  *
  * The glitch is the page: it is painted from the live DOM, and the hero's
  * chrome lettering, which is drawn by a shader this can't read, is painted from
- * a picture of that same chrome (see the boot script in index.html). The black
+ * a picture of that same chrome (see js/home/loader.js). The black
  * cover goes the moment the glitch starts, so what is behind a missing block is
  * the site and never an empty screen.
  *

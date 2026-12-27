@@ -39,7 +39,7 @@
 html { cursor: var(--cur-arrow, auto); }
 a[href], button, summary, label, [role="button"] { cursor: var(--cur-hand, pointer); }
 :is(a[href], button, summary, label, [role="button"], .pcard):active { cursor: var(--cur-press, pointer); }
-button:disabled, button:disabled:active, .pcard.coming-soon:active { cursor: var(--cur-arrow, default); }
+button:disabled, button:disabled:active { cursor: var(--cur-arrow, default); }
 /* Not faded in yet, so there is nothing there to press. */
 .pcard.reveal:not(.on), .expcell:not(.on) { cursor: var(--cur-arrow, default); }
 input, textarea, [contenteditable] { cursor: var(--cur-text, text); }

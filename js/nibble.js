@@ -797,7 +797,7 @@
      The home page and the archive are two pages. The conversation goes from
      one to the other for as long as the tab is open, and so does the one
      place Nibble was asked to go. An address is never read to open a case
-     study (see PROJECT URLS in index.html), so this is the only way in. */
+     study (see PROJECT URLS in js/home/case-study.js), so this is the only way in. */
   var KEEP = 'nibble-chat', GO = 'nibble-go';
   function store(k, v) { try { if (v) sessionStorage.setItem(k, JSON.stringify(v)); else sessionStorage.removeItem(k); } catch (e) {} }
   function stored(k) { try { return JSON.parse(sessionStorage.getItem(k)); } catch (e) { return null; } }

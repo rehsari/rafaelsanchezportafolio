@@ -3,6 +3,9 @@ node_modules/
 Icon?
 .vercel
 
+# what npm run build writes
+dist/
+
 # scratch / generated — old versions live in git history, not in folders
 tmp/
 output/

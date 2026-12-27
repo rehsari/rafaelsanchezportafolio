@@ -4,8 +4,8 @@
    Writes lib/nibble-knowledge.js out of the pages themselves, so Nibble knows
    what a visitor can see and nothing it knows is typed twice:
 
-     index.html               the case studies, in the order of their cards, and
-                              the About section
+     js/home/projects.js      the case studies
+     index.html               the order of their cards, and the About section
      js/exploration-data.js   the Design Archive
      resume/resume-source.html  education, experience, languages
 
@@ -57,7 +57,7 @@ function literal(src, opener) {
   }
   return vm.runInNewContext('(' + src.slice(from, i + 1) + ')', {});
 }
-const PROJECTS = literal(html, 'const PROJECTS = {');
+const PROJECTS = literal(read('js/home/projects.js'), 'const PROJECTS = {');
 const live = html.replace(/<!--[\s\S]*?-->/g, '');
 /* The one-line description each card has. */
 const cardLine = (id) => { const at = live.indexOf(`data-project="${id}"`); return words(/class="card-desc">([\s\S]*?)<\/div>/.exec(live.slice(at, at + 2500))?.[1]); };
