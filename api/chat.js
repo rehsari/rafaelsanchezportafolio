@@ -6,6 +6,8 @@
      2. Otherwise lib/nibble-context.js finds the few paragraphs the question is
         about, and only those go to the model with it.
      3. The answer streams back, followed by where on the site it came from.
+     4. If the model fails, a second one is asked. If that fails too, or the
+        account is out of credit, the site's own words are the answer.
 
    Stable text goes first so the start of the prompt can be cached, reasoning
    effort is low because this is reading and not puzzling, and providers are
@@ -17,7 +19,7 @@
 
 import { SYSTEM_PROMPT } from '../lib/nibble-prompt.js';
 import {
-  INDEX, PROJECT_IDS, routeContext, buildContextMessage, direct, sayGoing, linksFor, smallTalk,
+  INDEX, PROJECT_IDS, routeContext, buildContextMessage, direct, sayGoing, linksFor, smallTalk, plainAnswer, tidier,
   targetsFor, isTarget, labelOf, nameOf, mentions, wantsDetail, estimateTokens,
 } from '../lib/nibble-context.js';
 import { Ratelimit } from '@upstash/ratelimit';
@@ -71,6 +73,11 @@ async function allowed(ip) {
 }
 
 const MODEL = 'openai/gpt-oss-120b';
+/* Asked by OpenRouter itself when the first is down. Another company's, at the
+   same price, so what takes one out does not take out both. */
+const BACKUP = 'anthropic/claude-haiku-5.5';
+/* How long a model may take to start before the site answers instead. */
+const PATIENCE = 9000;
 const DEBUG = process.env.NIBBLE_DEBUG === '1';
 
 /* Recent turns kept verbatim. Older turns collapse into a one-line digest so
@@ -161,13 +168,20 @@ export default async function handler(req) {
   const chat = smallTalk(history);
   if (chat) return new Response(`data: ${JSON.stringify({ t: 'delta', v: chat })}\n\ndata: {"t":"done","ended":"stop"}\n\n`, { headers: streamHeaders(mark, Date.now() - t0) });
 
-  const apiKey = process.env.OPENROUTER_API_KEY;
-  if (!apiKey) return json({ error: 'Server missing OPENROUTER_API_KEY' }, 500);
-
   /* ── What it is about ────────────────────────────────────────────────── */
   const route = routeContext({ messages: history, pageContext });
   const contextText = buildContextMessage(route);
   const targets = targetsFor(route);
+
+  const plain = (why) => {
+    console.error('NibbleLM: answering without the model:', why);
+    const text = plainAnswer(route), items = linksFor(route, text);
+    return [{ t: 'delta', v: text }, ...(items.length ? [{ t: 'links', items }] : []), { t: 'done', ended: 'stop', plain: why }];
+  };
+  const answerPlainly = (why) => new Response(plain(why).map((e) => `data: ${JSON.stringify(e)}\n\n`).join(''), { headers: streamHeaders(mark, Date.now() - t0) });
+
+  const apiKey = process.env.OPENROUTER_API_KEY;
+  if (!apiKey) return answerPlainly('no key');
   mark.routed = Date.now() - t0;
 
   /* Stable first, dynamic last. The first message is the same for everyone. */
@@ -196,8 +210,10 @@ export default async function handler(req) {
   tokens.total = tokens.system + tokens.context + tokens.history;
   mark.builtContext = Date.now() - t0;
 
+  const late = new AbortController(), timer = setTimeout(() => late.abort(), PATIENCE);
   const askModel = () => fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
+      signal: late.signal,
       headers: {
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
@@ -205,7 +221,7 @@ export default async function handler(req) {
         'X-Title': 'NibbleLM',
       },
       body: JSON.stringify({
-        model: MODEL,
+        models: [MODEL, BACKUP],
         messages: payloadMessages,
         tools: toolsFor(route),
         tool_choice: 'auto',
@@ -226,21 +242,23 @@ export default async function handler(req) {
   let upstream;
   try {
     upstream = await askModel().catch(() => null);
+    if (late.signal.aborted) throw new Error('late');
     if (!upstream || upstream.status === 429 || upstream.status >= 500) {
       console.error('OpenRouter first try failed:', upstream?.status ?? 'no connection');
       upstream = await askModel();
     }
   } catch (e) {
-    console.error('OpenRouter request failed:', e);
-    return json({ error: 'NibbleLM had trouble thinking. Try again in a moment.' }, 502);
+    clearTimeout(timer);
+    return answerPlainly(late.signal.aborted ? 'too slow' : 'no connection');
   }
   mark.upstreamHeaders = Date.now() - t0;
 
   if (!upstream.ok || !upstream.body) {
+    clearTimeout(timer);
     const detail = await upstream.text().catch(() => '');
     console.error('OpenRouter error:', upstream.status, detail);
     /* 402 is an account out of credit, 401 a bad key, 429 too many at once. */
-    return json({ error: 'NibbleLM had trouble thinking. Try again in a moment.', upstream: upstream.status }, 502);
+    return answerPlainly(upstream.status);
   }
 
   /* ── Stream translation ────────────────────────────────────────────────
@@ -274,6 +292,9 @@ export default async function handler(req) {
       /* Accumulates streamed tool_call argument fragments by index. */
       const toolParts = new Map();
       let leakedId = null;
+      const tidy = tidier();
+      let shown = false;
+      const type = (v, last) => { const t = tidy(v, last); if (t) { shown = true; send({ t: 'delta', v: t }); } };
 
       /* gpt-oss occasionally emits its intended tool call as a raw JSON blob in
          the content instead of using tool_calls. Hold back text from an
@@ -348,13 +369,14 @@ export default async function handler(req) {
             if (!delta) continue;
 
             if (delta.content) {
-              if (firstTokenAt === null) firstTokenAt = Date.now() - t0;
+              if (firstTokenAt === null) { firstTokenAt = Date.now() - t0; clearTimeout(timer); }
               fullText += delta.content;
               const safe = safeText(delta.content);
-              if (safe) send({ t: 'delta', v: safe });
+              if (safe) type(safe);
             }
 
             for (const call of delta.tool_calls || []) {
+              clearTimeout(timer);
               const i = call.index ?? 0;
               const prev = toolParts.get(i) || { name: '', args: '' };
               toolParts.set(i, {
@@ -365,10 +387,9 @@ export default async function handler(req) {
           }
         }
 
-        if (held) {
-          send({ t: 'delta', v: held });
-          held = '';
-        }
+        clearTimeout(timer);
+        type(held, true);
+        held = '';
 
         /* Where to go: a real call first, one leaked into the text otherwise. */
         let going = null;
@@ -386,8 +407,8 @@ export default async function handler(req) {
         /* Never move the page without a word about it. */
         if (going && !fullText.replace(/\{[^}]*\}/g, '').trim()) send({ t: 'delta', v: sayGoing(going) });
 
-        /* Nothing usable came back: a line to answer to, not an empty turn. */
-        if (!going && !fullText.trim() && !upstreamError) send({ t: 'delta', v: 'I lost the thread on that one. Ask me again?' });
+        /* Nothing usable came back: the site's own words, not an empty turn. */
+        if (!going && !fullText.trim()) { plain(upstreamError || 'empty').forEach(send); return; }
 
         if (going) {
           const [id, section] = going.split('#');
@@ -461,6 +482,8 @@ export default async function handler(req) {
            client can close it off instead of leaving a dangling half-sentence,
            and don't discard what was already useful. */
         console.error('NibbleLM stream failed:', e, '| chars already sent:', fullText.length);
+        clearTimeout(timer);
+        if (!shown) { plain(late.signal.aborted ? 'too slow' : 'dropped').forEach(send); return; }
         send({
           t: 'error',
           message: 'NibbleLM lost its train of thought there. Ask again?',

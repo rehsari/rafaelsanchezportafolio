@@ -169,6 +169,26 @@ export const CASES = [
   { q: 'What did Rafael do himself on this?', ctx: at('resources', null), want: 'resources' },
   { q: 'Does he take photos?', ctx: { current_page: 'archive' }, want: 'archive' },
 
+  /* ── in Spanish ── */
+  { q: '¿Dónde ha trabajado?', want: 'person', say: ['Plataforma'] },
+  { q: 'quien es rafael', want: 'person' },
+  { q: 'que estudia', want: 'person', say: ['Santa Monica'] },
+  { q: 'como lo contacto?', want: 'person', say: ['contact'] },
+  { q: 'que proyectos tiene', none: 1 },
+  { q: '¿Cuál es el mejor proyecto?', none: 1 },
+  { q: 'hablame de pantri', want: 'pantri' },
+  { q: '¿tiene algo de investigación con usuarios?', want: ['herway', 'pantri', 'resources'] },
+  { q: 'como funciona la máscara de spiderman', want: 'archive#spider-man-mask' },
+
+  /* ── asked by people trying it out ── */
+  { q: 'whos the girl with green hair', want: 'dreamwave', say: ['Glitter'] },
+  { q: 'does he have a degree', want: 'person', say: ['2027'], never: ['Yes'] },
+  { q: 'is he open to work', want: 'person', never: ['looking for', 'He is open', "He's open", 'He is available'] },
+  { q: 'how did you design nibble', want: 'nibble', never: ['I designed', 'I built', 'I mapped'] },
+  { q: 'what model are you', none: 0, want: ['nibble', 'dreamwave'], say: ['gpt-oss'], never: ['powered by Claude'] },
+  { q: 'go back', ctx: at('pantri', 'overview'), go: 'work' },
+  { q: 'close this', ctx: at('pantri', 'overview'), go: 'work' },
+
   /* ── go there: no model needed ── */
   { q: 'open pantri', go: 'pantri' },
   { q: 'Show me the Callisto case study', go: 'pixelgame' },

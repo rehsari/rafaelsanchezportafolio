@@ -36,7 +36,11 @@ const chatted = [
   ...NOT_CHAT.map((q) => [`${q} (a question)`, !C.smallTalk(after(q))]),
   ['ok, to a question', !C.smallTalk(after('ok', 'Want me to open Pantri?'))],
   ['no button after something loose', !C.linksFor(C.routeContext({ messages: after('hmm'), pageContext: page({}) }), 'What would you like to know?').length],
-  ['what else: not Snapchat again', (() => { const r = C.routeContext({ messages: after('cool, what else?'), pageContext: page({}) }); return r.broad && !C.buildContextMessage(r).includes('Snapchat'); })()],
+  ['what else, after a project: another project', (() => { const r = C.routeContext({ messages: [{ role: 'user', content: 'what should I look at first' }, { role: 'assistant', content: 'Resources on Snapchat.' }, { role: 'user', content: 'cool, what else?' }], pageContext: page({}) }); return r.broad && !C.buildContextMessage(r).includes('Snapchat'); })()],
+  ...['cool, what else?', 'anything else?', 'what did he do before that', '¿algo más?'].map((q) => [`${q} (after his jobs)`, C.buildContextMessage(C.routeContext({ messages: after(q), pageContext: page({}) })).includes('Plataforma')]),
+  ['what was the result, about the one being discussed', C.routeContext({ messages: [{ role: 'user', content: 'which shows teamwork' }, { role: 'assistant', content: 'Resources on Snapchat.' }, { role: 'user', content: 'what was the result' }], pageContext: page({}) }).projects.join() === 'resources'],
+  ['dashes and asterisks', (() => { const t = C.tidier(); return ['It is **Pan', 'tri*', '* ', '\u2014', ' a grocery', '\u2011app, 93\u202f%', ' '].map((x) => t(x)).join('') + t('', true) === 'It is Pantri, a grocery-app, 93% '; })()],
+  ...CASES.filter((c) => !('go' in c)).map((c) => [`${c.q} (without the model)`, C.plainAnswer(C.routeContext({ messages: talk(c), pageContext: page(c) })).length > 120]),
   ['why, still about it', C.routeContext({ messages: after('why?'), pageContext: page({}) }).projects[0] === 'resources'],
 ];
 for (const [q, ok] of chatted) if (!ok) wrong.push(`talk             "${q}"`);

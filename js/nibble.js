@@ -673,7 +673,7 @@
       return read();
     })
     .catch(function() {
-      fail('NibbleLM lost connection. Try again in a moment.');
+      fail("I can't get through, which is usually the connection. The projects and the contact section are all still here.");
     })
     .then(function() {
       inFlight = false;
