@@ -2,7 +2,7 @@
    NIBBLE-LM CHAT ENDPOINT
    Vercel Edge function. In order:
 
-     1. "Open Pantri" is answered here, without a model.
+     1. "Open Pantri", and "hi", are answered here, without a model.
      2. Otherwise lib/nibble-context.js finds the few paragraphs the question is
         about, and only those go to the model with it.
      3. The answer streams back, followed by where on the site it came from.
@@ -17,7 +17,7 @@
 
 import { SYSTEM_PROMPT } from '../lib/nibble-prompt.js';
 import {
-  INDEX, PROJECT_IDS, routeContext, buildContextMessage, direct, sayGoing, linksFor,
+  INDEX, PROJECT_IDS, routeContext, buildContextMessage, direct, sayGoing, linksFor, smallTalk,
   targetsFor, isTarget, labelOf, nameOf, mentions, wantsDetail, estimateTokens,
 } from '../lib/nibble-context.js';
 import { Ratelimit } from '@upstash/ratelimit';
@@ -157,6 +157,10 @@ export default async function handler(req) {
     return new Response(enc.encode(events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join('')), { headers: streamHeaders(mark, Date.now() - t0) });
   }
 
+  /* ── Only saying hello ───────────────────────────────────────────────── */
+  const chat = smallTalk(history);
+  if (chat) return new Response(`data: ${JSON.stringify({ t: 'delta', v: chat })}\n\ndata: {"t":"done","ended":"stop"}\n\n`, { headers: streamHeaders(mark, Date.now() - t0) });
+
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) return json({ error: 'Server missing OPENROUTER_API_KEY' }, 500);
 
@@ -235,7 +239,8 @@ export default async function handler(req) {
   if (!upstream.ok || !upstream.body) {
     const detail = await upstream.text().catch(() => '');
     console.error('OpenRouter error:', upstream.status, detail);
-    return json({ error: 'NibbleLM had trouble thinking. Try again in a moment.' }, 502);
+    /* 402 is an account out of credit, 401 a bad key, 429 too many at once. */
+    return json({ error: 'NibbleLM had trouble thinking. Try again in a moment.', upstream: upstream.status }, 502);
   }
 
   /* ── Stream translation ────────────────────────────────────────────────

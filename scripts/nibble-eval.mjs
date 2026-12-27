@@ -3,11 +3,11 @@
      npm run nibble:test             finding, going, tokens, speed
      npm run nibble:live -- <url>    also asks a running copy of the site and
                                      checks what it answers and how fast    */
-import { CASES } from './nibble-cases.mjs';
+import { CASES, CHAT, NOT_CHAT } from './nibble-cases.mjs';
 import * as C from '../lib/nibble-context.js';
 import { SYSTEM_PROMPT } from '../lib/nibble-prompt.js';
 
-const LIMITS = { finding: 0.95, going: 1, medianTokens: 2700, maxTokens: 4200, firstWord: 1500, facts: 0.9 };
+const LIMITS = { talk: 1, finding: 0.95, going: 1, medianTokens: 2700, maxTokens: 4200, firstWord: 1500, facts: 0.9 };
 const [mode, url] = process.argv.slice(2), verbose = process.argv.includes('-v');
 const pct = (a) => (a.length ? a.filter(Boolean).length / a.length : 1), show = (n) => `${(n * 100).toFixed(0)}%`;
 const mid = (a, q = 0.5) => [...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(a.length * q))];
@@ -28,10 +28,23 @@ for (const c of CASES) {
   found.push({ ok, held: c.held, fresh: c.fresh });
   if (!ok) wrong.push(`finding ${c.held ? '(held) ' : c.fresh ? '(fresh)' : '       '} "${c.q}" ${r.reason}: ${[...have].filter((x) => x && x !== true).join(' ') || 'nothing'}; wanted ${[].concat(c.want || c.both || 'nothing').join(' | ')}`);
 }
-const res = { finding: pct(found.map((f) => f.ok)), going: pct(went), medianTokens: mid(tokens), maxTokens: Math.max(...tokens) };
+
+/* Straight after an answer about Snapchat, and after a question of Nibble's own. */
+const after = (q, last = 'He was a design intern at Snap, where he worked on Resources.') => [{ role: 'user', content: 'where has he worked' }, { role: 'assistant', content: last }, { role: 'user', content: q }];
+const chatted = [
+  ...CHAT.map((q) => [q, Boolean(C.smallTalk(after(q))) && Boolean(C.smallTalk([{ role: 'user', content: q }]))]),
+  ...NOT_CHAT.map((q) => [`${q} (a question)`, !C.smallTalk(after(q))]),
+  ['ok, to a question', !C.smallTalk(after('ok', 'Want me to open Pantri?'))],
+  ['no button after something loose', !C.linksFor(C.routeContext({ messages: after('hmm'), pageContext: page({}) }), 'What would you like to know?').length],
+  ['what else: not Snapchat again', (() => { const r = C.routeContext({ messages: after('cool, what else?'), pageContext: page({}) }); return r.broad && !C.buildContextMessage(r).includes('Snapchat'); })()],
+  ['why, still about it', C.routeContext({ messages: after('why?'), pageContext: page({}) }).projects[0] === 'resources'],
+];
+for (const [q, ok] of chatted) if (!ok) wrong.push(`talk             "${q}"`);
+const res = { talk: pct(chatted.map(([, ok]) => ok)), finding: pct(found.map((f) => f.ok)), going: pct(went), medianTokens: mid(tokens), maxTokens: Math.max(...tokens) };
 console.log(`finding the right part   ${show(res.finding)} of ${found.length}  (held back ${show(pct(found.filter((f) => f.held).map((f) => f.ok)))} of ${found.filter((f) => f.held).length})`);
 console.log(`  second batch only      ${show(pct(found.filter((f) => f.fresh).map((f) => f.ok)))} of ${found.filter((f) => f.fresh).length}`);
 console.log(`going where asked        ${show(res.going)} of ${went.length}`);
+console.log(`small talk is small talk ${show(res.talk)} of ${chatted.length}`);
 console.log(`tokens in per question   ${res.medianTokens} median, ${res.maxTokens} most (about)`);
 console.log(`time to find             ${mid(speed).toFixed(2)} ms median, ${Math.max(...speed).toFixed(1)} ms most`);
 if (wrong.length) console.log('\n' + wrong.join('\n'));

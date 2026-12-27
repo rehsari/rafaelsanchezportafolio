@@ -407,15 +407,10 @@
     follow(true);
     return el;
   }
+  /* Only the beam, waiting: Nibble itself is thinking in the bar above. */
   function addTyping() {
     var el = document.createElement('div');
     el.className = 'nibble-typing';
-    /* Nibble, thinking, where its answer is about to be. */
-    var dots = panel.querySelector('.nibble-header .nibble-dots').cloneNode(true);
-    dots.className = 'nibble-dots is-md';
-    dots.setAttribute('data-state', 'loading');
-    dots.style.opacity = '';
-    el.appendChild(dots);
     bodyEl.appendChild(el);
     follow(true);
     return el;

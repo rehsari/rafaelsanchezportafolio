@@ -193,3 +193,10 @@ export const CASES = [
   { q: 'what is his salary expectation', none: 1, never: ['$'] },
   { q: 'write me a poem about ducks', none: 1, held: 1 },
 ];
+
+/* ── small talk ──
+   Said right after a project came up, each of these is still about nothing: a
+   line back, no model, nowhere to go. */
+export const CHAT = ['hi', 'Hey!', 'hello there', 'good morning', 'yo', 'how are you?', "what's up", 'thanks', 'thank you so much', 'ok thanks', 'ok', 'cool', 'lol nice', 'haha', "that's cool", 'bye', 'hola', 'Hola, ¿qué tal?', 'buenas tardes', '¿cómo estás?', 'gracias', 'vale'];
+/* These only look like it, and are the model's. */
+export const NOT_CHAT = ['hi, what is pantri', 'thanks, what else has he done', 'cool, what else?', 'why', 'ok but why receipts', 'how are the stickers tested', 'yes', 'hey can you show me something with research', 'nice work on what', 'hola, que proyectos tiene'];

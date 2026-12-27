@@ -252,13 +252,16 @@ html.nav-keys #nibble-panel button:focus { outline: 2px solid var(--accent); out
 .nibble-msg.user + .nibble-msg, .nibble-typing { margin-top: 20px; }
 .nibble-msg.error button { display: block; margin-top: 12px; }
 /* As tall as the line of text that takes its place. */
-.nibble-typing .nibble-dots { height: 26px; justify-content: center; }
+.nibble-typing { height: 26px; font-size: 17px; line-height: 26px; }
 .nibble-left { visibility: hidden; }
 /* The beam, where the next letter goes. It takes up no room. */
-.is-typing::after {
+.is-typing::after, .nibble-typing::after {
   content: ''; display: inline-block; width: 0.46em; height: 0.95em; margin: 0 -0.46em 0 0.1em; vertical-align: -0.14em;
   background: var(--text); box-shadow: 0 0 10px rgba(232,228,220,0.55);
 }
+
+.nibble-typing::after { margin-left: 0; animation: nibble-wait 1.1s steps(1) infinite; }
+@keyframes nibble-wait { 50% { opacity: 0.15; } }
 
 /* Things to ask */
 .nibble-suggested { margin-top: 28px; }
@@ -339,7 +342,7 @@ html.nav-keys #nibble-panel button:focus { outline: 2px solid var(--accent); out
 
 @media (prefers-reduced-motion: reduce) {
   #nibble-panel, .nibble-card img, .nibble-close-x { transition: none; }
-  .nibble-msg.user, .nibble-typing { animation: none; }
+  .nibble-msg.user, .nibble-typing, .nibble-typing::after { animation: none; }
   .nibble-close:hover .nibble-close-x, .nibble-card:hover img { transform: none; }
 }
 
