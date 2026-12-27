@@ -30,10 +30,11 @@
 /* 100dvh follows the browser's own bars as they slide away, so the opening
    screen grew under your thumb and redrew itself on the way down. */
 @media (hover: none) { #hero { min-height: 100svh; } }
-/* On the left with the name, clear of the Ask button at any width. */
+/* In the middle, and above the Ask button's row: side by side they touch on
+   the narrower phones. */
 @media (max-width: 640px) {
-  .hero-scroll-cue { left: 24px; bottom: 30px; align-items: flex-start; transform: translateY(10px); color: rgba(232,228,220,0.6); }
-  .hero-scroll-cue.in { transform: none; }
+  .hero-scroll-cue { bottom: 82px; color: rgba(232,228,220,0.6); }
+  .hero-scroll-cue > span:first-child { margin-right: -0.28em; }   /* the space after the last letter */
 }
 
 /* ── 2. Cards ── .is-live is the card in the middle of the screen
@@ -156,6 +157,18 @@ video:not([controls])::-webkit-media-controls-start-playback-button { display: n
   .nibble-input { font-size: 16px; }
 }
 @media (max-width: 1024px) { #nibble-panel { height: 100dvh; } }
+/* The keyboard slides over an iPhone's page without making it any shorter, and
+   the page moves up behind it. js/nibble.js keeps the panel to what can be seen
+   (--vv-h, --vv-top); the page under it holds still, and nothing of it shows
+   past the panel's edges while the two are moving. */
+@media (max-width: 640px) {
+  body.nibble-open { overflow: hidden; }
+  body.nibble-open #nibble-panel { top: var(--vv-top, 0px); height: var(--vv-h, 100dvh); }
+  #nibble-backdrop { inset: -100vh 0; }
+  body.nibble-open #nibble-backdrop { background: var(--bg); transition: opacity 0.28s ease, background-color 0s 0.36s; }   /* once the panel is in */
+  .nibble-header, .nibble-input-wrap { touch-action: none; }
+  .nibble-input { touch-action: pan-y; }
+}
 .mobile-menu.open ~ #nibble-trigger { visibility: hidden; }
 
 /* ── 5. Type ── The labels are set for a desk. */

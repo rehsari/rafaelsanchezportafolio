@@ -40,10 +40,17 @@
      Whatever CSS is showing in the card right now, crop, zoom and all, drawn
      into a canvas the size of the card, so the first and last frames sit
      exactly on the real thing. */
-  var images = {};
+  var images = {}, mouse = matchMedia('(hover: hover) and (pointer: fine)').matches;
   function image(url) {
-    if (!images[url]) { images[url] = new Image(); images[url].src = url; }
-    return images[url];
+    if (images[url]) return images[url];
+    var im = images[url] = new Image();
+    /* Kept unpacked, or the first hover stops to do it. Not on a phone, which
+       would rather have the memory. */
+    im.onload = function () {
+      if (mouse && window.createImageBitmap) createImageBitmap(im).then(function (b) { im.ready = b; }, function () {});
+    };
+    im.src = url;
+    return im;
   }
   function urlOf(cs) { var m = /url\(["']?(.+?)["']?\)/.exec(cs.backgroundImage); return m && m[1]; }
   function source(el) {
@@ -51,11 +58,11 @@
     if (v) {
       if (v.readyState >= 2) return { el: v, m: v, w: v.videoWidth, h: v.videoHeight, fit: cs.objectFit, pos: cs.objectPosition };
       var p = v.poster && image(v.poster);
-      return p && p.complete && p.naturalWidth ? { el: v, m: p, w: p.naturalWidth, h: p.naturalHeight, fit: cs.objectFit, pos: cs.objectPosition } : null;
+      return p && p.complete && p.naturalWidth ? { el: v, m: p.ready || p, w: p.naturalWidth, h: p.naturalHeight, fit: cs.objectFit, pos: cs.objectPosition } : null;
     }
     if (el.tagName === 'IMG') return el.naturalWidth ? { el: el, m: el, w: el.naturalWidth, h: el.naturalHeight, fit: cs.objectFit, pos: cs.objectPosition } : null;
     var u = urlOf(cs), im = u && image(u);
-    return im && im.complete && im.naturalWidth ? { el: el, m: im, w: im.naturalWidth, h: im.naturalHeight, fit: cs.backgroundSize, pos: cs.backgroundPosition } : null;
+    return im && im.complete && im.naturalWidth ? { el: el, m: im.ready || im, w: im.naturalWidth, h: im.naturalHeight, fit: cs.backgroundSize, pos: cs.backgroundPosition } : null;
   }
   function offset(p, room, k) { return /%$/.test(p) ? room * parseFloat(p) / 100 : (parseFloat(p) || 0) * k; }
   function grade(el) {
@@ -241,13 +248,13 @@
     }
   };
 
-  /* Have the snow drawn and the thumbnails decoded before the first hover. */
+  /* Have the snow drawn and the thumbnails decoded before the first hover: under
+     the boot screen, or as the grid comes near on a visit without one. */
+  function warm() { textures(); grid.querySelectorAll('.card-bg').forEach(source); }
+  window.cardSignal.warm = warm;
   new IntersectionObserver(function (es, ob) {
     if (!es.some(function (e) { return e.isIntersecting; })) return;
     ob.disconnect();
-    (window.requestIdleCallback || setTimeout)(function () {
-      textures();
-      grid.querySelectorAll('.card-bg').forEach(source);
-    });
+    (window.requestIdleCallback || setTimeout)(warm);
   }, { rootMargin: '600px' }).observe(grid);
 })();

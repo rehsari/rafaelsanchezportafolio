@@ -227,21 +227,22 @@ html.nav-keys #nibble-panel button:focus { outline: 2px solid var(--accent); out
 .nibble-body > * { flex: none; }
 .nibble-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-/* Two people talking, on a terminal. Each has their name over what they said
-   and a line down the side of it: cream for you, red for Nibble. Whoever is
-   talking is lit, so the line glows while the answer is being typed. */
+/* Two people talking, on a terminal. Each has a line down the side of what they
+   said: cream for you, red for Nibble, whose name is already in the bar above,
+   so here it is only read aloud. Whoever is talking is lit, so the line glows
+   while the answer is being typed. */
 .nibble-msg, .nibble-typing { padding-left: var(--in); border-left: 1px solid var(--rail); --rail: color-mix(in srgb, var(--accent) 60%, transparent); }
 .nibble-msg {
   margin: 0; font-size: 17px; font-weight: 400; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere;
   color: rgba(232,228,220,0.86); transition: border-color 0.5s, box-shadow 0.5s;
 }
-.nibble-msg::before, .nibble-typing::before {
-  content: '> Nibble-LM'; content: '> Nibble-LM' / 'NibbleLM:';
-  display: block; margin-bottom: 7px; font-family: var(--font-mono); font-size: 11px; line-height: 1.4;
-  letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent);
-}
+.nibble-msg::before { content: ''; content: '' / 'NibbleLM:'; }
 .nibble-msg.user { --rail: rgba(232,228,220,0.4); margin-top: 32px; color: var(--text); }
-.nibble-msg.user::before { content: '> You'; content: '> You' / 'You:'; color: rgba(232,228,220,0.62); }
+.nibble-msg.user::before {
+  content: '> You'; content: '> You' / 'You:';
+  display: block; margin-bottom: 7px; font-family: var(--font-mono); font-size: 11px; line-height: 1.4;
+  letter-spacing: 0.2em; text-transform: uppercase; color: rgba(232,228,220,0.62);
+}
 .nibble-msg.user, .nibble-typing { animation: nibble-in 0.24s ease-out; }
 @keyframes nibble-in { from { opacity: 0; transform: translateY(4px); } }
 .nibble-typing, .nibble-msg.is-typing, .nibble-msg:has(> .is-typing) {

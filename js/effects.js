@@ -60,23 +60,35 @@
      in step. */
   var contact = document.getElementById('contact');
   if (!contact || !window.CRTWarp) return;
+  var crt = null, built = false;
+  function build() {
+    if (built) return;
+    built = true;
+    var host = document.createElement('div');
+    host.className = 'contact-crt'; host.setAttribute('aria-hidden', 'true');
+    contact.insertBefore(host, contact.firstChild);
+    crt = window.CRTWarp(host, {
+      color: '#1d0005', backgroundColor: '#120f17', mask: 'aperture',
+      curvature: 0.25, persistence: 0.4, changeOnClick: false, mouseStrength: 0.75, dpr: 1.75, restFps: 30
+    });
+    if (!crt) { host.remove(); return; }
+    var narrow = matchMedia('(max-width: 760px)');
+    var fit = function () {
+      crt.setOptions({ columns: Math.round(host.clientWidth / 13 / 8) * 8, fps: narrow.matches ? 30 : 60 });
+    };
+    addEventListener('resize', fit); fit(); crt.start();
+  }
+  /* The boot screen calls this. Drawing one frame is what makes the browser
+     finish the shaders. Not on a phone, which would rather have the memory. */
+  window.warmContact = function () {
+    if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    build();
+    if (crt) crt.paintOnce();
+  };
+  /* Everyone else: a phone, or a visit with no boot screen. */
   new IntersectionObserver(function (es, ob) {
     if (!es.some(function (e) { return e.isIntersecting; })) return;
     ob.disconnect();
-    (window.requestIdleCallback || setTimeout)(function () {
-      var host = document.createElement('div');
-      host.className = 'contact-crt'; host.setAttribute('aria-hidden', 'true');
-      contact.insertBefore(host, contact.firstChild);
-      var crt = window.CRTWarp(host, {
-        color: '#1d0005', backgroundColor: '#120f17', mask: 'aperture',
-        curvature: 0.25, persistence: 0.4, changeOnClick: false, mouseStrength: 0.75, dpr: 1.75, restFps: 30
-      });
-      if (!crt) { host.remove(); return; }
-      var narrow = matchMedia('(max-width: 760px)');
-      var fit = function () {
-        crt.setOptions({ columns: Math.round(host.clientWidth / 13 / 8) * 8, fps: narrow.matches ? 30 : 60 });
-      };
-      addEventListener('resize', fit); fit(); crt.start();
-    });
+    if (!built) (window.requestIdleCallback || setTimeout)(build);
   }, { rootMargin: '1200px' }).observe(contact);
 })();

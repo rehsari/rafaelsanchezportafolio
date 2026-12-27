@@ -14,7 +14,9 @@
      Reel.refused            this browser is not starting videos right now
      Reel.play(video)        start a silent clip, or put its picture up
      Reel.picture(src, still) an <img> that shows the still, then the clip
-     Reel.scan(root)         look after every autoplaying clip in there
+     Reel.scan(root, pane)    look after every autoplaying clip in there, and every
+                             <video data-reel>, which is only fetched as it nears
+                             the screen; pane is what scrolls, if not the page
 ═══════════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -87,12 +89,30 @@
     });
   }, { threshold: 0.05 });
 
-  Reel.scan = function (root) {
+  var ahead = null;
+  function fetchSoon(pane) {
+    if (ahead) ahead.disconnect();
+    ahead = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        var v = e.target;
+        if (!e.isIntersecting) return;
+        ahead.unobserve(v);
+        if (Reel.refused || still.matches || v.preload === 'auto') return;
+        v.preload = 'auto';
+        if (v.paused && v.readyState < 3) v.load();
+      });
+    }, { root: pane || null, rootMargin: '900px 0px' });
+    return ahead;
+  }
+
+  Reel.scan = function (root, pane) {
+    var soon = fetchSoon(pane);
     minded = minded.filter(function (v) { return v.isConnected; });
-    [].forEach.call(root.querySelectorAll(Reel.refused ? 'video' : 'video[autoplay]'), function (v) {
+    [].forEach.call(root.querySelectorAll(Reel.refused ? 'video' : 'video[autoplay],video[data-reel]'), function (v) {
       if (v.controls) return;
       if (Reel.refused) { standIn(v); return; }
       minded.push(v); seen.observe(v);
+      if (v.hasAttribute('data-reel')) soon.observe(v);
     });
   };
 

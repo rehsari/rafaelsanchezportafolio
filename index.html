@@ -59,6 +59,7 @@
 <meta name="twitter:card" content="summary_large_image">
 
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&family=Barlow+Condensed:wght@300;400;700;900&display=swap" rel="stylesheet">
 <!-- Adobe Fonts, for the display face. Bebas Neue stays loaded above: it is
      the fallback in --font-display-dharma and the whole of the Bebas stack if
@@ -3794,7 +3795,7 @@ footer {
          intentionally minimal (under wraps); see PROJECTS.resources below. -->
     <div class="pcard feature reveal" data-project="resources" data-id="snapyellow"
          style="grid-column:span 8; grid-row:span 2;">
-      <div class="card-bg" style="background-image:url(images/SnapR_Thumbnail.png); background-size:contain; background-position:center 38%; background-repeat:no-repeat;"></div>
+      <div class="card-bg" style="background-image:url(images/snap-card.webp); background-size:contain; background-position:center 38%; background-repeat:no-repeat;"></div>
       <div class="card-ov"></div><div class="card-glitch"></div>
       <div class="card-legal"><span class="cr">©</span>2026 Snap Inc.</div>
       <div class="card-arr">↗&#xFE0E;</div>
@@ -3807,7 +3808,7 @@ footer {
 
     <div class="pcard reveal d1" data-project="pantri" data-id="pantri"
          style="grid-column:span 4;">
-      <div class="card-bg" style="background-image:url(images/pantri-thumb.jpg);"></div>
+      <div class="card-bg" style="background-image:url(images/pantri-card.webp);"></div>
       <div class="card-ov"></div><div class="card-glitch"></div>
       <div class="card-arr">↗&#xFE0E;</div>
       <div class="card-info">
@@ -3817,12 +3818,12 @@ footer {
       </div>
     </div>
 
-    <div class="pcard reveal d2" data-project="pixelgame" data-id="game" data-mobile-bg="images/callisto-mobile.jpg"
+    <div class="pcard reveal d2" data-project="pixelgame" data-id="game"
          style="grid-column:span 4;">
       <div class="card-bg" style="overflow:hidden;">
-        <video autoplay muted loop playsinline preload="none" poster="images/callisto-result1.jpg"
+        <video data-reel muted loop playsinline preload="none" poster="images/callisto-card.webp"
                style="width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.25) translateY(-13%);transform-origin:center center;">
-          <source src="images/callisto-thumb.mp4" type="video/mp4">
+          <source src="images/callisto-card.mp4" type="video/mp4">
         </video>
       </div>
       <div class="card-ov"></div><div class="card-glitch"></div>
@@ -3837,7 +3838,7 @@ footer {
     <!-- ROW 3: (5+4+3=12) ordered by impressiveness -->
     <div class="pcard reveal" data-project="nibble" data-id="cyan"
          style="grid-column:span 5;">
-      <video class="card-bg" autoplay muted loop playsinline preload="none"
+      <video class="card-bg" data-reel muted loop playsinline preload="none"
              src="images/nibble-home.mp4" poster="images/nibble-home-poster.jpg"
              style="object-position:top;"></video>
       <div class="card-ov"></div><div class="card-glitch"></div>
@@ -3849,9 +3850,9 @@ footer {
       </div>
     </div>
 
-    <div class="pcard reveal d1" data-project="herway" data-id="ux" data-mobile-bg="images/herway-mobile.jpg"
+    <div class="pcard reveal d1" data-project="herway" data-id="ux"
          style="grid-column:span 4;">
-      <div class="card-bg" style="background-image:url(images/herway-thumb.jpg); background-position: left center;"></div>
+      <div class="card-bg" style="background-image:url(images/herway-card.webp); background-position: left center;"></div>
       <div class="card-ov"></div><div class="card-glitch"></div>
       <div class="card-arr">↗&#xFE0E;</div>
       <div class="card-info">
@@ -3861,9 +3862,9 @@ footer {
       </div>
     </div>
 
-    <div class="pcard reveal d2" data-project="dreamwave" data-id="green" data-mobile-bg="images/AltThumbGBY2K.jpg"
+    <div class="pcard reveal d2" data-project="dreamwave" data-id="green"
          style="grid-column:span 3;">
-      <video class="card-bg" autoplay muted loop playsinline preload="none" src="images/glitterbomb-thumb.mp4" poster="images/glitterbomb-model.png"></video>
+      <video class="card-bg" data-reel muted loop playsinline preload="none" src="images/glitterbomb-card.mp4" poster="images/glitterbomb-card.webp"></video>
       <div class="card-ov"></div><div class="card-glitch"></div>
       <div class="card-arr">↗&#xFE0E;</div>
       <div class="card-info">
@@ -3879,10 +3880,9 @@ footer {
          Row math if all of these return: (7+5=12) then (5+4+3=12).
 
     <div class="pcard reveal" data-project="velisar" data-id="visual"
-         data-mobile-bg="images/VelisarAlt.png"
          style="grid-column:span 7;">
       <div class="card-bg">
-        <video autoplay muted loop playsinline preload="none" poster="images/velisar-poster.jpg"
+        <video data-reel muted loop playsinline preload="none" poster="images/velisar-poster.jpg"
                style="width:100%;height:100%;object-fit:cover;display:block;">
           <source src="images/velisar-thumb.mp4" type="video/mp4">
         </video>
@@ -3896,9 +3896,8 @@ footer {
     </div>
 
     <div class="pcard reveal d1" data-project="flipsketch" data-id="sketch"
-         data-mobile-bg="images/FlipAlt.png"
          style="grid-column:span 5;">
-      <video class="card-bg" autoplay muted loop playsinline preload="none" src="images/flipsketch-thumb.mp4" poster="images/flipsketch-poster.jpg"></video>
+      <video class="card-bg" data-reel muted loop playsinline preload="none" src="images/flipsketch-thumb.mp4" poster="images/flipsketch-poster.jpg"></video>
       <div class="card-ov"></div><div class="card-glitch"></div>
       <div class="card-arr">↗&#xFE0E;</div>
       <div class="card-info">
@@ -3928,9 +3927,9 @@ footer {
       </div>
     </div>
 
-    <div class="pcard reveal d1" data-project="shiroiblock" data-id="visual" data-mobile-bg="images/shiroi-mobile.jpg" data-mobile-bg-pos="55% center"
+    <div class="pcard reveal d1" data-project="shiroiblock" data-id="visual"
          style="grid-column:span 4;">
-      <video class="card-bg" autoplay muted loop playsinline preload="none" src="images/shiroi-thumb.mp4" poster="images/shiroi-thumb-poster.jpg"></video>
+      <video class="card-bg" data-reel muted loop playsinline preload="none" src="images/shiroi-thumb.mp4" poster="images/shiroi-thumb-poster.jpg"></video>
       <div class="card-ov"></div><div class="card-glitch"></div>
       <div class="card-arr">↗&#xFE0E;</div>
       <div class="card-info">
@@ -3940,9 +3939,9 @@ footer {
       </div>
     </div>
 
-    <div class="pcard reveal d2" data-project="modulecraft" data-id="lblue" data-mobile-bg="images/modulecraft-mobile.jpg"
+    <div class="pcard reveal d2" data-project="modulecraft" data-id="lblue"
          style="grid-column:span 4;">
-      <div class="card-bg" style="background-image:url(images/modulecraft-thumb.jpg);"></div>
+      <div class="card-bg" style="background-image:url(images/modulecraft-card.webp);"></div>
       <div class="card-ov"></div><div class="card-glitch"></div>
       <div class="card-arr">↗&#xFE0E;</div>
       <div class="card-info">
@@ -5714,32 +5713,39 @@ function afterBoot() {
   if (heroCueEl) heroCueEl.classList.add('in');
   /* Any leftover project address is tidied back to the homepage */
   resetProjectUrl();
-  /* Now the page is visible, background-fetch the larger videos */
-  (isTouchDevice ? [] : ['images/glitterbomb-thumb.mp4']).forEach(function(src) {
-    fetch(src).then(function(res) {
-      var reader = res.body.getReader();
-      function drain() { return reader.read().then(function(c) { if (!c.done) return drain(); }); }
-      drain();
-    }).catch(function(){});
-  });
-}
-
-/* The first two cards' videos, fetched during the boot screen, behind whatever
-   the page itself still needs. */
-function prefetchPriority(src) {
-  return fetch(src, { priority: 'low' }).then(function(res) {
-    var reader = res.body.getReader();
-    function drain() {
-      return reader.read().then(function(chunk) {
-        if (!chunk.done) return drain();
-      });
-    }
-    return drain();
-  }).catch(function(){});
 }
 
 var isTouchDevice = !matchMedia('(hover: hover) and (pointer: fine)').matches;
-if (!isTouchDevice) ['images/shiroi-thumb.mp4', 'images/callisto-thumb.mp4'].forEach(prefetchPriority);
+
+/* The cards' films, fetched one at a time and top to bottom, so they never
+   crowd out the thumbnails or each other. The boot screen opens the queue once
+   the thumbnails are in; a card that is nearly on screen skips it. The video
+   element does its own fetching: a fetch() beside it downloads the file twice.
+   They are marked data-reel, not autoplay, which would start all of them the
+   moment the page is read, whatever preload says. */
+var cardFilms = (function() {
+  var line = [], busy = null, opened = false, conn = navigator.connection;
+  var thrifty = !!conn && (conn.saveData || /(^|-)2g$/.test(conn.effectiveType || ''));
+  function get(v) {
+    if (v.preload === 'auto') return;
+    v.preload = 'auto';
+    if (v.paused && v.readyState < 3) v.load();
+  }
+  function next() {
+    if (!opened || busy || !line.length) return;
+    var v = busy = line.shift(), timer;
+    function done() { if (busy === v) { clearTimeout(timer); busy = null; next(); } }
+    if (v.readyState >= 4) { done(); return; }
+    v.addEventListener('canplaythrough', done, { once: true });
+    timer = setTimeout(done, 8000);          /* one that never comes holds nobody up */
+    get(v);
+  }
+  return {
+    add: function(v) { if (!thrifty) { line.push(v); next(); } },
+    get: get,
+    open: function() { opened = true; next(); }
+  };
+})();
 
 /* ═══════════════════════════════
    HAMBURGER MENU
@@ -6246,19 +6252,6 @@ document.querySelectorAll('.nav-links a[href="#works"], .mobile-menu a[href="#wo
 var CHARS = '!<>-_\\/[]{}=+*^?#$%@&ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 /* Video thumbnails — play only when visible, pause when off screen */
 var cardVideos = document.querySelectorAll('video.card-bg, .card-bg video');
-
-/* On mobile, swap static card backgrounds too (non-video cards) */
-if (isTouchDevice) {
-  document.querySelectorAll('.pcard[data-mobile-bg]').forEach(function(card) {
-    var mobileBg = card.getAttribute('data-mobile-bg');
-    var cardBg = card.querySelector('.card-bg');
-    if (cardBg && !cardBg.querySelector('video')) {
-      cardBg.style.backgroundImage = 'url(' + mobileBg + ')';
-      cardBg.style.backgroundSize = 'cover';
-      cardBg.style.backgroundPosition = 'center';
-    }
-  });
-}
 
 /* ═══════════════════════════════
    DESIGN ARCHIVE CARD — CROSSFADE
@@ -6773,18 +6766,32 @@ function mediaTopTrim(src) {
     }, 520);
   }
 
+  /* A card that scrolls under a resting pointer has not been pointed at. Told
+     apart by waiting for the page to be still, so scrolling past the grid
+     draws nothing and fetches nothing. */
+  var scrolledAt = -1e9, QUIET = 120;
+  addEventListener('scroll', function() { scrolledAt = performance.now(); }, { passive: true });
+  function onHover(card, on, off) {
+    var timer = 0, live = false;
+    function settle() {
+      var still = performance.now() - scrolledAt;
+      if (still < QUIET) { timer = setTimeout(settle, QUIET - still + 10); return; }
+      live = true; on();
+    }
+    card.addEventListener('pointerenter', function() { clearTimeout(timer); settle(); });
+    card.addEventListener('pointerleave', function() { clearTimeout(timer); if (live) { live = false; off(); } });
+  }
+
   if (!touch) cards.forEach(function(card) {
     if (!PREVIEWS[card.getAttribute('data-project')]) {
       /* No clips to change to: the line, and the thumbnail as it was. */
       var bg = card.querySelector('.card-bg');
       if (signal && bg) {
-        card.addEventListener('pointerenter', function() { signal.cut(card, bg, bg); });
-        card.addEventListener('pointerleave', function() { signal.stop(card); });
+        onHover(card, function() { signal.cut(card, bg, bg); }, function() { signal.stop(card); });
       }
       return;
     }
-    card.addEventListener('pointerenter', function() { enter(card); });
-    card.addEventListener('pointerleave', function() { leave(card); });
+    onHover(card, function() { enter(card); }, function() { leave(card); });
   });
 })();
 
@@ -6805,7 +6812,8 @@ if ('IntersectionObserver' in window) {
   var videoObserver = new IntersectionObserver(function(entries) {
     entries.forEach(function(entry) {
       var v = entry.target;
-      if (entry.isIntersecting) {
+      v._onscreen = entry.isIntersecting;
+      if (entry.isIntersecting && !window.pageCovered) {
         if (v.duration && v.currentTime >= v.duration - 0.3) v.currentTime = 0;
         Reel.play(v).then(function() { setVideoSpeed(v); });
       } else {
@@ -6813,29 +6821,22 @@ if ('IntersectionObserver' in window) {
       }
     });
   }, { threshold: 0.1 });
+  var filmObserver = new IntersectionObserver(function(entries) {
+    entries.forEach(function(entry) {
+      if (!entry.isIntersecting) return;
+      filmObserver.unobserve(entry.target);
+      cardFilms.get(entry.target);
+    });
+  }, { rootMargin: '400px 0px' });
 
   cardVideos.forEach(function(v) {
-    if (isTouchDevice) {
-      /* On mobile a card with its own still shows that. The clip behind it goes
-         altogether: hidden, it went on downloading and playing unseen. */
-      var pcard = v.closest('.pcard');
-      var mobileBg = pcard ? pcard.getAttribute('data-mobile-bg') : null;
-      if (mobileBg && pcard) {
-        var stillBg = document.createElement('div'), oldBg = v.closest('.card-bg');
-        stillBg.className = 'card-bg';
-        stillBg.style.backgroundImage = 'url(' + mobileBg + ')';
-        stillBg.style.backgroundPosition = pcard.getAttribute('data-mobile-bg-pos') || 'center';
-        v.removeAttribute('autoplay'); v.pause(); v.removeAttribute('src'); v.textContent = ''; v.load();
-        oldBg.replaceWith(stillBg);
-      }
-      return;
-    }
+    if (isTouchDevice) return;                       /* js/reel.js plays them there */
 
-    /* Desktop: remove autoplay/loop and use IntersectionObserver instead */
-    v.removeAttribute('autoplay');
+    /* Desktop: played by the IntersectionObserver, looped below */
     v.removeAttribute('loop');
 
-    v.preload = 'auto';
+    cardFilms.add(v);
+    filmObserver.observe(v);
     v.addEventListener('loadedmetadata', function() {
       v.currentTime = 0.001;
     });
@@ -6860,6 +6861,32 @@ if ('IntersectionObserver' in window) {
 }
 
 if (isTouchDevice) Reel.scan(document.querySelector('.projects-grid'));
+
+/* An open case study covers the whole page, so everything moving behind it
+   rests: the hero's two shaders, the backdrop and the cards' films. It stops
+   once the panel has finished sliding in, and is going again before the panel
+   starts to leave. */
+(function() {
+  var panel = document.getElementById('modal'), timer;
+  function rest() {
+    window.pageCovered = true;
+    if (window.heroMetal) window.heroMetal.setSpeed(0);
+    if (!isTouchDevice) cardVideos.forEach(function(v) { v.pause(); });
+  }
+  function wake() {
+    if (!window.pageCovered) return;
+    window.pageCovered = false;
+    if (window.startHeroMetal) window.startHeroMetal();
+    if (window.startBackdrop) window.startBackdrop();
+    if (!isTouchDevice) cardVideos.forEach(function(v) {
+      if (v._onscreen) Reel.play(v).then(function() { setVideoSpeed(v); });
+    });
+  }
+  new MutationObserver(function() {
+    clearTimeout(timer);
+    if (panel.classList.contains('open')) timer = setTimeout(rest, 750); else wake();
+  }).observe(panel, { attributes: true, attributeFilter: ['class'] });
+})();
 
 function scramble(el) {
   var orig = el.getAttribute('data-orig') || el.textContent;
@@ -7248,7 +7275,7 @@ document.querySelectorAll('.pcard').forEach(function(card) {
         /* a video item loops silently in its cell and opens with controls in the
            lightbox; the poster stands in until the file has decoded */
         var media = it.vid
-          ? '<video autoplay muted loop playsinline preload="metadata" poster="' + it.poster + '" src="' + it.vid + '"></video>'
+          ? '<video data-reel muted loop playsinline preload="none" poster="' + it.poster + '" src="' + it.vid + '"></video>'
           : '<img src="' + it.src + '" alt="' + escHtml(it.alt || it.title || '') + '" loading="lazy">';
         return '<button type="button" class="pgitem" ' +
             'style="grid-column:span ' + (it.span || 4) + ';grid-row:span ' + (it.rows || 1) + ';" ' +
@@ -7476,7 +7503,7 @@ document.querySelectorAll('.pcard').forEach(function(card) {
       // item may have { img, vid, alt } — string values in [] become slots
       if (item.vid && isSlot(item.vid)) return buildSlot(item.vid, wrapCls, aspectHint);
       if (item.img && isSlot(item.img)) return buildSlot(item.img, wrapCls, aspectHint);
-      if (item.vid) return '<div class="' + wrapCls + '"><video autoplay muted loop playsinline' + (item.poster ? ' poster="' + item.poster + '"' : '') +
+      if (item.vid) return '<div class="' + wrapCls + '"><video data-reel muted loop playsinline' + (item.poster ? ' preload="none" poster="' + item.poster + '"' : ' preload="metadata"') +
         (item.alt ? ' aria-label="' + escHtml(item.alt) + '"' : '') + '><source src="' + item.vid + '" type="video/mp4"></video></div>';
       if (item.img) return '<div class="' + wrapCls + '"><img src="' + item.img + '" alt="' + escHtml(item.alt || item.label || '') + '" loading="lazy"></div>';
       return '';
@@ -7648,7 +7675,7 @@ document.querySelectorAll('.pcard').forEach(function(card) {
         var caption = item.caption ? '<div class="ps-caption">' + item.caption + '</div>' : '';
         if (item.vid && isSlot(item.vid)) return '<div class="ps-cell slot">' + slotInner(item.vid) + caption + '</div>';
         if (item.img && isSlot(item.img)) return '<div class="ps-cell slot">' + slotInner(item.img) + caption + '</div>';
-        if (item.vid) media = '<video autoplay muted loop playsinline><source src="' + item.vid + '" type="video/mp4"></video>';
+        if (item.vid) media = '<video data-reel muted loop playsinline preload="metadata"><source src="' + item.vid + '" type="video/mp4"></video>';
         else if (item.img) media = '<img src="' + item.img + '" alt="' + escHtml(item.caption || '') + '" loading="lazy">';
         return '<div class="ps-cell">' + media + caption + '</div>';
       }).join('');
@@ -7952,7 +7979,7 @@ document.querySelectorAll('.pcard').forEach(function(card) {
     }
 
     msections.innerHTML = sectionsHtml;
-    Reel.scan(msections);
+    Reel.scan(msections, modal);
 
     /* Move the meta strip to sit right under the hero cover (Template 2.5) */
     var heroEl = msections.querySelector('.modal-hero, .slot.hero');
@@ -8971,7 +8998,7 @@ function resetProjectUrl() {
   var glitching = false;
 
   function schedule() {
-    if (reduce || !booted || rafId !== null || document.hidden) return;
+    if (reduce || !booted || rafId !== null || document.hidden || window.pageCovered) return;
     if (!glitching) { glitching = true; scheduleGlitch(); }
     rafId = requestAnimationFrame(draw);
   }
@@ -9427,6 +9454,8 @@ function resetProjectUrl() {
     if (window.startHeroField) window.startHeroField();
     if (window.startHeroCRT) window.startHeroCRT();
     afterBoot();
+    if (document.readyState === 'complete') cardFilms.open();
+    else addEventListener('load', cardFilms.open);
     return;
   }
 
@@ -9437,19 +9466,38 @@ function resetProjectUrl() {
      because this plain script runs before that module does. */
   var metalReady = new Promise(function (res) { window.heroMetalSettled = res; });
 
-  /* Readiness. The bar holds short of 100 ("Waiting") until both land:
-     the lockup has resolved one way or the other, and the webfonts are in.
-     The first two cards' videos are fetched meanwhile but no longer waited
-     for: they are below the first screen, and their posters hold the place.
-     Failures resolve rather than reject: nothing here is allowed to strand
-     anyone on the loader. */
+  /* The cards' thumbnails, so none of them fills in as it is scrolled to. */
+  var stills = Promise.all([].map.call(document.querySelectorAll('.pcard'), function (card) {
+    var film = card.querySelector('video.card-bg, .card-bg video'), bg = card.querySelector('.card-bg');
+    var url = film ? film.poster : (/url\("?(.+?)"?\)/.exec(bg ? getComputedStyle(bg).backgroundImage : '') || [])[1];
+    return url && new Promise(function (res) {
+      var im = new Image(); im.onload = im.onerror = res; im.src = url;
+    });
+  }));
+  /* Only for as long as the loader would have been up anyway. */
+  var inTime = Promise.race([stills, new Promise(function (res) { setTimeout(res, 2500); })]);
+  inTime.then(cardFilms.open);
+  stills.then(function () { if (window.cardSignal && !window.rcsRevealed) cardSignal.warm(); });
+
+  /* The contact section's screen is built now. Its shaders hold the graphics
+     chip for a fifth of a second, which under the loader nobody sees and half
+     way down the page was a visible catch in the scroll. */
+  var warmed = metalReady.then(function () {
+    if (window.warmContact && !window.rcsRevealed) window.warmContact();
+  });
+
+  /* Readiness. The bar holds short of 100 ("Waiting") until all of it lands:
+     the lockup has resolved one way or the other, the webfonts are in, and the
+     two jobs above are done. The cards' films are not waited for: their
+     posters hold the place. Failures resolve rather than reject: nothing here
+     is allowed to strand anyone on the loader. */
   var go = (function () {
     var called = false;
     return function () { if (!called) { called = true; RCSBoot.ready(); } };
   })();
 
   Promise.all([
-    metalReady,
+    warmed, inTime,
     document.fonts ? document.fonts.ready : Promise.resolve()
   ]).then(go, go);
 

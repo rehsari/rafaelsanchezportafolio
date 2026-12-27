@@ -339,6 +339,24 @@
     add(wrap);
   }
 
+  /* What can be seen of the page, for css/phone.css: an iPhone's keyboard takes
+     a part of the screen the page is never told about. Left alone while someone
+     is pinched in to read. */
+  var seen = window.visualViewport;
+  function fitScreen() {
+    var open = document.body.classList.contains('nibble-open');
+    if (open && seen.scale > 1.01) return;
+    var up = open && Math.max(window.innerHeight, document.documentElement.clientHeight) - seen.height > 80, end = near();
+    if (up) {
+      panel.style.setProperty('--vv-h', Math.round(seen.height) + 'px');
+      panel.style.setProperty('--vv-top', Math.max(0, Math.round(seen.offsetTop)) + 'px');
+    } else {
+      panel.style.removeProperty('--vv-h'); panel.style.removeProperty('--vv-top');
+    }
+    if (open) follow(end);
+  }
+  if (seen) { seen.addEventListener('resize', fitScreen); seen.addEventListener('scroll', fitScreen); }
+
   /* Panel open/close */
   function openPanel() {
     document.body.classList.add('nibble-open');
@@ -673,11 +691,11 @@
   var CARDS = {
     resources: ['RESOURCES ON SNAPCHAT', 'Product / UX', 'SnapR_Thumbnail.png'],
     pantri:    ['PANTRI', 'Product Design', 'pantri-thumb.jpg'],
-    pixelgame: ["CALLISTO'S RETRIBUTION", 'UX / Game Design', 'callisto-mobile.jpg'],
+    pixelgame: ["CALLISTO'S RETRIBUTION", 'UX / Game Design', 'callisto-card.webp'],
     nibble:    ['NIBBLE AI ASSISTANT', 'AI / Systems', 'nibble-home-poster.jpg'],
     herway:    ['HER-WAY', 'UX / Interaction', 'herway-thumb.jpg'],
-    dreamwave: ['DREAMWAVE STUDIO', 'Creative Tools / 3D', 'AltThumbGBY2K.jpg'],
-    shiroiblock: ['SHIROI BLACK', 'Visual Identity', 'shiroi-mobile.jpg'],
+    dreamwave: ['DREAMWAVE STUDIO', 'Creative Tools / 3D', 'glitterbomb-card.webp'],
+    shiroiblock: ['SHIROI BLACK', 'Visual Identity', 'shiroi-thumb-poster.jpg'],
     modulecraft: ['MODULECRAFT', 'Product Design', 'modulecraft-thumb.jpg'],
     blocal:    ['B LOCAL LA', 'Web / UX Design', 'blocal-thumb.jpg']
   };

@@ -497,7 +497,17 @@ function finish(){
   bootEl.classList.add('rcs-gone'); root.classList.remove('rcs-booting'); root.classList.add('rcs-booted');
   if (!live){ live = true; call(O.onReveal); }                 // never leave the hero frozen
   if (O.rememberSession) try { sessionStorage.setItem(O.sessionKey, '1'); } catch(e){}
+  release();
   call(O.onDone);
+}
+/* Full-screen textures nobody will look at again. size() makes them anew for a replay. */
+function release(){
+  if (gl) try {
+    sig.forEach(f => { gl.deleteTexture(f.t); gl.deleteFramebuffer(f.f); }); sig = [];
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T_page);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  } catch(e){}
+  gc.width = gc.height = page.width = page.height = 1;
 }
 
 function start(m, opts = {}){

@@ -714,7 +714,7 @@
 
     function tick(now) {
       state.raf = requestAnimationFrame(tick);
-      if (!state.visible || document.hidden || state.lost) {
+      if (!state.visible || document.hidden || state.lost || window.pageCovered) {
         state.last = now;
         return;
       }
