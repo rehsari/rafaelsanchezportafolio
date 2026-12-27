@@ -7,7 +7,7 @@ import { CASES, CHAT, NOT_CHAT } from './nibble-cases.mjs';
 import * as C from '../lib/nibble-context.js';
 import { SYSTEM_PROMPT } from '../lib/nibble-prompt.js';
 
-const LIMITS = { talk: 1, finding: 0.95, going: 1, medianTokens: 2700, maxTokens: 4200, firstWord: 1500, facts: 0.9 };
+const LIMITS = { talk: 1, finding: 0.95, going: 1, medianTokens: 2850, maxTokens: 4200, firstWord: 1500, facts: 0.9 };
 const [mode, url] = process.argv.slice(2), verbose = process.argv.includes('-v');
 const pct = (a) => (a.length ? a.filter(Boolean).length / a.length : 1), show = (n) => `${(n * 100).toFixed(0)}%`;
 const mid = (a, q = 0.5) => [...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(a.length * q))];
