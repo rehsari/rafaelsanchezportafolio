@@ -116,6 +116,7 @@ const archive = X.items.map((it) => ({
   id: slug(it.title), title: it.title, kinds: it.tags.map((t) => tagName[t]),
   text: [unlink(it.desc), unlink(it.credit)].filter(Boolean).join(' '),
   ...(ARCHIVE_NOTES[it.title] ? { topics: ARCHIVE_NOTES[it.title] } : {}),
+  ...(words(it.alt || it.items?.[0]?.alt || it.media?.[0]?.alt || it.imgs?.[0]?.alt) ? { look: words(it.alt || it.items?.[0]?.alt || it.media?.[0]?.alt || it.imgs?.[0]?.alt) } : {}),
 }));
 
 /* ── The person ─────────────────────────────────────────────────────────── */

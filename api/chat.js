@@ -19,7 +19,7 @@
 
 import { SYSTEM_PROMPT } from '../lib/nibble-prompt.js';
 import {
-  INDEX, PROJECT_IDS, routeContext, buildContextMessage, direct, sayGoing, linksFor, smallTalk, plainAnswer, tidier,
+  INDEX, PROJECT_IDS, routeContext, buildContextMessage, direct, sayGoing, linksFor, smallTalk, plainAnswer, tidier, mayGo,
   targetsFor, isTarget, labelOf, nameOf, mentions, wantsDetail, estimateTokens,
 } from '../lib/nibble-context.js';
 import { Ratelimit } from '@upstash/ratelimit';
@@ -223,9 +223,8 @@ export default async function handler(req) {
       body: JSON.stringify({
         models: [MODEL, BACKUP],
         messages: payloadMessages,
-        tools: toolsFor(route),
-        tool_choice: 'auto',
-        temperature: 0.4,
+        ...(mayGo(latest) ? { tools: toolsFor(route), tool_choice: 'auto' } : {}),
+        temperature: 0.2,
         max_tokens: maxTokens,
         stream: true,
         /* gpt-oss-120b is a reasoning model. Nibble does grounded retrieval and
@@ -402,7 +401,7 @@ export default async function handler(req) {
             /* ignore malformed fragments */
           }
         }
-        if (!going && leakedId) going = leakedId;
+        if (!going && leakedId && mayGo(latest)) going = leakedId;
 
         /* Never move the page without a word about it. */
         if (going && !fullText.replace(/\{[^}]*\}/g, '').trim()) send({ t: 'delta', v: sayGoing(going) });

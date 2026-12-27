@@ -39,6 +39,8 @@ const chatted = [
   ['what else, after a project: another project', (() => { const r = C.routeContext({ messages: [{ role: 'user', content: 'what should I look at first' }, { role: 'assistant', content: 'Resources on Snapchat.' }, { role: 'user', content: 'cool, what else?' }], pageContext: page({}) }); return r.broad && !C.buildContextMessage(r).includes('Snapchat'); })()],
   ...['cool, what else?', 'anything else?', 'what did he do before that', '¿algo más?'].map((q) => [`${q} (after his jobs)`, C.buildContextMessage(C.routeContext({ messages: after(q), pageContext: page({}) })).includes('Plataforma')]),
   ['what was the result, about the one being discussed', C.routeContext({ messages: [{ role: 'user', content: 'which shows teamwork' }, { role: 'assistant', content: 'Resources on Snapchat.' }, { role: 'user', content: 'what was the result' }], pageContext: page({}) }).projects.join() === 'resources'],
+  ...['best project?', 'which shows teamwork', 'cual es el mejor', 'why', 'how did it go'].map((q) => [`${q} (stays put)`, !C.mayGo(q)]),
+  ...['show me that', 'can i see it', 'yes please', 'abre pantri', 'llévame ahí'].map((q) => [`${q} (may move)`, C.mayGo(q)]),
   ['dashes and asterisks', (() => { const t = C.tidier(); return ['It is **Pan', 'tri*', '* ', '\u2014', ' a grocery', '\u2011app, 93\u202f%', ' '].map((x) => t(x)).join('') + t('', true) === 'It is Pantri, a grocery-app, 93% '; })()],
   ...CASES.filter((c) => !('go' in c)).map((c) => [`${c.q} (without the model)`, C.plainAnswer(C.routeContext({ messages: talk(c), pageContext: page(c) })).length > 120]),
   ['why, still about it', C.routeContext({ messages: after('why?'), pageContext: page({}) }).projects[0] === 'resources'],

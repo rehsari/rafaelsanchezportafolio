@@ -182,6 +182,9 @@ export const CASES = [
 
   /* ── asked by people trying it out ── */
   { q: 'whos the girl with green hair', want: 'dreamwave', say: ['Glitter'] },
+  { q: 'tel me bout the snapchta thing', want: 'resources' },
+  { q: 'whats calisto', want: 'pixelgame' },
+  { q: 'the modulcraft chair', want: 'modulecraft' },
   { q: 'does he have a degree', want: 'person', say: ['2027'], never: ['Yes'] },
   { q: 'is he open to work', want: 'person', never: ['looking for', 'He is open', "He's open", 'He is available'] },
   { q: 'how did you design nibble', want: 'nibble', never: ['I designed', 'I built', 'I mapped'] },
