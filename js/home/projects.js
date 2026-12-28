@@ -199,7 +199,7 @@ const PROJECTS = {
           { v: "3",  label: "Rounds of usability testing, with revisions between each" },
           { v: "15", label: "Participants across the three testing rounds" }
         ],
-        statement: "HerWay developed into a Figma prototype connecting route planning, ride information, community updates, groups, and private messaging. The research informed what the product needed to address; testing exposed how its structure could prevent people from reaching those features. The final design brought routing and community together within Home and provided multiple entry points across related tasks. The project produced a concrete interaction model that could be tested and developed further. It did not establish a reduction in incidents or a measured improvement in rider confidence.",
+        statement: "HerWay became a connected Figma prototype that brings route planning, ride information, community updates, groups, and private messaging into one experience.\n\nForty rider interviews set what it needed to address, and three rounds of testing changed how it was built. People stayed in Home while planning a trip and could miss the community features, so the final design puts routing and community side by side there, with more ways to reach each one.\n\nThe result is a tested interaction model that builds on what riders already do when they feel uncertain: traveling together, sharing where they are, and staying in contact.",
         img: "images/herway-outcome.jpg",
         alt: "A rider using HerWay beside the final prototype's Home and route comparison screens"
       },
@@ -351,7 +351,7 @@ const PROJECTS = {
           { v: "34", label: "Past and upcoming events in a CMS the board can edit" },
           { v: "3 of 4", label: "Board members who found the prototype intuitive and professional" }
         ],
-        statement: "We delivered six main pages, a profile page for every business, and an editing guide. The board can now add a business or an event without a designer.\n\nThe site has not launched yet, so its real impact is still to be measured. Our testing involved four board members, not the public or the listed businesses. It showed that the structure works. It did not show whether more people will join, attend, or find a business through it. The member story pages are built and waiting for real stories from the client.",
+        statement: "We delivered six main pages, a profile page for every business, and an editing guide. The board can now add a business or an event without a designer.\n\nTesting with four board members shaped the final version: one less filter to sort through, a simpler search, cards that clearly open, and past events where people looked for them.\n\nThe member story pages are built and ready for the board to fill. Next is launch.",
         img: "images/blocal-results.jpg",
         alt: "The delivered directory and events pages"
       },
