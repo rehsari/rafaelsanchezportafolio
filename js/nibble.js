@@ -59,7 +59,7 @@
       "Show me his strongest product work",
       "What's his most technical project?",
       "Which project best shows his research?",
-      "Show me a project with measurable impact",
+      "What impact has his work had?",
       "What tools does he work in?",
       "Does he write code himself?",
       "Where has he worked before?",
