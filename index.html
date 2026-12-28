@@ -16,10 +16,11 @@
      rather than stranding anyone on black. z-index clears the whole page; the
      highest thing on the site is the phone menu at 10002. -->
 <!-- The loader is a first impression, not a toll gate. js/rcs-boot.js sets this
-     flag once it has finished, so coming back to the homepage from /archive
-     or with the back button lands straight on the page. sessionStorage decides
-     what "opened the site" means: a new tab, or a return after the browser has
-     been closed, plays it again. -->
+     flag once it has finished or the page is left, and archive.html sets it as
+     it opens, so coming to the homepage from /archive or with the back button
+     lands straight on the page. sessionStorage decides what "opened the site"
+     means: the homepage in a new tab, or after the browser has been closed,
+     plays it again. -->
 <script>
   try { window.rcsSkipBoot = sessionStorage.getItem('rcs-booted') === '1'; } catch (e) {}
   document.documentElement.classList.add(window.rcsSkipBoot ? 'rcs-back' : 'rcs-booting');

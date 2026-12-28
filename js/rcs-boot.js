@@ -492,11 +492,12 @@ function lockScroll(on){
   const f = on ? addEventListener : removeEventListener;
   f('wheel', block, {passive:false}); f('touchmove', block, {passive:false});
 }
+const remember = () => { if (O.rememberSession) try { sessionStorage.setItem(O.sessionKey, '1'); } catch(e){} };
 function finish(){
   running = false; cancelAnimationFrame(raf); lockScroll(false);
   bootEl.classList.add('rcs-gone'); root.classList.remove('rcs-booting'); root.classList.add('rcs-booted');
   if (!live){ live = true; call(O.onReveal); }                 // never leave the hero frozen
-  if (O.rememberSession) try { sessionStorage.setItem(O.sessionKey, '1'); } catch(e){}
+  remember();
   release();
   call(O.onDone);
 }
@@ -531,9 +532,14 @@ function init(opts = {}){
     const SCROLL_KEYS = [' ', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'];
     addEventListener('keydown', e => { if (!running) return; if (SCROLL_KEYS.includes(e.key)) e.preventDefault(); if (!e.metaKey && !e.ctrlKey && !e.altKey) skip(); });
     addEventListener('resize', () => { if (running){ size(); collect(); } });
+    /* Leaving part way through counts as having seen it, and a browser that kept
+       the page as it was left must not carry on playing it on the way back. */
+    addEventListener('pagehide', remember);
+    addEventListener('pageshow', e => { if (e.persisted && (running || root.classList.contains('rcs-booting'))) finish(); });
     let returning = false; if (O.rememberSession) try { returning = sessionStorage.getItem(O.sessionKey) === '1'; } catch(e){}
     const fonts = Promise.all((O.fonts || []).map(f => document.fonts ? document.fonts.load(f).catch(() => {}) : null));
     Promise.race([fonts, new Promise(r => setTimeout(r, 1800))]).then(() => {
+      if (root.classList.contains('rcs-booted')) return;   // already let go
       start(returning || REDUCE ? 'short' : 'full');
       if (O.autoReady){
         const done = () => fonts.then(() => api.ready());

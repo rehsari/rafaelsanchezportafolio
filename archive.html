@@ -8,6 +8,9 @@
   @view-transition { navigation: auto; }
   @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
 </style>
+<!-- Whoever starts here has already opened the site, so the homepage's loader
+     has nothing left to introduce. The same flag as in index.html. -->
+<script>try { sessionStorage.setItem('rcs-booted', '1'); } catch (e) {}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Design Archive — Rafael C. Sanchez</title>
 <meta name="description" content="Photography, graphic work and side quests by Rafael C. Sanchez. Work that never became a case study but is still worth showing.">
