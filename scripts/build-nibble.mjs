@@ -71,7 +71,7 @@ function gather(v, key = '') {
   if (v == null || typeof v === 'boolean' || SKIP.has(key)) return [];
   if (Array.isArray(v)) return v.flatMap((x) => gather(x));
   if (typeof v !== 'object') return [words(v)].filter(Boolean);
-  if ('v' in v && 'label' in v) return blank(v.v) || blank(v.label) ? [] : [`${words(v.v)}${v.unit || ''} ${words(v.label)}.`];
+  if ('v' in v && 'label' in v) return blank(v.v) || blank(v.label) ? [] : [`${words(v.v).replace(/^0(?=\d)/, '')}${v.unit || ''} ${words(v.label)}.`];
   return Object.entries(v).flatMap(([k, x]) => (k === 'data' && v.unit === '%' ? gather(x.map((d) => ({ ...d, unit: '%' }))) : gather(x, k)));
 }
 const titleOf = (it) => words(it.title || it.q || it.k || it.label || '');

@@ -6,8 +6,8 @@
      2. Otherwise lib/nibble-context.js finds the few paragraphs the question is
         about, and only those go to the model with it.
      3. The answer streams back, followed by where on the site it came from.
-     4. If the model fails, a second one is asked. If that fails too, or the
-        account is out of credit, the site's own words are the answer.
+     4. If the model fails, or has said nothing for a while, a second one is
+        asked. If that fails too, or the account is out of credit, the site's own words are the answer.
 
    Stable text goes first so the start of the prompt can be cached, reasoning
    effort is low because this is reading and not puzzling, and providers are
@@ -78,6 +78,9 @@ const MODEL = 'openai/gpt-oss-120b';
 const BACKUP = 'anthropic/claude-haiku-5.5';
 /* How long a model may take to start before the site answers instead. */
 const PATIENCE = 9000;
+/* A provider can take the question and then say nothing. By now most answers
+   have finished, so the backup is asked too and whoever speaks first answers. */
+const SECOND_ASK = 2500;
 const DEBUG = process.env.NIBBLE_DEBUG === '1';
 
 /* Recent turns kept verbatim. Older turns collapse into a one-line digest so
@@ -210,10 +213,9 @@ export default async function handler(req) {
   tokens.total = tokens.system + tokens.context + tokens.history;
   mark.builtContext = Date.now() - t0;
 
-  const late = new AbortController(), timer = setTimeout(() => late.abort(), PATIENCE);
-  const askModel = () => fetch('https://openrouter.ai/api/v1/chat/completions', {
+  const askModel = (models, signal) => fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
-      signal: late.signal,
+      signal,
       headers: {
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
@@ -221,7 +223,7 @@ export default async function handler(req) {
         'X-Title': 'NibbleLM',
       },
       body: JSON.stringify({
-        models: [MODEL, BACKUP],
+        models,
         messages: payloadMessages,
         ...(mayGo(latest) ? { tools: toolsFor(route), tool_choice: 'auto' } : {}),
         temperature: 0.2,
@@ -237,28 +239,47 @@ export default async function handler(req) {
       }),
     });
 
-  /* One more try when a provider drops the request: nothing has been shown yet. */
-  let upstream;
-  try {
-    upstream = await askModel().catch(() => null);
-    if (late.signal.aborted) throw new Error('late');
-    if (!upstream || upstream.status === 429 || upstream.status >= 500) {
-      console.error('OpenRouter first try failed:', upstream?.status ?? 'no connection');
-      upstream = await askModel();
+  /* Asks, and waits for the first real word: headers and keepalive lines arrive
+     from a provider that is stuck too. Hands over what was read so far. */
+  const lanes = [];
+  const speak = async (models) => {
+    const lane = new AbortController();
+    lanes.push(lane);
+    const res = await askModel(models, lane.signal);
+    if (!res.ok || !res.body) {
+      console.error('OpenRouter error:', res.status, await res.text().catch(() => ''));
+      throw Object.assign(new Error(String(res.status)), { status: res.status });
     }
-  } catch (e) {
-    clearTimeout(timer);
-    return answerPlainly(late.signal.aborted ? 'too slow' : 'no connection');
-  }
-  mark.upstreamHeaders = Date.now() - t0;
+    const reader = res.body.getReader(), decoder = new TextDecoder();
+    for (let text = ''; ;) {
+      const { done, value } = await reader.read();
+      if (!done) text += decoder.decode(value, { stream: true });
+      if (/"content":\s*"(?!")|"tool_calls":\s*\[\s*\{/.test(text)) return { reader, decoder, text, lane };
+      if (done || /"error":\s*\{/.test(text)) throw new Error('empty');
+    }
+  };
 
-  if (!upstream.ok || !upstream.body) {
-    clearTimeout(timer);
-    const detail = await upstream.text().catch(() => '');
-    console.error('OpenRouter error:', upstream.status, detail);
-    /* 402 is an account out of credit, 401 a bad key, 429 too many at once. */
-    return answerPlainly(upstream.status);
+  /* 402 is an account out of credit and 401 a bad key: asking again won't help. */
+  const hopeless = (e) => [401, 402, 403].includes(e?.status);
+  let won, timer;
+  try {
+    won = await new Promise((yes, no) => {
+      let asked = 1, failed = 0, second;
+      const settle = (f) => (x) => { clearTimeout(second); clearTimeout(timer); f(x); };
+      yes = settle(yes); no = settle(no);
+      const lost = (e) => { if (hopeless(e) || ++failed === 2) no(e); else again(); };
+      const again = () => { if (asked++ === 1) speak([BACKUP, MODEL]).then(yes, lost); };
+      second = setTimeout(again, SECOND_ASK);
+      timer = setTimeout(() => no(new Error('too slow')), PATIENCE);
+      speak([MODEL, BACKUP]).then(yes, lost);
+    });
+  } catch (e) {
+    lanes.forEach((l) => l.abort());
+    return answerPlainly(e?.status || e?.message || 'no connection');
   }
+  /* The slower one stops, so it isn't paid for. */
+  lanes.forEach((l) => { if (l !== won.lane) l.abort(); });
+  mark.upstreamHeaders = Date.now() - t0;
 
   /* ── Stream translation ────────────────────────────────────────────────
      OpenRouter SSE in, a small typed event protocol out:
@@ -269,7 +290,6 @@ export default async function handler(req) {
        {t:"done"}            end of turn                                    */
 
   const encoder = new TextEncoder();
-  const decoder = new TextDecoder();
 
   const stream = new ReadableStream({
     async start(controller) {
@@ -326,11 +346,9 @@ export default async function handler(req) {
       }
 
       try {
-        const reader = upstream.body.getReader();
-        for (;;) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
+        const { reader, decoder } = won;
+        for (let piece = won.text; piece !== null;) {
+          buffer += piece;
 
           const lines = buffer.split('\n');
           buffer = lines.pop() || '';
@@ -368,14 +386,13 @@ export default async function handler(req) {
             if (!delta) continue;
 
             if (delta.content) {
-              if (firstTokenAt === null) { firstTokenAt = Date.now() - t0; clearTimeout(timer); }
+              if (firstTokenAt === null) firstTokenAt = Date.now() - t0;
               fullText += delta.content;
               const safe = safeText(delta.content);
               if (safe) type(safe);
             }
 
             for (const call of delta.tool_calls || []) {
-              clearTimeout(timer);
               const i = call.index ?? 0;
               const prev = toolParts.get(i) || { name: '', args: '' };
               toolParts.set(i, {
@@ -384,9 +401,11 @@ export default async function handler(req) {
               });
             }
           }
+
+          const { done, value } = await reader.read();
+          piece = done ? null : decoder.decode(value, { stream: true });
         }
 
-        clearTimeout(timer);
         type(held, true);
         held = '';
 
@@ -481,8 +500,7 @@ export default async function handler(req) {
            client can close it off instead of leaving a dangling half-sentence,
            and don't discard what was already useful. */
         console.error('NibbleLM stream failed:', e, '| chars already sent:', fullText.length);
-        clearTimeout(timer);
-        if (!shown) { plain(late.signal.aborted ? 'too slow' : 'dropped').forEach(send); return; }
+        if (!shown) { plain('dropped').forEach(send); return; }
         send({
           t: 'error',
           message: 'NibbleLM lost its train of thought there. Ask again?',
