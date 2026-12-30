@@ -139,14 +139,14 @@ function mediaTopTrim(src) {
     resources:   ['videos/snap-entry-points.mp4', 'videos/snap-resources-tab.mp4', 'videos/snap-testimonials.mp4'],
     /* Receipt scan first: it is the part of Pantri nobody expects. */
     pantri:      ['videos/pantri-checkout.mp4', 'videos/pantri-cooking.mp4', 'videos/pantri-freshness.mp4'],
-    pixelgame:   ['videos/callisto-moment-dash.mp4', 'videos/callisto-moment-build.mp4', 'videos/callisto-moment-floor.mp4'],
+    pixelgame:   ['videos/callisto-moment-dash.mp4?v=2', 'videos/callisto-moment-build.mp4?v=2', 'videos/callisto-moment-floor.mp4?v=2'],
     nibble:      ['videos/nibble-flow-01.mp4', 'videos/nibble-flow-02.mp4', 'videos/nibble-flow-03.mp4'],
     /* The one still in a video playlist — see the mix note above. */
     herway:      ['videos/herway-moment-01.mp4', 'images/herway-moment-02.jpg', 'videos/herway-moment-05.mp4'],
     /* One look per clip, so every change of look is the playlist's own
        dissolve and never a hard cut. The pose eases there and back inside each,
        and the grey edge is already cropped off, so none needs a top trim. */
-    dreamwave:   ['videos/dreamwave-card-comic.mp4', 'videos/dreamwave-card-pixel.mp4', 'videos/dreamwave-card-neon.mp4', 'videos/dreamwave-card-tape.mp4'],
+    dreamwave:   ['videos/dreamwave-card-tape.mp4', 'videos/dreamwave-card-comic.mp4', 'videos/dreamwave-card-pixel.mp4', 'videos/dreamwave-card-neon.mp4'],
     /* Relaxed tier for the lettering clip, which is also the thumbnail, so the
        folded render, the only qualifying still, goes first. */
     shiroiblock: ['images/shiroi-folded-card.jpg', 'images/shiroi-thumb.mp4'],
@@ -255,7 +255,7 @@ function mediaTopTrim(src) {
   }
   if (!clips) return;
 
-  function isVideo(src) { return /\.mp4$/i.test(src); }
+  function isVideo(src) { return /\.mp4(?=\?|$)/i.test(src); }
 
   /* Lift a clip so its dead top rows clear the card.
 
@@ -301,7 +301,7 @@ function mediaTopTrim(src) {
         return img;
       }
       if (Reel.refused) {
-        var film = Reel.picture(src, src.replace(/\.mp4$/i, '-poster.jpg'));
+        var film = Reel.picture(src, src.replace(/\.mp4(?=\?|$)/i, '-poster.jpg'));
         film.dataset.trim = mediaTopTrim(src) || '';
         film.addEventListener('load', function() { applyTrim(film); });
         wrap.appendChild(film);
@@ -316,7 +316,7 @@ function mediaTopTrim(src) {
       v.setAttribute('playsinline', '');
       /* The poster gives the crossfade something to land on while the clip
          is still buffering, so a first hover never dissolves into black. */
-      v.poster = src.replace(/\.mp4$/i, '-poster.jpg');
+      v.poster = src.replace(/\.mp4(?=\?|$)/i, '-poster.jpg');
       v.preload = 'none';
       /* Lift the picture by exactly the height those dead rows occupy once
          the clip has been scaled to cover the card, so the band sits just
