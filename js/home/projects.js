@@ -600,7 +600,7 @@ const PROJECTS = {
             vid: "videos/callisto-flow-01.mp4",
             poster: "videos/callisto-flow-01-poster.jpg",
             aspect: "1 / 1",
-            alt: "Callisto entering a new floor and the encounter that opens it" },
+            alt: "Callisto running and dashing through the first floor to the exit" },
 
           { label:"Step 02 - Move and fight",
             title:"One mechanic does both jobs",
@@ -616,7 +616,7 @@ const PROJECTS = {
             vid: "videos/callisto-flow-03.mp4",
             poster: "videos/callisto-flow-03-poster.jpg",
             aspect: "1 / 1",
-            alt: "Enemies dropping Scrap and Callisto collecting it mid-fight" },
+            alt: "Callisto defeating an enemy, collecting its Scrap, then buying an extra life" },
 
           { label:"Step 04 - Build around what appears",
             title:"The choices change every floor",
@@ -624,7 +624,7 @@ const PROJECTS = {
             vid: "videos/callisto-flow-04.mp4",
             poster: "videos/callisto-flow-04-poster.jpg",
             aspect: "1 / 1",
-            alt: "The upgrade interface showing the options available on that floor" },
+            alt: "Callisto walking between two upgrades before choosing one" },
 
           { label:"Step 05 - Keep climbing or start again",
             title:"Fight. Adapt. Climb. Die. Repeat.",
@@ -699,7 +699,7 @@ const PROJECTS = {
             vid: "videos/callisto-moment-floor.mp4",
             poster: "videos/callisto-moment-floor-poster.jpg",
             aspect: "1 / 1",
-            alt: "The transition between two floors and what it introduces",
+            alt: "Callisto standing still and breathing on a quiet platform above the city",
             caption: "The pause that keeps the rhythm" }
         ]
       },
